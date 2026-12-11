@@ -110,9 +110,9 @@ export default function UnifiedTeamSelectHomePage() {
           setSelectedGameMode(activeCamp.mode)
         }
         setShowGameModeModal(false)
-        const isPlayingStage = activeCamp.currentPhase === 'playing_xi' || 
+        const isPlayingStage = activeCamp.currentPhase === 'playing_xi' ||
           activeCamp.currentPhase === 'match' ||
-          Boolean(activeCamp.schedule && activeCamp.schedule.length > 0 && activeCamp.schedule.some((f: any) => f.status === 'COMPLETED' || f.isMyMatch));
+          Boolean(activeCamp.schedule && activeCamp.schedule.some((f: any) => f.status === 'COMPLETED'));
         const targetUrl = isPlayingStage
           ? '/playing-xi'
           : activeCamp.currentPhase === 'mini_auction'
@@ -290,29 +290,20 @@ export default function UnifiedTeamSelectHomePage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => {
-                gameAudio.playUiTap('medium')
+                gameAudio.playUiTap('light')
                 triggerGameHaptic('light')
-                setShowOnboarding(true)
-              }}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-amber-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-white/10 transition-all shrink-0"
-            >
-              <Sparkles size={13} className="text-amber-400" />
-              <span>Guide</span>
-            </button>
-            <button
-              onClick={() => {
-                setAuthModalTab('profile')
+                setAuthModalTab('switch')
                 setShowAuthModal(true)
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-gray-200 font-bold text-xs flex items-center gap-2 cursor-pointer border border-white/10 transition-all shrink-0"
-              title="Manager Profile & Accounts"
+              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 game-tap text-gray-200 font-bold text-xs flex items-center gap-2 cursor-pointer border border-white/10 shrink-0"
+              title="Accounts & Saves"
             >
               <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
                 <User size={13} />
               </div>
               <div className="flex flex-col text-left leading-none">
                 <span className="truncate max-w-[90px] text-[11px] font-black text-amber-300">{currentUser.gamerTag}</span>
-                <span className="text-[9px] text-gray-400 font-mono">Profile</span>
+                <span className="text-[9px] text-gray-400 font-mono">Account</span>
               </div>
             </button>
           </div>
@@ -560,6 +551,10 @@ export default function UnifiedTeamSelectHomePage() {
         onSelectMode={(mode) => {
           setSelectedGameMode(mode)
           setShowGameModeModal(false)
+          if (typeof window !== 'undefined' && !localStorage.getItem('auctionxi_guide_seen_v1')) {
+            localStorage.setItem('auctionxi_guide_seen_v1', '1')
+            setShowOnboarding(true)
+          }
         }}
         onClose={() => setShowGameModeModal(false)}
       />

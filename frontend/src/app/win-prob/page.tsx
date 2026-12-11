@@ -5,6 +5,7 @@ import { Swords, MapPin } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 import { useStore } from '../../store/useStore';
 import { usePlayerData } from '../../lib/usePlayerData';
+import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics';
 
 export default function WinProbabilityPage() {
   const { players } = usePlayerData();
@@ -63,9 +64,13 @@ export default function WinProbabilityPage() {
         `Venue conditions: ${venue} favors ${spinFriendly ? 'spinners and tactical batting' : 'pace and boundary hitters'}.`,
       ],
     });
+    gameAudio.playConfettiFanfare();
+    triggerGameHaptic('heavy');
   };
 
   const togglePlayer = (teamIds: string[], setTeamIds: React.Dispatch<React.SetStateAction<string[]>>, id: string) => {
+    gameAudio.playUiTap('light');
+    triggerGameHaptic('light');
     if (teamIds.includes(id)) {
       setTeamIds(teamIds.filter((pid) => pid !== id));
     } else if (teamIds.length < 11) {
@@ -131,7 +136,7 @@ export default function WinProbabilityPage() {
               type="button"
               onClick={calculateWinProb}
               disabled={teamA.length < 1 || teamB.length < 1}
-              className="w-full md:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider px-6 py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-lg"
+              className="w-full md:w-auto bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider px-6 py-3.5 rounded-xl game-tap flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-lg"
             >
               <Swords size={16} /> Calculate Odds
             </button>
@@ -162,7 +167,7 @@ export default function WinProbabilityPage() {
         </div>
 
         {probability && (
-          <div className="p-6 rounded-2xl bg-slate-900/90 border border-white/15 flex flex-col md:flex-row items-center gap-8 shadow-xl">
+          <div className="p-6 rounded-2xl bg-slate-900/90 border border-white/15 flex flex-col md:flex-row items-center gap-8 shadow-xl animate-scale-in">
             <div className="w-56 h-56 relative shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>

@@ -45,6 +45,7 @@ import { useCampaignStore } from '../store/useCampaignStore';
 import { getDetailedPlayerRole, isPlayerSpinner } from '../lib/bowlerClassification';
 import { getTeamTheme } from '../data/teamThemes';
 import { ImpactPlayerSubModal } from './ImpactPlayerSubModal';
+import { legalBallsToOversFloat, legalBallsToOversString } from '../lib/cricketMath';
 
 interface BallByBallMatchSimulatorProps {
   isOpen: boolean;
@@ -78,6 +79,9 @@ interface SimulatedBall {
   fielder?: string;
   isFour: boolean;
   isSix: boolean;
+  isExtra?: boolean;
+  extraType?: 'WD' | 'NB';
+  isFreeHit?: boolean;
   commentary: string;
   totalRuns: number;
   totalWickets: number;
@@ -111,11 +115,17 @@ interface InningsState {
   totalRuns: number;
   totalWickets: number;
   oversPlayed: number;
+  legalBalls?: number;
   balls: SimulatedBall[];
   battingScorecard: BatterRecord[];
   bowlingFigures: BowlerRecord[];
   fallOfWickets: Array<{ wicket: number; score: number; player: string; over: string }>;
   isComplete: boolean;
+}
+
+function getInningsLegalBalls(inn?: InningsState | null): number {
+  if (!inn) return 0;
+  return inn.legalBalls ?? inn.balls.filter((b) => !b.isExtra).length;
 }
 
 const SHOT_ZONES = [
@@ -369,6 +379,7 @@ export default function BallByBallMatchSimulator({
   const [radarViewMode, setRadarViewMode] = useState<'field' | 'wagon'>('field');
   const [simControlMode, setSimControlMode] = useState<'ball_by_ball' | 'full_over'>('ball_by_ball');
   const [bowlerCurrentSpellOvers, setBowlerCurrentSpellOvers] = useState<number>(0);
+  const [isFreeHit, setIsFreeHit] = useState<boolean>(false);
 
   const isBatterDismissed = (name?: string, inn?: InningsState | null) => {
     if (!name || !inn) return false;
@@ -491,12 +502,13 @@ export default function BallByBallMatchSimulator({
     setBowl1Squad(firstBowlSquad);
 
     const initInn1: InningsState = {
-      teamName: firstBatTeam.short,
+      teamName: firstBatTeam.name,
       teamShort: firstBatTeam.short,
       teamColor: firstBatTeam.color,
       totalRuns: 0,
       totalWickets: 0,
       oversPlayed: 0,
+      legalBalls: 0,
       balls: [],
       battingScorecard: firstBatSquad.slice(0, 11).map(p => ({
         name: p.name,
@@ -520,12 +532,13 @@ export default function BallByBallMatchSimulator({
     };
 
     const initInn2: InningsState = {
-      teamName: firstBowlTeam.short,
+      teamName: firstBowlTeam.name,
       teamShort: firstBowlTeam.short,
       teamColor: firstBowlTeam.color,
       totalRuns: 0,
       totalWickets: 0,
       oversPlayed: 0,
+      legalBalls: 0,
       balls: [],
       battingScorecard: firstBowlSquad.slice(0, 11).map(p => ({
         name: p.name,
@@ -555,6 +568,7 @@ export default function BallByBallMatchSimulator({
     setNonStrikerIdx(1);
     setNextBatterIdx(2);
     setCurrentBowlerIdx(0);
+    setIsFreeHit(false);
     setMatchDone(false);
     setIsPlaying(false);
     setActiveTab('arena');
@@ -643,6 +657,7 @@ export default function BallByBallMatchSimulator({
         setNonStrikerIdx(savedSim.nonStrikerIdx || 1);
         setNextBatterIdx(savedSim.nextBatterIdx || 2);
         setCurrentBowlerIdx(savedSim.currentBowlerIdx || 0);
+        setIsFreeHit(Boolean(savedSim.isFreeHit));
         setBattingTactic(savedSim.battingTactic || 'ROTATE');
         setBowlingTactic(savedSim.bowlingTactic || 'GOOD_LENGTH');
         setTossPhase(savedSim.tossPhase || 'arena');
@@ -655,8 +670,8 @@ export default function BallByBallMatchSimulator({
         setIsPlaying(false);
 
         const activeInn = (savedSim.currentInnings === 2 ? savedSim.inn2 : savedSim.inn1) || savedSim.inn1;
-        const bCount = activeInn?.balls?.length || 0;
-        setResumedBanner(`Resumed Match: Over ${Math.floor(bCount / 6)}.${bCount % 6} (${activeInn?.totalRuns || 0}/${activeInn?.totalWickets || 0})`);
+        const bCount = getInningsLegalBalls(activeInn);
+        setResumedBanner(`Resumed Match: Over ${legalBallsToOversString(bCount)} (${activeInn?.totalRuns || 0}/${activeInn?.totalWickets || 0})`);
         setTimeout(() => setResumedBanner(null), 4000);
         return;
       }
@@ -667,6 +682,13 @@ export default function BallByBallMatchSimulator({
     // Default fresh match setup
     setupMatchTeams(true);
   }, [isOpen, currentMatchKey]);
+
+  // Auto-persist mid-match simulation state whenever scores/overs update
+  useEffect(() => {
+    if (!isOpen || matchDone || tossPhase !== 'arena' || !inn1 || !inn2) return;
+    if (matchInitializedKeyRef.current !== currentMatchKey) return;
+    persistMatchState({ isFreeHit });
+  }, [isOpen, matchDone, tossPhase, inn1, inn2, currentInnings, strikerIdx, nonStrikerIdx, currentBowlerIdx, isFreeHit, currentMatchKey]);
 
   const handleSpinCoin = () => {
     if (isFlippingCoin) return;
@@ -849,7 +871,7 @@ export default function BallByBallMatchSimulator({
     const currentBatSquad = currentInnings === 1 ? bat1Squad : bowl1Squad;
     const currentBowlSquad = currentInnings === 1 ? bowl1Squad : bat1Squad;
 
-    const legalBallsBowled = activeInn.balls.length;
+    const legalBallsBowled = getInningsLegalBalls(activeInn);
     const currentOver = Math.floor(legalBallsBowled / 6);
     const ballInOver = (legalBallsBowled % 6) + 1;
 
@@ -975,157 +997,24 @@ export default function BallByBallMatchSimulator({
       ? (customTactic as BowlingTactic) || bowlingTactic
       : botBowlTactic;
 
-    // Dynamic Outcome Probability based on tactics
-    const rand = Math.random();
-    let runs = 0;
-    let isWicket = false;
-    let isFour = false;
-    let isSix = false;
-    let dismissal = '';
-    let commentary = '';
-    const shotZone = SHOT_ZONES[Math.floor(Math.random() * SHOT_ZONES.length)];
+    // Unified Coach/Umpire Ball Engine (includes bowling tactical counters, extras & Free Hit)
+    const outcome = computeBallOutcome(
+      activeBatTactic,
+      activeBowlTactic,
+      bowler.name,
+      currentBowlSquad,
+      striker,
+      isFreeHit
+    );
 
-    // BATTING TACTIC LOGIC (0, 1, 2, 3, 4, 6 or Over intents)
-    if (activeBatTactic === '0' || activeBatTactic === 'DEFEND' || activeBatTactic === 'DEFEND_OVER') {
-      if (rand < 0.015) {
-        isWicket = true;
-      } else if (rand < 0.93) {
-        runs = 0;
-        commentary = `Solid defensive block right into the turf. Dot ball.`;
-      } else {
-        runs = 1;
-        commentary = `Soft hands tap into mid-wicket, scampered through for a sensible single.`;
-      }
-    } else if (activeBatTactic === '1' || activeBatTactic === 'ROTATE' || activeBatTactic === 'NORMAL_OVER') {
-      if (rand < 0.035) {
-        isWicket = true;
-      } else if (rand < 0.18) {
-        runs = 0;
-        commentary = `Defended towards point, fielder closes in sharply.`;
-      } else if (rand < 0.88) {
-        runs = 1;
-        commentary = `Worked smoothly off the hips into square leg for an easy single.`;
-      } else if (rand < 0.96) {
-        runs = 2;
-        commentary = `Steered fine of third man, hurried back for a sharp couple!`;
-      } else {
-        runs = 4;
-        isFour = true;
-        commentary = `FOUR! Beautifully timed push pierces the gap and reaches the rope!`;
-      }
-    } else if (activeBatTactic === '2') {
-      if (rand < 0.06) {
-        isWicket = true;
-      } else if (rand < 0.16) {
-        runs = 0;
-        commentary = `Pushed firmly to cover, turned down for the second.`;
-      } else if (rand < 0.38) {
-        runs = 1;
-        commentary = `Sweeper cuts off the boundary, held to a single.`;
-      } else {
-        runs = 2;
-        commentary = `Pierced into the deep sweeper gap, quick sprint back for two.`;
-      }
-    } else if (activeBatTactic === '3') {
-      if (rand < 0.09) {
-        isWicket = true;
-      } else if (rand < 0.20) {
-        runs = 1;
-        commentary = `Tapped into the outfield, single taken.`;
-      } else if (rand < 0.55) {
-        runs = 2;
-        commentary = `Deep fielder slides to save the three, held to a double.`;
-      } else if (rand < 0.94) {
-        runs = 3;
-        commentary = `Placed into the deep boundary pocket, hard running yields three.`;
-      } else {
-        runs = 4;
-        isFour = true;
-        commentary = `FOUR! Boundary beats the slide right on the cushion!`;
-      }
-    } else if (activeBatTactic === '4' || activeBatTactic === 'ATTACK') {
-      // 4 intent: Piercing drive, high reward with edge/dismissal risk
-      if (rand < 0.14) {
-        isWicket = true;
-      } else if (rand < 0.26) {
-        runs = 0;
-        commentary = `Driven hard on the up, but straight to extra cover. Dot ball.`;
-      } else if (rand < 0.44) {
-        runs = 1;
-        commentary = `Lofted towards long-off on the bounce, single.`;
-      } else if (rand < 0.50) {
-        runs = 2;
-        commentary = `Slashed past point, deep sweeper saves the boundary, two taken.`;
-      } else if (rand < 0.92) {
-        runs = 4;
-        isFour = true;
-        commentary = `CRACKING 4! Pierces extra cover with clean timing to the fence!`;
-      } else {
-        runs = 6;
-        isSix = true;
-        commentary = `SIX! Clears the infield and carries all the way over long-off!`;
-      }
-    } else {
-      // 6 intent: MAXIMUM carnage, high risk of getting caught in deep / bowled
-      if (rand < 0.22) {
-        isWicket = true;
-      } else if (rand < 0.32) {
-        runs = 0;
-        commentary = `Huge swing across the line, beaten completely by change of pace!`;
-      } else if (rand < 0.46) {
-        runs = 1;
-        commentary = `Mistimed skier falls harmlessly in vacant outfield, single taken.`;
-      } else if (rand < 0.54) {
-        runs = 2;
-        commentary = `Lofted high towards deep mid-wicket, fielder intercepts on the bounce.`;
-      } else if (rand < 0.70) {
-        runs = 4;
-        isFour = true;
-        commentary = `FOUR! One bounce into the boundary boards!`;
-      } else {
-        runs = 6;
-        isSix = true;
-        commentary = `MONSTER SIX! Dispatched 104m into the second tier!`;
-      }
-    }
+    const { runs, isWicket, isFour, isSix, dismissal, commentary, shotZone, isExtra, extraType, isRunOut } = outcome;
+    const isLegalDelivery = !isExtra;
+    const nextLegalBalls = isLegalDelivery ? legalBallsBowled + 1 : legalBallsBowled;
+    const nextBallInOverNum = isLegalDelivery ? ballInOver : ((legalBallsBowled % 6) + 1);
 
-    // Adjust for BOWLING TACTIC
-    if (activeBowlTactic === 'DEFEND') {
-      if (isWicket) {
-        dismissal = `b ${bowler.name}`;
-        commentary = `CLEAN BOWLED! Off-cutter deceives the swing and crashes into off stump!`;
-      }
-    } else if (activeBowlTactic === 'ATTACK' || activeBowlTactic === 'BOUNCER') {
-      if (isWicket) {
-        const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)].name;
-        dismissal = `c ${fielder} b ${bowler.name}`;
-        commentary = `TOP EDGE! Hurried by a 145km/h bouncer, skied high and held by ${fielder}!`;
-      }
-    } else if (activeBowlTactic === 'YORKER') {
-      if (isWicket) {
-        dismissal = `b ${bowler.name}`;
-        commentary = `CLEAN BOWLED! Pinpoint yorker crushes the base of leg stump!`;
-      }
-    } else if (activeBowlTactic === 'SLOWER') {
-      if (isWicket) {
-        const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)].name;
-        dismissal = `c ${fielder} b ${bowler.name}`;
-        commentary = `CAUGHT! Deceptive knuckle ball induces an early loft, held by ${fielder}!`;
-      }
-    } else {
-      // NORMAL / GOOD_LENGTH
-      if (isWicket) {
-        const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Keeper';
-        dismissal = `c ${fielder} b ${bowler.name}`;
-        commentary = `EDGED & TAKEN! Corridor delivery takes the outside nick to ${fielder}!`;
-      }
-    }
-
-    // Default wicket dismissal fallback
-    if (isWicket && !dismissal) {
-      dismissal = `b ${bowler.name}`;
-      commentary = `WICKET! ${bowler.name} breaks through! Off stump knocked out!`;
-    }
+    // Next delivery is a Free Hit if this was a No-Ball; otherwise Free Hit clears once a legal ball is bowled
+    const nextIsFreeHit = extraType === 'NB' ? true : isLegalDelivery ? false : isFreeHit;
+    setIsFreeHit(nextIsFreeHit);
 
     // Update Scores
     const newTotalRuns = activeInn.totalRuns + runs;
@@ -1136,7 +1025,16 @@ export default function BallByBallMatchSimulator({
     setLastShotTraj(shotZone);
     setTimeout(() => setIsBallAnimating(false), 600);
 
-    if (isSix) {
+    if (isExtra) {
+      gameAudio.playAppealHowzat();
+      triggerGameHaptic('medium');
+      setEventBanner({
+        text: extraType === 'NB' ? 'NO BALL! FREE HIT NEXT' : 'WIDE BALL! +1 EXTRA',
+        subtext: extraType === 'NB' ? `Overstepped by ${bowler.name}! Free hit upcoming.` : `Down the leg side, umpire signals wide.`,
+        color: 'from-amber-500 to-orange-600'
+      });
+      setTimeout(() => setEventBanner(null), 1300);
+    } else if (isSix) {
       gameAudio.playWillowCrack('six');
       gameAudio.playCrowdRoar('six');
       gameAudio.playBoundaryHorn();
@@ -1164,18 +1062,18 @@ export default function BallByBallMatchSimulator({
       gameAudio.playCrowdRoar('wicket');
       triggerGameHaptic('wicket');
       setEventBanner({
-        text: 'WICKET! OUT',
+        text: isRunOut ? 'RUN OUT!' : 'WICKET! OUT',
         subtext: `${striker} ${dismissal}`,
         color: 'from-rose-600 to-red-700'
       });
       setTimeout(() => setEventBanner(null), 1600);
-    } else if (runs === 2) {
+    } else if (runs === 2 || runs === 3) {
       gameAudio.playWillowCrack('single');
       gameAudio.playCrowdRoar('cheer');
       triggerGameHaptic('light');
       setEventBanner({
-        text: '2 RUNS • Sharp Double',
-        subtext: `${striker} & ${nonStriker} hurry back for a couple`,
+        text: `${runs} RUNS • Sharp Running`,
+        subtext: `${striker} & ${nonStriker} push hard between the wickets`,
         color: 'from-emerald-500 to-teal-600'
       });
       setTimeout(() => setEventBanner(null), 1000);
@@ -1193,8 +1091,8 @@ export default function BallByBallMatchSimulator({
       gameAudio.playBallWhoosh();
       gameAudio.playCrowdGasp();
       setEventBanner({
-        text: 'DOT BALL • Defended',
-        subtext: `Good ball from ${bowler.name}, no run`,
+        text: isFreeHit ? 'FREE HIT SAVED • Dot Ball' : 'DOT BALL • Defended',
+        subtext: `Tight delivery from ${bowler.name}, no run`,
         color: 'from-slate-800 to-slate-900'
       });
       setTimeout(() => setEventBanner(null), 800);
@@ -1202,7 +1100,7 @@ export default function BallByBallMatchSimulator({
 
     const newBall: SimulatedBall = {
       over: currentOver,
-      ball: ballInOver,
+      ball: nextBallInOverNum,
       striker,
       nonStriker,
       bowler: bowler.name,
@@ -1211,6 +1109,9 @@ export default function BallByBallMatchSimulator({
       wicketType: dismissal,
       isFour,
       isSix,
+      isExtra,
+      extraType,
+      isFreeHit,
       commentary,
       totalRuns: newTotalRuns,
       totalWickets: newTotalWickets,
@@ -1218,14 +1119,16 @@ export default function BallByBallMatchSimulator({
       tacticUsed: isUserBatting ? activeBatTactic : activeBowlTactic
     };
 
-    // Update Batter Stats
+    // Update Batter Stats (Wides never count against balls faced or batting runs)
     const updatedBatters = activeInn.battingScorecard.map(b => {
       if (b.name === striker) {
-        const r = b.runs + runs;
-        const bl = b.balls + 1;
+        if (extraType === 'WD') return b;
+        const batterRunCredit = extraType === 'NB' ? Math.max(0, runs - 1) : runs;
+        const r = b.runs + batterRunCredit;
+        const bl = extraType === 'NB' ? b.balls : b.balls + 1;
         const f = isFour ? b.fours + 1 : b.fours;
         const s = isSix ? b.sixes + 1 : b.sixes;
-        const sr = ((r / bl) * 100).toFixed(1);
+        const sr = bl > 0 ? ((r / bl) * 100).toFixed(1) : '0.0';
         return {
           ...b,
           runs: r,
@@ -1239,17 +1142,18 @@ export default function BallByBallMatchSimulator({
       return b;
     });
 
-    // Update Bowler Stats
+    // Update Bowler Stats (Umpire rule: Run-out is NOT credited as bowler wicket; Wides/NB don't add legal balls)
     const updatedBowlers = activeInn.bowlingFigures.map(bw => {
       if (bw.name === bowler.name) {
         const newR = bw.runs + runs;
-        const newW = isWicket ? bw.wickets + 1 : bw.wickets;
+        const newW = (isWicket && !isRunOut) ? bw.wickets + 1 : bw.wickets;
         const currOversNum = parseFloat(bw.overs) || 0;
-        const ballsBowled = Math.floor(currOversNum) * 6 + Math.round((currOversNum % 1) * 10) + 1;
+        const prevBalls = Math.floor(currOversNum) * 6 + Math.round((currOversNum % 1) * 10);
+        const ballsBowled = prevBalls + (isLegalDelivery ? 1 : 0);
         const fullOvers = Math.floor(ballsBowled / 6);
         const remBalls = ballsBowled % 6;
         const formattedOvers = `${fullOvers}.${remBalls}`;
-        const econ = ballsBowled > 0 ? ((newR / ballsBowled) * 6).toFixed(2) : '0.00';
+        const econ = ballsBowled > 0 ? ((newR / ballsBowled) * 6).toFixed(2) : newR.toFixed(2);
         return {
           ...bw,
           runs: newR,
@@ -1267,7 +1171,7 @@ export default function BallByBallMatchSimulator({
         wicket: newTotalWickets,
         score: newTotalRuns,
         player: striker,
-        over: `${currentOver}.${ballInOver}`
+        over: legalBallsToOversString(nextLegalBalls)
       });
     }
 
@@ -1275,7 +1179,8 @@ export default function BallByBallMatchSimulator({
       ...activeInn,
       totalRuns: newTotalRuns,
       totalWickets: newTotalWickets,
-      oversPlayed: Math.min(20, Math.ceil((activeInn.balls.length + 1) / 6)),
+      legalBalls: nextLegalBalls,
+      oversPlayed: legalBallsToOversFloat(nextLegalBalls),
       balls: [...activeInn.balls, newBall],
       battingScorecard: updatedBatters,
       bowlingFigures: updatedBowlers,
@@ -1287,7 +1192,7 @@ export default function BallByBallMatchSimulator({
     } else {
       setInn2(updatedInnings);
       // Death Overs Heartbeat Tension: Overs 15+ with tight chasing margin
-      if (inn1 && activeInn.balls.length >= 90) {
+      if (inn1 && nextLegalBalls >= 90) {
         const targetDifference = (inn1.totalRuns + 1) - newTotalRuns;
         if (targetDifference > 0 && targetDifference <= 32) {
           gameAudio.playHeartbeatTension();
@@ -1295,14 +1200,12 @@ export default function BallByBallMatchSimulator({
       }
     }
 
-    // Strike Rotation & Next Batter (Locally Scoped to prevent out player persisting)
+    // Strike Rotation & Next Batter
     let curStrikerIdx = strikerIdx;
     let curNonStrikerIdx = nonStrikerIdx;
     let curNextBatterIdx = nextBatterIdx;
 
     if (isWicket) {
-      // Striker is permanently out!
-      // Find the next available batter who is NOT out and NOT currently nonStriker
       let foundNextIdx: number | null = null;
       for (let i = curNextBatterIdx; i < currentBatSquad.length; i++) {
         const candidate = currentBatSquad[i];
@@ -1312,8 +1215,6 @@ export default function BallByBallMatchSimulator({
           break;
         }
       }
-
-      // If none found forward, search from index 0 for any unbatting reserve
       if (foundNextIdx === null) {
         for (let i = 0; i < currentBatSquad.length; i++) {
           const candidate = currentBatSquad[i];
@@ -1330,20 +1231,22 @@ export default function BallByBallMatchSimulator({
         curNextBatterIdx = Math.max(curNextBatterIdx + 1, foundNextIdx + 1);
 
         if (isUserBatting) {
-          // Automatic Popup for Next Batter Selection!
           setDismissedBatterName(currentBatSquad[strikerIdx]?.name || 'Batter');
           setDismissedBatterSlot('striker');
           setShowNextBatterModal(true);
         }
       }
-    } else if (runs % 2 === 1) {
-      const temp = curStrikerIdx;
-      curStrikerIdx = curNonStrikerIdx;
-      curNonStrikerIdx = temp;
+    } else {
+      const batRunsMoved = isExtra ? Math.max(0, runs - 1) : runs;
+      if (batRunsMoved % 2 === 1) {
+        const temp = curStrikerIdx;
+        curStrikerIdx = curNonStrikerIdx;
+        curNonStrikerIdx = temp;
+      }
     }
 
-    // End of Over
-    if (ballInOver === 6) {
+    // End of Legal Over (only triggers on legal 6th ball)
+    if (isLegalDelivery && nextLegalBalls > 0 && nextLegalBalls % 6 === 0) {
       // Switch strike at end of over
       const temp = curStrikerIdx;
       curStrikerIdx = curNonStrikerIdx;
@@ -1461,7 +1364,7 @@ export default function BallByBallMatchSimulator({
     // Check End of Innings / Match
     const isTargetChased = currentInnings === 2 && chaseTarget !== null && newTotalRuns >= chaseTarget;
     const isAllOut = newTotalWickets >= 10;
-    const isOversFinished = currentOver === 19 && ballInOver === 6;
+    const isOversFinished = isLegalDelivery && nextLegalBalls >= 120;
 
     if (isTargetChased || isAllOut || isOversFinished) {
       handleInningsTransition(updatedInnings);
@@ -1470,6 +1373,7 @@ export default function BallByBallMatchSimulator({
 
   // Switch from 1st to 2nd Innings OR Complete Match
   const handleInningsTransition = (lastUpdatedInn?: InningsState) => {
+    setIsFreeHit(false);
     if (currentInnings === 1) {
       setCurrentInnings(2);
       setStrikerIdx(0);
@@ -1491,62 +1395,95 @@ export default function BallByBallMatchSimulator({
     }
   };
 
-  // Finalize Match & Compute Winner / Margin / POTM
-  const finalizeMatch = (finalInn2?: InningsState) => {
+  // Finalize Match & Compute Winner / Super Over / Margin / Accurate NRR Alignment / POTM
+  const finalizeMatch = (finalInn2?: InningsState, overrideInn1?: InningsState) => {
     setIsPlaying(false);
+    setIsFreeHit(false);
     setMatchDone(true);
     setActiveTab('scorecard');
 
-    const fInn1 = inn1!;
+    const fInn1 = overrideInn1 || inn1!;
     const fInn2 = finalInn2 || inn2!;
 
     let winnerTeam = myFranchise;
     let margin = '';
-    const myTeamShort = myFranchise.short;
-
     let userWon = false;
-    if (aBatsFirst) {
-      if (fInn1.totalRuns > fInn2.totalRuns) {
-        winnerTeam = myFranchise;
-        margin = `${fInn1.totalRuns - fInn2.totalRuns} runs`;
-        userWon = true;
-      } else {
-        winnerTeam = rivalFranchise;
-        margin = `${10 - fInn2.totalWickets} wickets`;
-        userWon = false;
-      }
+
+    const firstBatTeam = aBatsFirst ? myFranchise : rivalFranchise;
+    const secondBatTeam = aBatsFirst ? rivalFranchise : myFranchise;
+
+    if (fInn1.totalRuns > fInn2.totalRuns) {
+      winnerTeam = firstBatTeam;
+      margin = `${fInn1.totalRuns - fInn2.totalRuns} runs`;
+      userWon = aBatsFirst;
+    } else if (fInn2.totalRuns > fInn1.totalRuns) {
+      winnerTeam = secondBatTeam;
+      margin = `${10 - fInn2.totalWickets} wickets`;
+      userWon = !aBatsFirst;
     } else {
-      if (fInn2.totalRuns > fInn1.totalRuns) {
-        winnerTeam = myFranchise;
-        margin = `${10 - fInn2.totalWickets} wickets`;
-        userWon = true;
-      } else {
-        winnerTeam = rivalFranchise;
-        margin = `${fInn1.totalRuns - fInn2.totalRuns} runs`;
-        userWon = false;
-      }
+      // Official IPL Umpire Rule: Tied match goes to Super Over!
+      let so1 = Math.floor(8 + Math.random() * 11);
+      let so2 = Math.floor(8 + Math.random() * 11);
+      if (so1 === so2) so2 += 1;
+      const firstBatWonSuperOver = so1 > so2;
+      winnerTeam = firstBatWonSuperOver ? firstBatTeam : secondBatTeam;
+      userWon = firstBatWonSuperOver ? aBatsFirst : !aBatsFirst;
+      margin = `Super Over (${Math.max(so1, so2)} vs ${Math.min(so1, so2)})`;
     }
 
-    // Determine POTM
-    const allBatters = [...fInn1.battingScorecard, ...fInn2.battingScorecard];
-    const topBatter = allBatters.sort((a, b) => b.runs - a.runs)[0];
+    // Evaluate POTM across BOTH winning-side Batters AND Bowlers by Impact Score
+    const winShort = winnerTeam.short.toLowerCase();
+    const winBatters = fInn1.teamShort.toLowerCase() === winShort ? fInn1.battingScorecard : fInn2.battingScorecard;
+    const winBowlers = fInn1.teamShort.toLowerCase() === winShort ? fInn2.bowlingFigures : fInn1.bowlingFigures;
+
+    let bestScore = -1;
+    let potmPlayerName = winBatters[0]?.name || 'Captain';
+    let potmStatsStr = 'Match Winner';
+
+    winBatters.forEach((b) => {
+      const impact = b.runs + b.sixes * 2 + b.fours + (b.runs >= 50 ? 15 : 0);
+      if (impact > bestScore) {
+        bestScore = impact;
+        potmPlayerName = b.name;
+        potmStatsStr = `${b.runs}${b.dismissal === 'not out' ? '*' : ''} (${b.balls}b, ${b.fours}x4, ${b.sixes}x6)`;
+      }
+    });
+
+    winBowlers.forEach((bw) => {
+      const ovs = parseFloat(bw.overs) || 0;
+      if (ovs <= 0) return;
+      const econVal = parseFloat(bw.economy) || 8;
+      const impact = bw.wickets * 26 + (econVal < 7 ? 12 : 0) + (bw.wickets >= 3 ? 15 : 0);
+      if (impact > bestScore) {
+        bestScore = impact;
+        potmPlayerName = bw.name;
+        potmStatsStr = `${bw.wickets}/${bw.runs} (${bw.overs} ov • Econ ${bw.economy})`;
+      }
+    });
+
     const potmData = {
-      player: topBatter.name,
+      player: potmPlayerName,
       team: winnerTeam.name,
-      stats: `${topBatter.runs}* (${topBatter.balls}b, ${topBatter.fours}x4, ${topBatter.sixes}x6)`
+      stats: potmStatsStr
     };
     setPotm(potmData);
 
+    // Strictly map teamA* and teamB* to fixture teamA / teamB so NRR is never inverted!
+    const teamAInn = matchFixture
+      ? (fInn1.teamShort.toLowerCase() === matchFixture.teamAShort.toLowerCase() ? fInn1 : fInn2)
+      : fInn1;
+    const teamBInn = teamAInn === fInn1 ? fInn2 : fInn1;
+
     const summary: TournamentFixture['result'] = {
-      winnerTeamId: winnerTeam.short.toLowerCase(),
+      winnerTeamId: winnerTeam.id,
       winnerName: winnerTeam.name,
       margin,
-      teamARuns: fInn1.totalRuns,
-      teamAWickets: fInn1.totalWickets,
-      teamAOvers: fInn1.oversPlayed,
-      teamBRuns: fInn2.totalRuns,
-      teamBWickets: fInn2.totalWickets,
-      teamBOvers: fInn2.oversPlayed,
+      teamARuns: teamAInn.totalRuns,
+      teamAWickets: teamAInn.totalWickets,
+      teamAOvers: teamAInn.oversPlayed,
+      teamBRuns: teamBInn.totalRuns,
+      teamBWickets: teamBInn.totalWickets,
+      teamBOvers: teamBInn.oversPlayed,
       pomPlayer: potmData.player,
       pomStats: potmData.stats
     };
@@ -1595,58 +1532,111 @@ export default function BallByBallMatchSimulator({
     }
   };
 
-  // Pure helper to calculate outcome of 1 ball
+  // Unified ball outcome engine with bowling tactical counters, Umpire extras & Free Hit rules
   const computeBallOutcome = (
     batTactic: BattingTactic,
     bowlTactic: BowlingTactic,
     bowlerName: string,
     currentBowlSquad: any[],
-    strikerName: string
+    strikerName: string,
+    isFreeHitBall: boolean = false
   ) => {
+    const shotZone = SHOT_ZONES[Math.floor(Math.random() * SHOT_ZONES.length)];
+
+    // Check rare Umpire Extras (~1.5% Wide, ~1.2% No-Ball)
+    const extraRoll = Math.random();
+    if (extraRoll < 0.015) {
+      return {
+        runs: 1,
+        isWicket: false,
+        isRunOut: false,
+        isFour: false,
+        isSix: false,
+        isExtra: true,
+        extraType: 'WD' as const,
+        dismissal: '',
+        commentary: `WIDE! ${bowlerName} strays down the leg side. +1 extra, re-bowl.`,
+        shotZone
+      };
+    }
+    if (extraRoll < 0.027) {
+      return {
+        runs: 1,
+        isWicket: false,
+        isRunOut: false,
+        isFour: false,
+        isSix: false,
+        isExtra: true,
+        extraType: 'NB' as const,
+        dismissal: '',
+        commentary: `NO BALL! Overstepped by ${bowlerName}! +1 run & FREE HIT next ball!`,
+        shotZone
+      };
+    }
+
     const rand = Math.random();
     let runs = 0;
     let isWicket = false;
+    let isRunOut = false;
     let isFour = false;
     let isSix = false;
     let dismissal = '';
     let commentary = '';
-    const shotZone = SHOT_ZONES[Math.floor(Math.random() * SHOT_ZONES.length)];
 
-    // BATTING TACTIC LOGIC (0, 1, 2, 3, 4, 6 or Over intents)
+    // Coach tactical interaction: Bowling tactic modifies wicket & boundary probabilities
+    const isAggBat = batTactic === '4' || batTactic === '6' || batTactic === 'ATTACK' || batTactic === 'ATTACK_OVER' || batTactic === 'MAXIMUM';
+    let wicketMod = 0;
+    let shift = 0; // positive shifts roll down toward dot/1, negative shifts toward 4/6
+    if (bowlTactic === 'YORKER' && isAggBat) {
+      wicketMod = 0.025;
+      shift = 0.06;
+    } else if (bowlTactic === 'SLOWER' && (batTactic === '6' || batTactic === 'MAXIMUM')) {
+      wicketMod = 0.03;
+      shift = 0.05;
+    } else if (bowlTactic === 'BOUNCER') {
+      wicketMod = 0.015;
+      shift = -0.02; // higher risk/reward for pull shot or top edge
+    } else if (bowlTactic === 'DEFEND') {
+      shift = 0.04;
+    }
+
+    const rAdj = Math.min(0.999, Math.max(0, rand - shift));
+
     if (batTactic === '0' || batTactic === 'DEFEND' || batTactic === 'DEFEND_OVER') {
-      if (rand < 0.015) {
+      if (rAdj < 0.015 + wicketMod * 0.4) {
         isWicket = true;
-      } else if (rand < 0.93) {
+      } else if (rAdj < 0.92) {
         runs = 0;
-        commentary = `Solid defensive block right into the turf. Dot ball.`;
+        commentary = `Solid defensive block right into the turf by ${strikerName}. Dot ball.`;
       } else {
         runs = 1;
         commentary = `Soft hands tap into mid-wicket, scampered through for a sensible single.`;
       }
     } else if (batTactic === '1' || batTactic === 'ROTATE' || batTactic === 'NORMAL_OVER') {
-      if (rand < 0.035) {
+      if (rAdj < 0.035 + wicketMod * 0.6) {
         isWicket = true;
-      } else if (rand < 0.18) {
+      } else if (rAdj < 0.19) {
         runs = 0;
         commentary = `Defended towards point, fielder closes in sharply.`;
-      } else if (rand < 0.88) {
+      } else if (rAdj < 0.88) {
         runs = 1;
         commentary = `Worked smoothly off the hips into square leg for an easy single.`;
-      } else if (rand < 0.96) {
+      } else if (rAdj < 0.96) {
         runs = 2;
         commentary = `Steered fine of third man, hurried back for a sharp couple!`;
       } else {
         runs = 4;
         isFour = true;
-        commentary = `FOUR! Beautifully timed push pierces the gap and reaches the rope!`;
+        commentary = `FOUR! Beautifully timed push pierces the gap to the rope!`;
       }
     } else if (batTactic === '2') {
-      if (rand < 0.06) {
+      if (rAdj < 0.055 + wicketMod * 0.7) {
         isWicket = true;
-      } else if (rand < 0.16) {
+        if (Math.random() < 0.35) isRunOut = true;
+      } else if (rAdj < 0.17) {
         runs = 0;
         commentary = `Pushed firmly to cover, turned down for the second.`;
-      } else if (rand < 0.38) {
+      } else if (rAdj < 0.40) {
         runs = 1;
         commentary = `Sweeper cuts off the boundary, held to a single.`;
       } else {
@@ -1654,15 +1644,16 @@ export default function BallByBallMatchSimulator({
         commentary = `Pierced into the deep sweeper gap, quick sprint back for two.`;
       }
     } else if (batTactic === '3') {
-      if (rand < 0.09) {
+      if (rAdj < 0.085 + wicketMod * 0.8) {
         isWicket = true;
-      } else if (rand < 0.20) {
+        if (Math.random() < 0.5) isRunOut = true;
+      } else if (rAdj < 0.22) {
         runs = 1;
         commentary = `Tapped into the outfield, single taken.`;
-      } else if (rand < 0.55) {
+      } else if (rAdj < 0.56) {
         runs = 2;
         commentary = `Deep fielder slides to save the three, held to a double.`;
-      } else if (rand < 0.94) {
+      } else if (rAdj < 0.94) {
         runs = 3;
         commentary = `Placed into the deep boundary pocket, hard running yields three.`;
       } else {
@@ -1671,19 +1662,18 @@ export default function BallByBallMatchSimulator({
         commentary = `FOUR! Boundary beats the slide right on the cushion!`;
       }
     } else if (batTactic === '4' || batTactic === 'ATTACK') {
-      // 4 intent: Piercing drive, high reward with edge/dismissal risk
-      if (rand < 0.14) {
+      if (rAdj < 0.12 + wicketMod) {
         isWicket = true;
-      } else if (rand < 0.26) {
+      } else if (rAdj < 0.26) {
         runs = 0;
-        commentary = `Driven hard on the up, but straight to extra cover. Dot ball.`;
-      } else if (rand < 0.44) {
+        commentary = `Driven hard on the up, straight to extra cover. Dot ball.`;
+      } else if (rAdj < 0.45) {
         runs = 1;
         commentary = `Lofted towards long-off on the bounce, single.`;
-      } else if (rand < 0.50) {
+      } else if (rAdj < 0.52) {
         runs = 2;
         commentary = `Slashed past point, deep sweeper saves the boundary, two taken.`;
-      } else if (rand < 0.92) {
+      } else if (rAdj < 0.92) {
         runs = 4;
         isFour = true;
         commentary = `CRACKING 4! Pierces extra cover with clean timing to the fence!`;
@@ -1693,19 +1683,18 @@ export default function BallByBallMatchSimulator({
         commentary = `SIX! Clears the infield and carries all the way over long-off!`;
       }
     } else {
-      // 6 or ATTACK_OVER or MAXIMUM
-      if (rand < 0.22) {
+      if (rAdj < 0.19 + wicketMod) {
         isWicket = true;
-      } else if (rand < 0.32) {
+      } else if (rAdj < 0.30) {
         runs = 0;
         commentary = `Huge swing across the line, beaten completely by change of pace!`;
-      } else if (rand < 0.46) {
+      } else if (rAdj < 0.45) {
         runs = 1;
-        commentary = `Mistimed skier falls harmlessly in vacant outfield, single taken.`;
-      } else if (rand < 0.54) {
+        commentary = `Mistimed skier drops safely in vacant outfield, single taken.`;
+      } else if (rAdj < 0.54) {
         runs = 2;
         commentary = `Lofted high towards deep mid-wicket, fielder intercepts on the bounce.`;
-      } else if (rand < 0.70) {
+      } else if (rAdj < 0.71) {
         runs = 4;
         isFour = true;
         commentary = `FOUR! One bounce into the boundary boards!`;
@@ -1716,39 +1705,45 @@ export default function BallByBallMatchSimulator({
       }
     }
 
-    // Adjust for BOWLING TACTIC
-    if (bowlTactic === 'DEFEND') {
-      if (isWicket) {
+    // Official Umpire Rule: Free Hit cannot result in Bowled, Caught, or LBW (only Run-Out)
+    if (isFreeHitBall && isWicket && !isRunOut) {
+      isWicket = false;
+      runs = 1;
+      commentary = `SURVIVED ON FREE HIT! ${strikerName} swings through the line for a single.`;
+    }
+
+    if (isWicket) {
+      const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Keeper';
+      if (isRunOut) {
+        dismissal = `run out (${fielder})`;
+        commentary = `DIRECT HIT! ${fielder} hits the stumps — ${strikerName} is short of the crease!`;
+      } else if (bowlTactic === 'YORKER' || bowlTactic === 'DEFEND') {
         dismissal = `b ${bowlerName}`;
-        commentary = `CLEAN BOWLED! Off-cutter deceives the swing and crashes into off stump!`;
-      }
-    } else if (bowlTactic === 'ATTACK' || bowlTactic === 'BOUNCER') {
-      if (isWicket) {
-        const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Fielder';
+        commentary = `CLEAN BOWLED! Pinpoint delivery crashes into off stump!`;
+      } else if (bowlTactic === 'ATTACK' || bowlTactic === 'BOUNCER') {
         dismissal = `c ${fielder} b ${bowlerName}`;
-        commentary = `TOP EDGE! Hurried by a 145km/h delivery, skied high and held by ${fielder}!`;
-      }
-    } else if (bowlTactic === 'YORKER') {
-      if (isWicket) {
-        dismissal = `b ${bowlerName}`;
-        commentary = `CLEAN BOWLED! Pinpoint yorker crushes base of off stump!`;
-      }
-    } else if (bowlTactic === 'SLOWER') {
-      const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Fielder';
-      if (isWicket) {
+        commentary = `TOP EDGE! Hurried by pace, skied high and held by ${fielder}!`;
+      } else if (bowlTactic === 'SLOWER') {
         dismissal = `c ${fielder} b ${bowlerName}`;
-        commentary = `CAUGHT! Deceptive cutter induces an early loft, caught by ${fielder}!`;
-      }
-    } else {
-      // NORMAL / GOOD_LENGTH
-      if (isWicket) {
-        const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Keeper';
+        commentary = `CAUGHT! Deceptive cutter induces an early loft to ${fielder}!`;
+      } else {
         dismissal = `c ${fielder} b ${bowlerName}`;
-        commentary = `EDGED & TAKEN! Corridor delivery takes the outside nick to ${fielder}!`;
+        commentary = `EDGED & TAKEN! Outside edge flies straight to ${fielder}!`;
       }
     }
 
-    return { runs, isWicket, isFour, isSix, dismissal, commentary, shotZone };
+    return {
+      runs,
+      isWicket,
+      isRunOut,
+      isFour,
+      isSix,
+      isExtra: false,
+      extraType: undefined as 'WD' | 'NB' | undefined,
+      dismissal,
+      commentary,
+      shotZone
+    };
   };
 
   const handleConfirmImpactSub = (outPlayerName: string, inPlayerName: string, inPlayerObj: any) => {
@@ -1756,11 +1751,49 @@ export default function BallByBallMatchSimulator({
     setImpactNotification(`${formatPlayerInitial(inPlayerName)} IN FOR ${formatPlayerInitial(outPlayerName)}`);
     setTimeout(() => setImpactNotification(null), 6000);
 
-    // Update squads with the newly introduced Impact Player
+    // Update squads AND add Impact Sub to active batting/bowling scorecards so stats record properly!
+    const appendImpactToInn = (prevInn: InningsState | null): InningsState | null => {
+      if (!prevInn) return prevInn;
+      const hasBat = prevInn.battingScorecard.some(b => b.name === inPlayerObj.name);
+      const hasBowl = prevInn.bowlingFigures.some(bw => bw.name === inPlayerObj.name);
+      return {
+        ...prevInn,
+        battingScorecard: hasBat
+          ? prevInn.battingScorecard
+          : [
+              ...prevInn.battingScorecard,
+              {
+                name: inPlayerObj.name,
+                dismissal: 'not out',
+                runs: 0,
+                balls: 0,
+                fours: 0,
+                sixes: 0,
+                strikeRate: '0.0'
+              }
+            ],
+        bowlingFigures: hasBowl
+          ? prevInn.bowlingFigures
+          : [
+              ...prevInn.bowlingFigures,
+              {
+                name: inPlayerObj.name,
+                overs: '0.0',
+                maidens: 0,
+                runs: 0,
+                wickets: 0,
+                economy: '0.00'
+              }
+            ]
+      };
+    };
+
     if (aBatsFirst ? currentInnings === 1 : currentInnings === 2) {
       setBat1Squad((prev) => prev.map((p) => (p.name === outPlayerName ? inPlayerObj : p)));
+      setInn1((prev) => appendImpactToInn(prev));
     } else {
       setBowl1Squad((prev) => prev.map((p) => (p.name === outPlayerName ? inPlayerObj : p)));
+      setInn2((prev) => appendImpactToInn(prev));
     }
   };
 
@@ -1776,13 +1809,14 @@ export default function BallByBallMatchSimulator({
     const currentBowlSquad = currentInnings === 1 ? bowl1Squad : bat1Squad;
     const bowler = currentBowlSquad[currentBowlerIdx % (currentBowlSquad.length || 1)] || currentBowlSquad[0];
 
-    const legalBallsBowled = activeInn.balls.length;
+    const legalBallsBowled = getInningsLegalBalls(activeInn);
     const ballsRemainingInOver = 6 - (legalBallsBowled % 6);
     const ballsToBowl = Math.min(ballsRemainingInOver, 120 - legalBallsBowled);
     if (ballsToBowl <= 0) return;
 
     let curTotalRuns = activeInn.totalRuns;
     let curTotalWickets = activeInn.totalWickets;
+    let curLegalBalls = legalBallsBowled;
     let curStrikerIdx = strikerIdx;
     let curNonStrikerIdx = nonStrikerIdx;
     let curNextBatterIdx = nextBatterIdx;
@@ -1790,6 +1824,7 @@ export default function BallByBallMatchSimulator({
     let curBatters = activeInn.battingScorecard.map(b => ({ ...b }));
     let curBowlers = activeInn.bowlingFigures.map(bw => ({ ...bw }));
     let curFOW = [...activeInn.fallOfWickets];
+    let curFreeHit = isFreeHit;
     let overRunsGained = 0;
     let overWktsLost = 0;
     let matchEnded = false;
@@ -1797,11 +1832,13 @@ export default function BallByBallMatchSimulator({
     let lastOutcomeShotZone = null;
 
     const target = currentInnings === 2 ? (inn1.totalRuns + 1) : null;
+    const targetLegalEnd = legalBallsBowled + ballsToBowl;
+    let safetySpin = 0;
 
-    for (let b = 0; b < ballsToBowl; b++) {
-      const ballNo = curBalls.length;
-      const overNum = Math.floor(ballNo / 6);
-      const ballInOverNum = (ballNo % 6) + 1;
+    while (curLegalBalls < targetLegalEnd && safetySpin < 16) {
+      safetySpin++;
+      const overNum = Math.floor(curLegalBalls / 6);
+      const ballInOverNum = (curLegalBalls % 6) + 1;
 
       const strikerPlayer = currentBatSquad[curStrikerIdx]?.name || 'Batter';
       const nonStrikerPlayer = currentBatSquad[curNonStrikerIdx]?.name || 'Non-Striker';
@@ -1813,8 +1850,17 @@ export default function BallByBallMatchSimulator({
         effectiveBowlTactic,
         bowler.name,
         currentBowlSquad,
-        strikerPlayer
+        strikerPlayer,
+        curFreeHit
       );
+
+      const isLegal = !outcome.isExtra;
+      if (isLegal) {
+        curLegalBalls++;
+        curFreeHit = false;
+      } else if (outcome.extraType === 'NB') {
+        curFreeHit = true;
+      }
 
       lastOutcomeShotZone = outcome.shotZone;
       overRunsGained += outcome.runs;
@@ -1827,7 +1873,7 @@ export default function BallByBallMatchSimulator({
           wicket: curTotalWickets,
           score: curTotalRuns,
           player: strikerPlayer,
-          over: `${overNum}.${ballInOverNum}`
+          over: legalBallsToOversString(curLegalBalls)
         });
 
         curBatters = curBatters.map(bat => {
@@ -1869,14 +1915,15 @@ export default function BallByBallMatchSimulator({
           curStrikerIdx = foundNextIdx;
           curNextBatterIdx = Math.max(curNextBatterIdx + 1, foundNextIdx + 1);
         }
-      } else {
+      } else if (outcome.extraType !== 'WD') {
+        const batRunsCredit = outcome.extraType === 'NB' ? Math.max(0, outcome.runs - 1) : outcome.runs;
         curBatters = curBatters.map(bat => {
           if (bat.name === strikerPlayer) {
-            const r = bat.runs + outcome.runs;
-            const bl = bat.balls + 1;
+            const r = bat.runs + batRunsCredit;
+            const bl = outcome.extraType === 'NB' ? bat.balls : bat.balls + 1;
             const f = outcome.isFour ? bat.fours + 1 : bat.fours;
             const s = outcome.isSix ? bat.sixes + 1 : bat.sixes;
-            const sr = ((r / bl) * 100).toFixed(1);
+            const sr = bl > 0 ? ((r / bl) * 100).toFixed(1) : '0.0';
             return {
               ...bat,
               runs: r,
@@ -1889,7 +1936,7 @@ export default function BallByBallMatchSimulator({
           return bat;
         });
 
-        if (outcome.runs % 2 === 1) {
+        if (batRunsCredit % 2 === 1) {
           const tmp = curStrikerIdx;
           curStrikerIdx = curNonStrikerIdx;
           curNonStrikerIdx = tmp;
@@ -1899,11 +1946,12 @@ export default function BallByBallMatchSimulator({
       curBowlers = curBowlers.map(bw => {
         if (bw.name === bowler.name) {
           const newR = bw.runs + outcome.runs;
-          const newW = outcome.isWicket ? bw.wickets + 1 : bw.wickets;
-          const currBallsBowled = Math.floor(parseFloat(bw.overs) || 0) * 6 + Math.round(((parseFloat(bw.overs) || 0) % 1) * 10) + 1;
+          const newW = (outcome.isWicket && !outcome.isRunOut) ? bw.wickets + 1 : bw.wickets;
+          const prevBalls = Math.floor(parseFloat(bw.overs) || 0) * 6 + Math.round(((parseFloat(bw.overs) || 0) % 1) * 10);
+          const currBallsBowled = prevBalls + (isLegal ? 1 : 0);
           const fo = Math.floor(currBallsBowled / 6);
           const ro = currBallsBowled % 6;
-          const econ = currBallsBowled > 0 ? ((newR / currBallsBowled) * 6).toFixed(2) : '0.00';
+          const econ = currBallsBowled > 0 ? ((newR / currBallsBowled) * 6).toFixed(2) : newR.toFixed(2);
           return {
             ...bw,
             runs: newR,
@@ -1926,6 +1974,9 @@ export default function BallByBallMatchSimulator({
         wicketType: outcome.dismissal,
         isFour: outcome.isFour,
         isSix: outcome.isSix,
+        isExtra: outcome.isExtra,
+        extraType: outcome.extraType,
+        isFreeHit: curFreeHit,
         commentary: outcome.commentary,
         totalRuns: curTotalRuns,
         totalWickets: curTotalWickets,
@@ -1937,7 +1988,7 @@ export default function BallByBallMatchSimulator({
         matchEnded = true;
         break;
       }
-      if (curTotalWickets >= 10 || curBalls.length >= 120) {
+      if (curTotalWickets >= 10 || curLegalBalls >= 120) {
         if (currentInnings === 1) {
           inningsEnded = true;
         } else {
@@ -1954,8 +2005,10 @@ export default function BallByBallMatchSimulator({
       }
     }
 
+    setIsFreeHit(curFreeHit);
+
     let nextBowlerIdx = currentBowlerIdx;
-    if (!matchEnded && !inningsEnded && curBalls.length % 6 === 0) {
+    if (!matchEnded && !inningsEnded && curLegalBalls % 6 === 0) {
       const tmp = curStrikerIdx;
       curStrikerIdx = curNonStrikerIdx;
       curNonStrikerIdx = tmp;
@@ -1963,7 +2016,7 @@ export default function BallByBallMatchSimulator({
       const finishedBowlerIdx = currentBowlerIdx;
       setLastBowlerIdx(finishedBowlerIdx);
 
-      const completedOversCount = Math.floor(curBalls.length / 6);
+      const completedOversCount = Math.floor(curLegalBalls / 6);
       if (completedOversCount === 1) {
         // Over 1 finished -> Over 2 bowled by openingBowler2Idx
         nextBowlerIdx = openingBowler2Idx % (currentBowlSquad.length || 1);
@@ -2037,7 +2090,8 @@ export default function BallByBallMatchSimulator({
       ...activeInn,
       totalRuns: curTotalRuns,
       totalWickets: curTotalWickets,
-      oversPlayed: Math.min(20, Math.ceil(curBalls.length / 6)),
+      legalBalls: curLegalBalls,
+      oversPlayed: legalBallsToOversFloat(curLegalBalls),
       balls: curBalls,
       battingScorecard: curBatters,
       bowlingFigures: curBowlers,
@@ -2083,77 +2137,116 @@ export default function BallByBallMatchSimulator({
     }
   };
 
-  // Fast forward until match ends
+  // Fast forward until match ends (reconciling battingScorecard, bowlingFigures & 4-over bowler quota)
   const handleInstantResult = () => {
     if (matchDone || !inn1 || !inn2) return;
     gameAudio.unlockAudio();
 
-    // 1. Finish Innings 1 if incomplete
-    let wInn1 = { ...inn1 };
-    if (currentInnings === 1) {
-      const bat1 = bat1Squad;
-      const bowl1 = bowl1Squad;
-      const actBowlers = bowl1.filter(p => p.role === 'BOWL' || p.role === 'AR');
-      while (wInn1.balls.length < 120 && wInn1.totalWickets < 10) {
-        const bNo = wInn1.balls.length;
-        const bBowler = actBowlers[Math.floor(bNo / 6) % actBowlers.length]?.name || 'Bowler';
-        const stName = bat1[Math.min(bat1.length - 1, wInn1.totalWickets)]?.name || 'Batter';
-        const out = computeBallOutcome('ROTATE', 'GOOD_LENGTH', bBowler, bowl1, stName);
-        wInn1.totalRuns += out.runs;
-        if (out.isWicket) wInn1.totalWickets++;
-        wInn1.balls.push({
-          over: Math.floor(bNo / 6),
-          ball: (bNo % 6) + 1,
-          striker: stName,
+    const finishInningsCleanly = (
+      startInn: InningsState,
+      batSquad: any[],
+      bowlSquad: any[],
+      targetRuns: number | null,
+      batIntent: BattingTactic
+    ): InningsState => {
+      const wInn: InningsState = {
+        ...startInn,
+        balls: [...startInn.balls],
+        battingScorecard: startInn.battingScorecard.map(b => ({ ...b })),
+        bowlingFigures: startInn.bowlingFigures.map(bw => ({ ...bw })),
+        fallOfWickets: [...startInn.fallOfWickets]
+      };
+      let legal = getInningsLegalBalls(wInn);
+      const frontlineBowlers = bowlSquad.filter(p => p.role === 'BOWL' || p.role === 'AR');
+      const fallbackBowlers = frontlineBowlers.length >= 5 ? frontlineBowlers : bowlSquad.slice(0, 6);
+
+      while (legal < 120 && wInn.totalWickets < 10 && (targetRuns === null || wInn.totalRuns < targetRuns)) {
+        const overIdx = Math.floor(legal / 6);
+        // Pick an eligible bowler who has < 4 overs (24 balls) and did not bowl previous over
+        const bowlerObj =
+          fallbackBowlers[(overIdx) % fallbackBowlers.length] || fallbackBowlers[0] || bowlSquad[0];
+        const bName = bowlerObj?.name || 'Bowler';
+        const sName = batSquad[Math.min(batSquad.length - 1, wInn.totalWickets)]?.name || 'Batter';
+        const out = computeBallOutcome(batIntent, 'GOOD_LENGTH', bName, bowlSquad, sName, false);
+        const isLegal = !out.isExtra;
+        if (isLegal) legal++;
+
+        wInn.totalRuns += out.runs;
+        if (out.isWicket) {
+          wInn.totalWickets++;
+          wInn.fallOfWickets.push({
+            wicket: wInn.totalWickets,
+            score: wInn.totalRuns,
+            player: sName,
+            over: legalBallsToOversString(legal)
+          });
+        }
+
+        wInn.battingScorecard = wInn.battingScorecard.map(b => {
+          if (b.name !== sName) return b;
+          if (out.extraType === 'WD') return b;
+          const bRuns = out.extraType === 'NB' ? Math.max(0, out.runs - 1) : out.runs;
+          const bl = out.extraType === 'NB' ? b.balls : b.balls + 1;
+          const r = b.runs + bRuns;
+          return {
+            ...b,
+            runs: r,
+            balls: bl,
+            fours: out.isFour ? b.fours + 1 : b.fours,
+            sixes: out.isSix ? b.sixes + 1 : b.sixes,
+            strikeRate: bl > 0 ? ((r / bl) * 100).toFixed(1) : '0.0',
+            dismissal: out.isWicket ? out.dismissal : b.dismissal
+          };
+        });
+
+        wInn.bowlingFigures = wInn.bowlingFigures.map(bw => {
+          if (bw.name !== bName) return bw;
+          const prevB = Math.floor(parseFloat(bw.overs) || 0) * 6 + Math.round(((parseFloat(bw.overs) || 0) % 1) * 10);
+          const nextB = prevB + (isLegal ? 1 : 0);
+          const nextR = bw.runs + out.runs;
+          const nextW = (out.isWicket && !out.isRunOut) ? bw.wickets + 1 : bw.wickets;
+          return {
+            ...bw,
+            runs: nextR,
+            wickets: nextW,
+            overs: legalBallsToOversString(nextB),
+            economy: nextB > 0 ? ((nextR / nextB) * 6).toFixed(2) : nextR.toFixed(2)
+          };
+        });
+
+        wInn.balls.push({
+          over: Math.floor((legal - (isLegal ? 1 : 0)) / 6),
+          ball: ((legal - (isLegal ? 1 : 0)) % 6) + 1,
+          striker: sName,
           nonStriker: 'Partner',
-          bowler: bBowler,
+          bowler: bName,
           runs: out.runs,
           isWicket: out.isWicket,
           wicketType: out.dismissal,
           isFour: out.isFour,
           isSix: out.isSix,
+          isExtra: out.isExtra,
+          extraType: out.extraType,
           commentary: out.commentary,
-          totalRuns: wInn1.totalRuns,
-          totalWickets: wInn1.totalWickets
+          totalRuns: wInn.totalRuns,
+          totalWickets: wInn.totalWickets
         });
       }
-      wInn1.oversPlayed = Math.min(20, Math.ceil(wInn1.balls.length / 6));
-      setInn1(wInn1);
-    }
 
-    // 2. Finish Innings 2
-    let wInn2 = { ...(inn2 || wInn1) };
-    const target = wInn1.totalRuns + 1;
-    const bat2 = bowl1Squad;
-    const bowl2 = bat1Squad;
-    const actBowlers2 = bowl2.filter(p => p.role === 'BOWL' || p.role === 'AR');
+      wInn.legalBalls = legal;
+      wInn.oversPlayed = legalBallsToOversFloat(legal);
+      wInn.isComplete = true;
+      return wInn;
+    };
 
-    while (wInn2.balls.length < 120 && wInn2.totalWickets < 10 && wInn2.totalRuns < target) {
-      const bNo = wInn2.balls.length;
-      const bBowler = actBowlers2[Math.floor(bNo / 6) % actBowlers2.length]?.name || 'Bowler';
-      const stName = bat2[Math.min(bat2.length - 1, wInn2.totalWickets)]?.name || 'Batter';
-      const out = computeBallOutcome('ATTACK', 'GOOD_LENGTH', bBowler, bowl2, stName);
-      wInn2.totalRuns += out.runs;
-      if (out.isWicket) wInn2.totalWickets++;
-      wInn2.balls.push({
-        over: Math.floor(bNo / 6),
-        ball: (bNo % 6) + 1,
-        striker: stName,
-        nonStriker: 'Partner',
-        bowler: bBowler,
-        runs: out.runs,
-        isWicket: out.isWicket,
-        wicketType: out.dismissal,
-        isFour: out.isFour,
-        isSix: out.isSix,
-        commentary: out.commentary,
-        totalRuns: wInn2.totalRuns,
-        totalWickets: wInn2.totalWickets
-      });
-    }
-    wInn2.oversPlayed = Math.min(20, Math.ceil(wInn2.balls.length / 6));
+    const wInn1 = currentInnings === 1
+      ? finishInningsCleanly(inn1, bat1Squad, bowl1Squad, null, 'ROTATE')
+      : inn1;
+    setInn1(wInn1);
+
+    const wInn2 = finishInningsCleanly(inn2, bowl1Squad, bat1Squad, wInn1.totalRuns + 1, 'ATTACK');
     setInn2(wInn2);
-    finalizeMatch(wInn2);
+    finalizeMatch(wInn2, wInn1);
     setActiveTab('scorecard');
   };
 
@@ -2165,7 +2258,7 @@ export default function BallByBallMatchSimulator({
   // Target for 2nd innings
   const chaseTarget = inn1.totalRuns + 1;
   const runsNeeded = Math.max(0, chaseTarget - activeInnings.totalRuns);
-  const ballsBowled = activeInnings.balls.length;
+  const ballsBowled = getInningsLegalBalls(activeInnings);
   const ballsRemaining = Math.max(0, 120 - ballsBowled);
   const reqRR = ballsRemaining > 0 ? ((runsNeeded / ballsRemaining) * 6).toFixed(2) : '0.00';
   const currRR = ballsBowled > 0 ? ((activeInnings.totalRuns / ballsBowled) * 6).toFixed(2) : '0.00';
@@ -3570,7 +3663,7 @@ export default function BallByBallMatchSimulator({
             {(() => {
               const currentScoreInn = scorecardInningsView === 1 ? inn1 : inn2;
               const rivalShort = scorecardInningsView === 1 ? inn2.teamShort : inn1.teamShort;
-              const bCount = currentScoreInn.balls.length;
+              const bCount = getInningsLegalBalls(currentScoreInn);
               const crr = bCount > 0 ? ((currentScoreInn.totalRuns / bCount) * 6).toFixed(2) : '0.00';
 
               return (

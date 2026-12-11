@@ -1,55 +1,43 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { 
-  Users, 
-  MapPin, 
-  Zap, 
-  ChevronRight, 
-  Sparkles, 
-  Activity, 
-  AlertCircle, 
-  Swords, 
-  Calendar, 
-  Trophy, 
-  ArrowUp, 
-  ArrowDown, 
+import {
+  Users,
+  MapPin,
+  Zap,
+  Sparkles,
+  Activity,
+  AlertCircle,
+  Swords,
+  Calendar,
+  Trophy,
+  ArrowUp,
+  ArrowDown,
   ArrowLeft,
-  ArrowLeftRight,
-  CheckCircle2, 
-  Lock, 
-  Flame, 
-  Shield,
-  Layers,
+  CheckCircle2,
   Award,
   Play,
-  TrendingUp,
-  TrendingDown,
-  X,
-  Target,
-  Award as AwardIcon
+  X
 } from 'lucide-react';
-import { useCampaignStore, CampaignPlayer, sortCricketBattingOrder, computeOptimalPlayingXI } from '../../store/useCampaignStore';
+import { useCampaignStore, CampaignPlayer, computeOptimalPlayingXI } from '../../store/useCampaignStore';
 import { getFranchise } from '../../data/franchises';
 import { getTeamTheme } from '../../data/teamThemes';
 import BallByBallMatchSimulator from '../../components/BallByBallMatchSimulator';
 import MatchScorecardModal from '../../components/MatchScorecardModal';
 import TeamLogo from '../../components/TeamLogo';
-import { TournamentFixture, TournamentPointsEntry } from '../../data/scheduleGenerator';
+import { TournamentFixture } from '../../data/scheduleGenerator';
 import { formatPlayerInitial } from '../../lib/nameFormatter';
-import { getDetailedPlayerRole, getCompactRoleBadge, isPlayerSpinner } from '../../lib/bowlerClassification';
+import { getDetailedPlayerRole, getCompactRoleBadge } from '../../lib/bowlerClassification';
 import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics';
-import { 
-  computeTournamentLeaderboards, 
-  getPlayoffBracket, 
-  PlayoffBracketNode, 
-  BatterTournamentStats, 
-  BowlerTournamentStats 
+import {
+  computeTournamentLeaderboards,
+  getPlayoffBracket
 } from '../../lib/tournamentLeaderboards';
+import { legalBallsToOversString } from '../../lib/cricketMath';
 
-const VENUE_INSIGHTS: Record<string, { title: string, behavior: string, boost: string, hint: string, favRole: string }> = {
+const VENUE_INSIGHTS: Record<string, { title: string; behavior: string; boost: string; hint: string; favRole: string }> = {
   Chennai: {
     title: 'M.A. Chidambaram Stadium (Chepauk)',
     behavior: 'Spin Paradise & Slow Turning Track',
@@ -118,7 +106,14 @@ const VENUE_INSIGHTS: Record<string, { title: string, behavior: string, boost: s
     behavior: 'High Altitude Swing & Seam Track',
     boost: '+25% Boost to Swing Bowlers',
     hint: 'Cool mountain air generates high lateral movement with the new ball.',
-    favRole: 'New Ball Swing Bowlers'
+    favRole: 'Swing Bowlers'
+  },
+  Mullanpur: {
+    title: 'Maharaja Yadavindra Singh Stadium',
+    behavior: 'Fresh Hard Surface & Pace Bounce',
+    boost: '+20% Boost to Hit-the-Deck Seamers',
+    hint: 'Crisp carry makes fast bowlers threatening throughout the first 10 overs.',
+    favRole: 'Pace Bowlers & Stroke Makers'
   }
 };
 
@@ -132,38 +127,20 @@ const TEAM_HOME_CITY: Record<string, string> = {
   rr: 'Jaipur',
   lsg: 'Lucknow',
   gt: 'Ahmedabad',
-  pbks: 'Dharamsala'
+  pbks: 'Mullanpur'
 };
 
-// Dynamic Tactical Role Generator based on actual player capabilities
 function getPlayerTacticalBadge(player: CampaignPlayer, slotIndex: number): string {
-  if (!player) return `#${slotIndex + 1} Squad Member`;
-
-  // Specialist Bowler (Accurate Spin vs Fast distinction)
   if (player.role === 'BOWL') {
-    const isSpin = isPlayerSpinner(player);
-    const s = (player.statsSummary || '').toLowerCase();
-    if (isSpin) {
-      if (s.includes('wrist') || s.includes('mystery')) return 'Mystery Spin Bowler';
-      return 'Specialist Spin Bowler';
-    }
-    if (s.includes('swing') || s.includes('seam') || s.includes('powerplay')) {
-      return 'Powerplay Swing Fast Bowler';
-    }
-    if (s.includes('yorker') || s.includes('death') || s.includes('express')) {
-      return 'Express Death Fast Bowler';
-    }
-    return slotIndex >= 9 ? 'Fast Bowler & Tail' : 'Frontline Fast Bowler';
+    const detailed = getDetailedPlayerRole(player);
+    if (detailed.includes('Spin')) return 'Specialist Spinner';
+    return 'Strike Bowler';
   }
-
-  // Wicketkeeper
   if (player.role === 'WK') {
     if (slotIndex <= 1) return 'Wicketkeeper / Opener';
     if (slotIndex <= 3) return 'Wicketkeeper / Top Order';
     return 'Wicketkeeper / Finisher';
   }
-
-  // All-Rounder
   if (player.role === 'AR') {
     const s = (player.statsSummary || '').toLowerCase();
     if (s.includes('spin')) return 'Spin Bowling All-Rounder';
@@ -172,8 +149,6 @@ function getPlayerTacticalBadge(player: CampaignPlayer, slotIndex: number): stri
     if (slotIndex <= 4) return 'Match-Winning All-Rounder';
     return 'Finisher All-Rounder';
   }
-
-  // Pure Batter
   const s = (player.statsSummary || '').toLowerCase();
   if (s.includes('open') || slotIndex <= 1) return 'Explosive Opener';
   if (s.includes('anchor') || slotIndex <= 3) return 'Top-Order Anchor';
@@ -181,29 +156,36 @@ function getPlayerTacticalBadge(player: CampaignPlayer, slotIndex: number): stri
   return 'Middle-Order Anchor';
 }
 
+function getFixtureMatchKey(f?: TournamentFixture | null): string {
+  if (!f) return '';
+  return `m_${f.matchNo}_${f.teamAId}_vs_${f.teamBId}`;
+}
+
 export default function PlayingXIPage() {
   const router = useRouter();
-  const { 
-    getActiveCampaign, 
-    swapPlayingXISlots, 
-    replacePlayingXIPlayer, 
+  const {
+    getActiveCampaign,
     setPlayingXI,
+    autoOptimizePlayingXI,
     recordMatchResult,
-    simulateScheduleMatch,
-    simulateRound,
-    dismissSimulatedWaveAlert
+    simulateScheduleMatch
   } = useCampaignStore();
-  
+
   const [mounted, setMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState<'xi' | 'schedule' | 'caps_trophies'>('xi');
+  // Strictly 3 Play Screen Tabs: Schedule, Points Table, Caps & Trophies
+  const [activeTab, setActiveTab] = useState<'schedule' | 'points' | 'caps_trophies'>('schedule');
+  const [scheduleFilter, setScheduleFilter] = useState<'all' | 'mine'>('all');
+
+  // Separate Pre-Match "Select 12 Playing" Screen State
+  const [preMatchFixture, setPreMatchFixture] = useState<TournamentFixture | null>(null);
   const [lineupMode, setLineupMode] = useState<'bat_first' | 'bowl_first'>('bat_first');
   const [strategyToast, setStrategyToast] = useState<string | null>(null);
+  const [isAiSweeping, setIsAiSweeping] = useState(false);
   const [selectedVenue, setSelectedVenue] = useState<string | null>(null);
   const [showSimulator, setShowSimulator] = useState(false);
   const [selectedFixtureForMatch, setSelectedFixtureForMatch] = useState<TournamentFixture | null>(null);
   const [viewingScorecardFixture, setViewingScorecardFixture] = useState<TournamentFixture | null>(null);
   const [benchDrawerSlotIndex, setBenchDrawerSlotIndex] = useState<number | null>(null);
-  const [isSimulatingRound, setIsSimulatingRound] = useState(false);
   const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -211,14 +193,13 @@ export default function PlayingXIPage() {
   }, []);
 
   const campaign = mounted ? getActiveCampaign() : null;
-  const venue = selectedVenue || (campaign && TEAM_HOME_CITY[campaign.teamId]) || 'Bengaluru';
-  const setVenue = setSelectedVenue;
+  const venue = selectedVenue || (preMatchFixture?.venueCity) || (campaign && TEAM_HOME_CITY[campaign.teamId]) || 'Bengaluru';
 
   const franchise = campaign ? getFranchise(campaign.teamId) : getFranchise('rcb');
   const myTheme = getTeamTheme(franchise.id);
   const activeSquad = campaign ? campaign.squad.filter(p => !p.is_released) : [];
-  
-  // Resolve active Playing XI player IDs based on lineupMode (Bat-First vs Bowl-First)
+
+  // Resolve active Playing XI IDs based on lineupMode
   const activeLineupIds = campaign
     ? (lineupMode === 'bat_first'
       ? (campaign.batFirstXI && campaign.batFirstXI.length >= 11 ? campaign.batFirstXI : campaign.playingXI)
@@ -231,12 +212,10 @@ export default function PlayingXIPage() {
       : (campaign.bowlFirstImpactId || campaign.impactPlayerId))
     : undefined;
 
-  // Resolve Playing XI objects from player_ids
   const playingXIObjects: CampaignPlayer[] = (activeLineupIds || [])
     .map(id => activeSquad.find(p => p.player_id === id))
     .filter(Boolean) as CampaignPlayer[];
 
-  // Fallback if playingXI is incomplete: compute optimal balanced cricket lineup
   let fullPlayingXI: CampaignPlayer[] = [...playingXIObjects];
   if (fullPlayingXI.length < 11 && activeSquad.length >= 11) {
     const autoXI = computeOptimalPlayingXI(activeSquad, { venueCity: venue, mode: lineupMode });
@@ -251,45 +230,54 @@ export default function PlayingXIPage() {
     });
   }
 
-  // Reserve squad (bench players)
   const benchPlayers = activeSquad.filter(p => !fullPlayingXI.some(x => x.player_id === p.player_id));
-  const impactPlayer = activeSquad.find(p => p.player_id === activeImpactId) || benchPlayers[0];
+  const impactPlayer =
+    (activeImpactId && benchPlayers.find(p => p.player_id === activeImpactId)) ||
+    benchPlayers[0];
 
-  // BCCI Compliance Checks
+  // BCCI Compliance Checks for Pre-Match Playing XII Screen
   const overseasInXI = fullPlayingXI.filter(p => p.is_overseas).length;
   const wkInXI = fullPlayingXI.filter(p => p.role === 'WK').length;
   const bowlersInXI = fullPlayingXI.filter(p => p.role === 'BOWL' || p.role === 'AR').length;
-
-  // Active in-progress match simulation state
-  const activeSim = campaign?.activeMatchSimulation as any;
-  const isMatchActive = Boolean(activeSim && !activeSim.matchDone);
-  const activeInn = isMatchActive ? (activeSim?.innIndex === 2 ? activeSim?.inn2 : activeSim?.inn1) : null;
-  const activeLegalBalls = activeInn?.legalBalls || 0;
-  const activeOversStr = `${Math.floor(activeLegalBalls / 6)}.${activeLegalBalls % 6}`;
-  const activeScoreStr = activeInn ? `${activeInn.totalRuns}/${activeInn.totalWickets}` : '';
   const isCompliant = fullPlayingXI.length === 11 && overseasInXI <= 4 && wkInXI >= 1 && bowlersInXI >= 5;
 
   const currentInsight = VENUE_INSIGHTS[venue] || VENUE_INSIGHTS['Bengaluru'];
 
-  // Tournament Fixtures & Schedule (70 League Matches + 4 Playoff Matches)
+  // Single CURRENT Match & Match-Specific Resume Check
   const schedule = campaign?.schedule || [];
   const myFixtures = schedule.filter(f => f.isMyMatch || f.stage !== 'League');
-  const currentMatch = schedule.find(f => f.isMyMatch && f.status === 'CURRENT') || myFixtures.find(f => f.status === 'CURRENT') || myFixtures[0];
-  
-  const rivalTeamId = currentMatch
-    ? (currentMatch.teamAId === campaign?.teamId ? currentMatch.teamBId : currentMatch.teamAId)
-    : 'csk';
-  const rivalFranchise = getFranchise(rivalTeamId);
+  const currentMatch =
+    schedule.find(f => f.status === 'CURRENT') ||
+    myFixtures.find(f => f.status !== 'COMPLETED') ||
+    myFixtures[0];
+
+  const activeSim = campaign?.activeMatchSimulation as any;
+  const hasAnyActiveSim = Boolean(activeSim && !activeSim.matchDone);
+  const activeSimMatchKey: string = activeSim?.matchKey || '';
+  const activeInn = hasAnyActiveSim ? (activeSim?.innIndex === 2 || activeSim?.currentInnings === 2 ? activeSim?.inn2 : activeSim?.inn1) : null;
+  const activeLegalBalls =
+    activeInn?.legalBalls ??
+    (Array.isArray(activeInn?.balls) ? activeInn.balls.filter((b: any) => !b.isExtra).length : 0);
+  const activeOversStr = legalBallsToOversString(activeLegalBalls);
+
+  const isFixtureResumable = (fixture?: TournamentFixture | null): boolean => {
+    if (!hasAnyActiveSim || !fixture) return false;
+    return activeSimMatchKey === getFixtureMatchKey(fixture);
+  };
+
+  const isHeaderMatchResumable = isFixtureResumable(currentMatch);
+
   const pointsTable = campaign?.pointsTable || [];
 
-  // Strictly align teams, squads, and logos with the active fixture being played
-  const activeMatchFixture = selectedFixtureForMatch || currentMatch;
+  const activeMatchFixture = selectedFixtureForMatch || preMatchFixture || currentMatch;
   const isUserPlayingInFixture = activeMatchFixture
     ? (activeMatchFixture.teamAId === campaign?.teamId || activeMatchFixture.teamBId === campaign?.teamId)
     : true;
 
   let simMyFranchise = franchise;
-  let simRivalFranchise = rivalFranchise;
+  let simRivalFranchise = getFranchise(
+    currentMatch ? (currentMatch.teamAId === campaign?.teamId ? currentMatch.teamBId : currentMatch.teamAId) : 'csk'
+  );
   let simMySquad: any[] = activeSquad;
 
   if (activeMatchFixture) {
@@ -299,28 +287,89 @@ export default function PlayingXIPage() {
       simRivalFranchise = getFranchise(rivalId);
       simMySquad = activeSquad;
     } else {
-      // AI vs AI fixture clicked from schedule
       simMyFranchise = getFranchise(activeMatchFixture.teamAId);
       simRivalFranchise = getFranchise(activeMatchFixture.teamBId);
       simMySquad = simMyFranchise.squad2026 || [];
     }
   }
 
-  const handleLaunchMatch = (fixture?: TournamentFixture) => {
-    gameAudio.playUiTap('select');
-    triggerGameHaptic('light');
-    setSelectedFixtureForMatch(fixture || currentMatch);
-    setShowSimulator(true);
-  };
-
   useEffect(() => {
     if (campaign && fullPlayingXI.length >= 11) {
       const currentIds = lineupMode === 'bat_first' ? campaign.batFirstXI : campaign.bowlFirstXI;
       if (!currentIds || currentIds.length < 11) {
-        setPlayingXI(fullPlayingXI.map(p => p.player_id), activeImpactId, lineupMode);
+        setPlayingXI(fullPlayingXI.map(p => p.player_id), impactPlayer?.player_id, lineupMode);
       }
     }
   }, [campaign?.id, lineupMode, fullPlayingXI.length]);
+
+  const handleLaunchMatch = (fixture?: TournamentFixture) => {
+    const targetFixture = fixture || currentMatch;
+    if (!targetFixture) return;
+
+    const isResume = isFixtureResumable(targetFixture);
+    if (isResume) {
+      // Mid-match active session -> jump straight back to simulator
+      gameAudio.playMatchStartWhistle();
+      triggerGameHaptic('heavy');
+      setSelectedFixtureForMatch(targetFixture);
+      setPreMatchFixture(null);
+      setShowSimulator(true);
+      return;
+    }
+
+    // Fresh match start -> open the dedicated Select 12 Playing screen first
+    const userInFixture = targetFixture.teamAId === campaign?.teamId || targetFixture.teamBId === campaign?.teamId;
+    if (!userInFixture) {
+      gameAudio.playMatchStartWhistle();
+      triggerGameHaptic('medium');
+      setSelectedFixtureForMatch(targetFixture);
+      setShowSimulator(true);
+      return;
+    }
+
+    gameAudio.playTabSwitch();
+    triggerGameHaptic('medium');
+    setSelectedVenue(targetFixture.venueCity || null);
+    setPreMatchFixture(targetFixture);
+  };
+
+  const handleConfirmXIIAndStartMatch = () => {
+    if (!preMatchFixture) return;
+    if (!isCompliant) {
+      gameAudio.playTradeReject();
+      triggerGameHaptic('trade_reject');
+      setStrategyToast(
+        overseasInXI > 4
+          ? 'Rule Violation: Max 4 Overseas players permitted in Starting XI.'
+          : wkInXI < 1
+          ? 'Rule Violation: Include at least 1 Wicketkeeper in Starting XI.'
+          : 'Rule Violation: Include at least 5 Bowling options (BOWL + AR).'
+      );
+      return;
+    }
+
+    // Save final 12 right before opening match simulator
+    setPlayingXI(fullPlayingXI.map(p => p.player_id), impactPlayer?.player_id, lineupMode);
+    gameAudio.playMatchStartWhistle();
+    triggerGameHaptic('heavy');
+    setSelectedFixtureForMatch(preMatchFixture);
+    setPreMatchFixture(null);
+    setShowSimulator(true);
+  };
+
+  const handleAutoOptimizeXII = () => {
+    if (!preMatchFixture) return;
+    const rivalId = preMatchFixture.teamAId === campaign?.teamId ? preMatchFixture.teamBId : preMatchFixture.teamAId;
+    setIsAiSweeping(true);
+    setTimeout(() => setIsAiSweeping(false), 750);
+    gameAudio.playPhaseLock();
+    triggerGameHaptic('lock');
+    const res = autoOptimizePlayingXI(venue, rivalId, lineupMode);
+    if (res?.strategySummary) {
+      setStrategyToast(res.strategySummary);
+      setTimeout(() => setStrategyToast(null), 5000);
+    }
+  };
 
   const handleMoveSlot = (index: number, direction: 'up' | 'down') => {
     const target = direction === 'up' ? index - 1 : index + 1;
@@ -331,28 +380,31 @@ export default function PlayingXIPage() {
       const temp = newXI[index];
       newXI[index] = newXI[target];
       newXI[target] = temp;
-      setPlayingXI(newXI.map(p => p.player_id), activeImpactId, lineupMode);
+      setPlayingXI(newXI.map(p => p.player_id), impactPlayer?.player_id, lineupMode);
     }
   };
 
-  const leaderboards = useMemo(() => {
-    return computeTournamentLeaderboards(schedule);
-  }, [schedule]);
-
-  const playoffBracket = useMemo(() => {
-    return getPlayoffBracket(schedule);
-  }, [schedule]);
+  const leaderboards = useMemo(() => computeTournamentLeaderboards(schedule), [schedule]);
+  const playoffBracket = useMemo(() => getPlayoffBracket(schedule), [schedule]);
 
   const finalFixture = schedule.find(f => f.matchNo === 74);
-  const userWonFinal = Boolean(finalFixture?.status === 'COMPLETED' && finalFixture.result?.winnerTeamId === campaign?.teamId);
+  const userWonFinal = Boolean(
+    finalFixture?.status === 'COMPLETED' && finalFixture.result?.winnerTeamId === campaign?.teamId
+  );
 
-  // Prevent SSR/Client Hydration Mismatch
+  const displayedSchedule = useMemo(() => {
+    if (scheduleFilter === 'mine') {
+      return schedule.filter(f => f.isMyMatch || f.stage !== 'League');
+    }
+    return schedule;
+  }, [schedule, scheduleFilter]);
+
   if (!mounted) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">
         <div className="flex items-center gap-2.5 text-xs font-mono text-gray-400">
           <Activity className="animate-spin text-amber-400" size={18} />
-          <span>Loading IPL War Room & Tournament Arena...</span>
+          <span>Loading Matchday Arena...</span>
         </div>
       </div>
     );
@@ -361,13 +413,17 @@ export default function PlayingXIPage() {
   if (!campaign) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center p-6 text-white text-center">
-        <div className="p-8 rounded-3xl bg-slate-900 border border-white/10 max-w-md shadow-2xl">
+        <div className="p-8 rounded-3xl bg-slate-900 border border-white/10 max-w-md shadow-2xl animate-scale-in">
           <AlertCircle size={36} className="mx-auto text-amber-400 mb-3" />
           <h3 className="text-lg font-black font-display mb-2">No Active Campaign Found</h3>
           <p className="text-xs text-gray-400 mb-4">Please select your franchise to enter the war room.</p>
           <button
-            onClick={() => router.push('/select-team')}
-            className="px-6 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs uppercase cursor-pointer hover:bg-amber-400 transition-all"
+            onClick={() => {
+              gameAudio.playUiTap('select');
+              triggerGameHaptic('light');
+              router.push('/select-team');
+            }}
+            className="px-6 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs uppercase cursor-pointer hover:bg-amber-400 game-tap"
           >
             Select Team
           </button>
@@ -377,507 +433,499 @@ export default function PlayingXIPage() {
   }
 
   return (
-    <div 
-      className="min-h-[100dvh] bg-transparent text-white flex flex-col safe-page-top pb-16 w-full max-w-full overflow-x-hidden select-none"
-    >
+    <div className="min-h-[100dvh] bg-transparent text-white flex flex-col safe-page-top pb-16 w-full max-w-full overflow-x-hidden select-none">
       <main className="w-full max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4 flex flex-col gap-4">
-        
-        {/* ─── Sleek Minimal Header & Tab Controls ─── */}
-        <div className="flex flex-col gap-2 pb-2.5 border-b border-white/10 shrink-0">
-          {/* Row 1: Brand Info & Play Match CTA */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <TeamLogo teamId={franchise.id} size={26} />
-              <div className="flex items-baseline gap-1.5 min-w-0 truncate">
-                <h1 
-                  style={{ color: myTheme.primary }}
-                  className="text-base sm:text-lg font-black font-mono truncate"
+
+        {/* ════════════════════════════════════════════════════════════════════ */}
+        {/* SEPARATE SCREEN: SELECT THE 12 PLAYING (Shown when Match Starts)     */}
+        {/* ════════════════════════════════════════════════════════════════════ */}
+        {preMatchFixture ? (
+          <div className="flex flex-col gap-4 animate-screen-in">
+            {/* Header Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameAudio.playUiTap('light');
+                    triggerGameHaptic('light');
+                    setPreMatchFixture(null);
+                  }}
+                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer game-tap shrink-0"
+                  aria-label="Back to Schedule"
                 >
-                  {franchise.name}
-                </h1>
-                <span className="text-[11px] text-gray-300 font-mono shrink-0">
-                  Match #{currentMatch?.matchNo || 1}
-                </span>
+                  <ArrowLeft size={16} />
+                </button>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-amber-400 uppercase font-black">
+                    <span>Match #{preMatchFixture.matchNo}</span>
+                    <span>•</span>
+                    <span className="truncate">{preMatchFixture.stadiumName}</span>
+                  </div>
+                  <h1 className="text-sm sm:text-base font-black text-white flex items-center gap-1.5 truncate">
+                    <TeamLogo teamId={preMatchFixture.teamAShort} size={18} />
+                    <span>{preMatchFixture.teamAShort}</span>
+                    <span className="text-gray-400 font-normal text-xs">vs</span>
+                    <span>{preMatchFixture.teamBShort}</span>
+                    <TeamLogo teamId={preMatchFixture.teamBShort} size={18} />
+                  </h1>
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={handleConfirmXIIAndStartMatch}
+                style={{
+                  backgroundColor: isCompliant ? myTheme.pillBg : '#475569',
+                  color: isCompliant ? myTheme.pillText : '#cbd5e1',
+                  boxShadow: isCompliant ? `0 0 16px ${myTheme.primary}80` : undefined
+                }}
+                className="px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer game-tap shadow-lg shrink-0"
+              >
+                <Play size={13} fill="currentColor" />
+                <span>Confirm 12 &amp; Start Match</span>
+              </button>
             </div>
 
-            {/* Strictly Single Play/Resume Match CTA - Always visible on right */}
-            <button
-              onClick={() => handleLaunchMatch()}
-              style={{
-                backgroundColor: myTheme.pillBg,
-                color: myTheme.pillText,
-                boxShadow: `0 0 16px ${myTheme.primary}90`,
-              }}
-              className="px-3.5 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer hover:scale-[1.02] active:scale-95 transition-all shrink-0 shadow-md"
-            >
-              {isMatchActive ? <Play size={12} fill="currentColor" /> : <Swords size={12} />}
-              <span>{isMatchActive ? `Resume (${activeOversStr} ov)` : `Play Match`}</span>
-            </button>
-          </div>
-
-          {/* Row 2: 3-Tab Switcher (Playing 11, Schedule (74), Caps & Trophies) */}
-          <div className="flex items-center gap-1.5 bg-slate-900/95 p-1.5 rounded-2xl border border-white/15 w-full shrink-0 shadow-lg">
-            <button
-              onClick={() => {
-                gameAudio.playUiTap('select');
-                setActiveTab('xi');
-              }}
-              style={activeTab === 'xi' ? {
-                backgroundColor: myTheme.pillBg,
-                color: myTheme.pillText,
-                boxShadow: `0 0 14px ${myTheme.primary}80`,
-              } : {
-                backgroundColor: '#1e293b',
-                color: '#cbd5e1',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-              }}
-              className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm ${
-                activeTab === 'xi' ? 'scale-[1.01]' : 'hover:bg-slate-700/80 hover:text-white'
-              }`}
-            >
-              <Users size={13} />
-              <span>Playing 11</span>
-            </button>
-            <button
-              onClick={() => {
-                gameAudio.playUiTap('select');
-                setActiveTab('schedule');
-              }}
-              style={activeTab === 'schedule' ? {
-                backgroundColor: myTheme.pillBg,
-                color: myTheme.pillText,
-                boxShadow: `0 0 14px ${myTheme.primary}80`,
-              } : {
-                backgroundColor: '#1e293b',
-                color: '#cbd5e1',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-              }}
-              className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm ${
-                activeTab === 'schedule' ? 'scale-[1.01]' : 'hover:bg-slate-700/80 hover:text-white'
-              }`}
-            >
-              <Calendar size={13} />
-              <span>Schedule (74)</span>
-            </button>
-            <button
-              onClick={() => {
-                gameAudio.playUiTap('select');
-                setActiveTab('caps_trophies');
-              }}
-              style={activeTab === 'caps_trophies' ? {
-                backgroundColor: myTheme.pillBg,
-                color: myTheme.pillText,
-                boxShadow: `0 0 14px ${myTheme.primary}80`,
-              } : {
-                backgroundColor: '#1e293b',
-                color: '#cbd5e1',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-              }}
-              className={`flex-1 py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm ${
-                activeTab === 'caps_trophies' ? 'scale-[1.01]' : 'hover:bg-slate-700/80 hover:text-white'
-              }`}
-            >
-              <Trophy size={13} />
-              <span>Caps & Trophies</span>
-            </button>
-          </div>
-        </div>
-
-        {/* ─── TAB 1: PLAYING XI & TACTICAL STRATEGY ─── */}
-        {activeTab === 'xi' && (
-          <div className="flex flex-col gap-4">
-            {/* AI Strategy Toast Feedback */}
             {strategyToast && (
-              <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-slate-900 to-emerald-500/10 border border-emerald-500/40 text-emerald-300 text-xs font-medium flex items-center justify-between gap-2 shadow-lg animate-fadeIn">
+              <div className="p-3 rounded-2xl bg-slate-900 border border-amber-500/40 text-amber-200 text-xs font-medium flex items-center justify-between gap-2 shadow-lg animate-badge-pop">
                 <div className="flex items-center gap-2">
-                  <Sparkles size={16} className="text-emerald-400 shrink-0 animate-spin" />
-                  <div>
-                    <span className="font-black uppercase tracking-wider text-[10px] text-emerald-400 mr-1.5">
-                      Tactical AI Adaptation:
-                    </span>
-                    <span>{strategyToast}</span>
-                  </div>
+                  <Sparkles size={15} className="text-amber-400 shrink-0" />
+                  <span>{strategyToast}</span>
                 </div>
-                <button 
+                <button
                   onClick={() => setStrategyToast(null)}
-                  className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 hover:text-white cursor-pointer"
+                  className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white cursor-pointer"
                 >
                   <X size={14} />
                 </button>
               </div>
             )}
 
-            {/* ─── COMPACT ALL-IN-ONE MATCH CONTROL STRIP ─── */}
-            <div 
+            {/* Controls Strip */}
+            <div
               style={{ borderTopColor: myTheme.primary, borderTopWidth: '2px' }}
-              className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/95 border border-white/10 flex flex-col gap-2 shadow-lg"
+              className={`p-3 rounded-2xl bg-slate-900/95 border border-white/10 flex flex-col gap-2.5 shadow-lg ${
+                isAiSweeping ? 'animate-magic-sweep' : ''
+              }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                {/* Tactic Toggle: Bat-First vs Bowl-First */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1 bg-slate-950 p-0.5 rounded-xl border border-white/10 shrink-0">
                   <button
+                    type="button"
                     onClick={() => {
                       setLineupMode('bat_first');
-                      gameAudio.playUiTap('select');
+                      gameAudio.playTabSwitch();
                       triggerGameHaptic('light');
                     }}
-                    style={lineupMode === 'bat_first' ? {
-                      backgroundColor: myTheme.pillBg,
-                      color: myTheme.pillText,
-                    } : {}}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                      lineupMode === 'bat_first'
-                        ? 'font-black shadow-sm'
-                        : 'text-gray-400 hover:text-white'
+                    style={lineupMode === 'bat_first' ? { backgroundColor: myTheme.pillBg, color: myTheme.pillText } : {}}
+                    className={`px-3 py-1 rounded-lg text-[11px] font-bold game-tap cursor-pointer ${
+                      lineupMode === 'bat_first' ? 'font-black shadow-sm' : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    Bat First
+                    Bat-First XII
                   </button>
                   <button
+                    type="button"
                     onClick={() => {
                       setLineupMode('bowl_first');
-                      gameAudio.playUiTap('select');
+                      gameAudio.playTabSwitch();
                       triggerGameHaptic('light');
                     }}
-                    style={lineupMode === 'bowl_first' ? {
-                      backgroundColor: myTheme.pillBg,
-                      color: myTheme.pillText,
-                    } : {}}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                      lineupMode === 'bowl_first'
-                        ? 'font-black shadow-sm'
-                        : 'text-gray-400 hover:text-white'
+                    style={lineupMode === 'bowl_first' ? { backgroundColor: myTheme.pillBg, color: myTheme.pillText } : {}}
+                    className={`px-3 py-1 rounded-lg text-[11px] font-bold game-tap cursor-pointer ${
+                      lineupMode === 'bowl_first' ? 'font-black shadow-sm' : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    Bowl First
+                    Bowl-First XII
                   </button>
                 </div>
 
-                {/* Match Venue Selector */}
-                <div className="flex items-center gap-1 min-w-0">
-                  <MapPin size={11} style={{ color: myTheme.primary }} className="shrink-0" />
-                  <select 
-                    value={venue} 
-                    onChange={(e) => setVenue(e.target.value)}
-                    style={{
-                      background: myTheme.bgDeep,
-                      borderColor: myTheme.cardBorder,
-                    }}
-                    className="border rounded-lg py-1 px-2 text-[11px] text-white font-bold focus:outline-none focus:border-white cursor-pointer truncate max-w-[150px] sm:max-w-[200px]"
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleAutoOptimizeXII}
+                    className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-black flex items-center gap-1.5 cursor-pointer game-tap"
                   >
-                    {Object.keys(VENUE_INSIGHTS).map(v => (
-                      <option key={v} value={v}>{v} ({VENUE_INSIGHTS[v]?.title.split('(')[0].trim()})</option>
-                    ))}
-                  </select>
-                </div>
+                    <Sparkles size={12} />
+                    <span>Auto-Pick Best XII</span>
+                  </button>
 
-                {/* Impact Sub (Click directly to swap reserve - no separate button needed!) */}
-                <button
-                  onClick={() => setBenchDrawerSlotIndex(11)}
-                  style={{
-                    backgroundColor: myTheme.bgDeep,
-                    borderColor: myTheme.cardBorder,
-                    color: myTheme.contrastText,
-                  }}
-                  className="px-2 py-1 rounded-xl border text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0 transition-all active:scale-95 shadow-sm"
-                  title="Tap to change Impact Player (12th Man)"
-                >
-                  <Sparkles size={10} style={{ color: myTheme.primary }} />
-                  <span>Sub: {impactPlayer ? `${formatPlayerInitial(impactPlayer.name)} (${getCompactRoleBadge(impactPlayer)})` : 'Pick Sub'}</span>
-                </button>
-
-                {/* BCCI Compliance Status */}
-                <div className="flex items-center gap-1 text-[10px] font-mono shrink-0">
-                  <span 
-                    style={{
-                      backgroundColor: myTheme.bgDeep,
-                      borderColor: myTheme.cardBorder,
-                      color: myTheme.contrastText,
-                    }}
-                    className="px-2 py-0.5 rounded-lg border font-bold shadow-sm"
+                  <span
+                    className={`px-2.5 py-1 rounded-xl border text-[10px] font-mono font-bold ${
+                      isCompliant
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                        : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+                    }`}
                   >
-                    {isCompliant ? '4 OS • 1 WK • 5 Bowl' : 'Rule Warning'}
+                    {overseasInXI}/4 OS • {wkInXI} WK • {bowlersInXI} Bowl
                   </span>
                 </div>
               </div>
 
-              {/* Smallest & Easiest Stadium Detail Micro-Strip (Guaranteed Fits Screen) */}
-              <div 
-                style={{
-                  background: `${myTheme.bgDeep}cc`,
-                  borderColor: myTheme.cardBorder,
-                }}
-                className="w-full min-w-0 overflow-hidden flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-mono"
-              >
-                <MapPin size={10} style={{ color: myTheme.primary }} className="shrink-0" />
-                <span style={{ color: myTheme.primary }} className="font-bold shrink-0">{currentInsight.title.split('(')[0].trim()}:</span>
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/75 border border-white/10 text-[11px] font-mono">
+                <MapPin size={12} style={{ color: myTheme.primary }} className="shrink-0" />
+                <span style={{ color: myTheme.primary }} className="font-bold shrink-0">
+                  {currentInsight.title.split('(')[0].trim()}:
+                </span>
                 <span className="text-white font-bold truncate">{currentInsight.boost}</span>
-                <span className="text-gray-300 truncate hidden sm:inline">• {currentInsight.behavior}</span>
               </div>
             </div>
 
-            {/* ─── Matchday 11 (Batting Order 1 to 11) ─── */}
-            <div 
+            {/* 11 Starting XI + 12th Impact Player Card */}
+            <div
               style={{ borderTopColor: myTheme.primary, borderTopWidth: '2px' }}
               className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/95 border border-white/10 shadow-lg flex flex-col gap-2.5"
             >
               <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
-                <span 
-                  style={{ color: myTheme.primary }}
-                  className="text-xs font-black uppercase font-mono tracking-wider"
-                >
-                  {lineupMode === 'bat_first' ? 'Bat-First Lineup' : 'Bowl-First Lineup'}
+                <span style={{ color: myTheme.primary }} className="text-xs font-black uppercase font-mono tracking-wider">
+                  Select 12 Playing (11 + Impact Sub)
                 </span>
-                <span 
-                  style={{
-                    backgroundColor: myTheme.pillBg,
-                    color: myTheme.pillText,
-                  }}
-                  className="text-[11px] font-mono font-black px-2 py-0.5 rounded-lg flex items-center gap-1 shadow-sm"
+                <span
+                  style={{ backgroundColor: myTheme.pillBg, color: myTheme.pillText }}
+                  className="text-[11px] font-mono font-black px-2 py-0.5 rounded-lg flex items-center gap-1"
                 >
                   <CheckCircle2 size={12} />
-                  <span>11 Set</span>
+                  <span>{fullPlayingXI.length + (impactPlayer ? 1 : 0)} / 12 Selected</span>
                 </span>
               </div>
 
-              {/* 11 Player Cards List */}
-              <div className="space-y-1.5 transition-all">
+              <div className="space-y-1.5">
                 {fullPlayingXI.map((player, index) => {
                   const isExpanded = expandedPlayerId === player.player_id;
-                  const pForm = leaderboards.playerFormMap[player.name.toLowerCase()];
-                  const isOrangeCap = leaderboards.orangeCapLeader?.name.toLowerCase() === player.name.toLowerCase();
-                  const isPurpleCap = leaderboards.purpleCapLeader?.name.toLowerCase() === player.name.toLowerCase();
                   return (
                     <div
                       key={player.player_id}
                       style={{
                         borderLeftColor: myTheme.primary,
                         borderLeftWidth: '3px',
+                        animationDelay: `${Math.min(index * 25, 250)}ms`
                       }}
-                      className="rounded-xl bg-slate-950/85 border border-white/10 hover:border-white/20 transition-all overflow-hidden"
+                      className="rounded-xl bg-slate-950/85 border border-white/10 hover:border-white/25 transition-all overflow-hidden animate-card-deal"
                     >
-                      {/* Card Header Strip */}
-                      <div 
+                      <div
                         onClick={() => {
                           setExpandedPlayerId(isExpanded ? null : player.player_id);
                           gameAudio.playUiTap('light');
+                          triggerGameHaptic('light');
                         }}
                         className="py-2 px-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-white/[0.03]"
                       >
-                        {/* Left: Batting Order & Identity */}
                         <div className="flex items-center gap-2 min-w-0">
-                          <div 
-                            style={{
-                              backgroundColor: myTheme.pillBg,
-                              color: myTheme.pillText,
-                            }}
-                            className="w-6 h-6 rounded-md font-mono font-black text-xs flex items-center justify-center shrink-0 shadow-sm"
+                          <div
+                            style={{ backgroundColor: myTheme.pillBg, color: myTheme.pillText }}
+                            className="w-6 h-6 rounded-md font-mono font-black text-xs flex items-center justify-center shrink-0"
                           >
                             {index + 1}
                           </div>
                           <div className="min-w-0">
-                            <div 
-                              className="font-black text-xs sm:text-sm text-white flex items-center gap-1.5 truncate"
-                            >
+                            <div className="font-black text-xs sm:text-sm text-white flex items-center gap-1.5 truncate">
                               <span className="truncate">{formatPlayerInitial(player.name)}</span>
                               {player.is_overseas && (
-                                <span 
-                                  style={{
-                                    backgroundColor: '#000000',
-                                    color: '#ffffff',
-                                    border: '1px solid rgba(255,255,255,0.3)',
-                                  }}
-                                  className="text-[8.5px] px-1.5 py-0.2 rounded font-black font-mono shrink-0 shadow-sm"
-                                >
+                                <span className="text-[8.5px] px-1.5 py-0.2 rounded bg-slate-800 text-sky-300 border border-white/20 font-black font-mono shrink-0">
                                   OS
                                 </span>
                               )}
                               {player.role === 'WK' && (
-                                <span 
-                                  style={{
-                                    backgroundColor: '#000000',
-                                    color: '#ffffff',
-                                    border: '1px solid rgba(255,255,255,0.3)',
-                                  }}
-                                  className="text-[8.5px] px-1.5 py-0.2 rounded font-black font-mono shrink-0 shadow-sm"
-                                >
+                                <span className="text-[8.5px] px-1.5 py-0.2 rounded bg-slate-800 text-amber-300 border border-white/20 font-black font-mono shrink-0">
                                   WK
                                 </span>
                               )}
-                              {isOrangeCap && (
-                                <span 
-                                  style={{
-                                    backgroundColor: '#ea580c',
-                                    color: '#ffffff',
-                                    border: '1px solid #fed7aa',
-                                  }}
-                                  className="text-[8.5px] px-1.5 py-0.2 rounded font-black font-mono shrink-0 shadow-sm flex items-center gap-1 animate-pulse"
-                                >
-                                  ORANGE CAP
-                                </span>
-                              )}
-                              {isPurpleCap && (
-                                <span 
-                                  style={{
-                                    backgroundColor: '#7e22ce',
-                                    color: '#ffffff',
-                                    border: '1px solid #e9d5ff',
-                                  }}
-                                  className="text-[8.5px] px-1.5 py-0.2 rounded font-black font-mono shrink-0 shadow-sm flex items-center gap-1"
-                                >
-                                  PURPLE CAP
-                                </span>
-                              )}
                             </div>
-                            <div 
-                              className="text-[10px] font-mono truncate font-bold text-gray-400 mt-0.5"
-                            >
-                              <span>#{index + 1} {getPlayerTacticalBadge(player, index)}</span> • <span>{getDetailedPlayerRole(player)}</span>
+                            <div className="text-[10px] font-mono truncate font-bold text-gray-400 mt-0.5">
+                              <span>#{index + 1} {getPlayerTacticalBadge(player, index)}</span> •{' '}
+                              <span>{getDetailedPlayerRole(player)}</span>
                             </div>
                           </div>
                         </div>
 
-                        {/* Right: Re-order Controls & Swap with Bench */}
                         <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                          {/* Up / Down Order Buttons with enlarged touch targets */}
-                          <div className="flex items-center gap-0.5">
-                            <button
-                              onClick={() => handleMoveSlot(index, 'up')}
-                              disabled={index === 0}
-                              style={{
-                                backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                                color: '#ffffff',
-                                border: '1px solid rgba(255, 255, 255, 0.3)',
-                              }}
-                              className="p-1.5 rounded-lg disabled:opacity-20 transition-all cursor-pointer shadow-sm hover:brightness-125 active:scale-90"
-                              title="Move Up 1 Slot"
-                              aria-label="Move Up"
-                            >
-                              <ArrowUp size={13} />
-                            </button>
-                            <button
-                              onClick={() => handleMoveSlot(index, 'down')}
-                              disabled={index === fullPlayingXI.length - 1}
-                              style={{
-                                backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                                color: '#ffffff',
-                                border: '1px solid rgba(255, 255, 255, 0.3)',
-                              }}
-                              className="p-1.5 rounded-lg disabled:opacity-20 transition-all cursor-pointer shadow-sm hover:brightness-125 active:scale-90"
-                              title="Move Down 1 Slot"
-                              aria-label="Move Down"
-                            >
-                              <ArrowDown size={13} />
-                            </button>
-                          </div>
-
-                          {/* Swap with Bench Button */}
+                          <button
+                            onClick={() => handleMoveSlot(index, 'up')}
+                            disabled={index === 0}
+                            className="p-1.5 rounded-lg bg-slate-900 border border-white/20 text-white disabled:opacity-20 cursor-pointer game-tap"
+                            title="Move Up"
+                            aria-label="Move Up"
+                          >
+                            <ArrowUp size={13} />
+                          </button>
+                          <button
+                            onClick={() => handleMoveSlot(index, 'down')}
+                            disabled={index === fullPlayingXI.length - 1}
+                            className="p-1.5 rounded-lg bg-slate-900 border border-white/20 text-white disabled:opacity-20 cursor-pointer game-tap"
+                            title="Move Down"
+                            aria-label="Move Down"
+                          >
+                            <ArrowDown size={13} />
+                          </button>
                           <button
                             onClick={() => {
                               setBenchDrawerSlotIndex(index);
                               gameAudio.playUiTap('select');
+                              triggerGameHaptic('light');
                             }}
-                            style={{
-                              backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                              color: '#ffffff',
-                              border: '1px solid rgba(255, 255, 255, 0.3)',
-                            }}
-                            className="p-1.5 rounded-lg active:scale-90 cursor-pointer transition-all flex items-center justify-center shadow-sm hover:brightness-125"
-                            title="Swap with bench reserve"
+                            className="p-1.5 rounded-lg bg-slate-900 border border-white/20 text-amber-300 cursor-pointer game-tap"
+                            title="Swap with Bench"
                           >
                             <Users size={12} />
                           </button>
                         </div>
                       </div>
 
-                      {/* Expandable Player Profile Tray */}
                       {isExpanded && (
-                        <div className="px-3 py-2.5 bg-slate-900/90 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono animate-fadeIn">
+                        <div className="px-3 py-2 bg-slate-900/90 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono animate-tab-enter">
                           <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                            <span className="text-[10px] text-gray-400 block">Valuation</span>
-                            <span className="text-amber-300 font-bold">₹{Number((player as any).price_cr || (player as any).base_price || 2).toFixed(2)} Cr</span>
+                            <span className="text-[10px] text-gray-400 block">Price</span>
+                            <span className="text-amber-300 font-bold">₹{Number(player.price || 2).toFixed(2)} Cr</span>
                           </div>
                           <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                            <span className="text-[10px] text-gray-400 block">Skill Profile</span>
+                            <span className="text-[10px] text-gray-400 block">Batting</span>
                             <span className="text-white font-bold truncate block">{(player as any).battingStyle || 'Right Hand'}</span>
                           </div>
                           <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                            <span className="text-[10px] text-gray-400 block">Bowling Style</span>
-                            <span className="text-gray-300 font-bold truncate block">{(player as any).bowlingStyle || 'None / Part-time'}</span>
+                            <span className="text-[10px] text-gray-400 block">Bowling</span>
+                            <span className="text-gray-300 font-bold truncate block">{(player as any).bowlingStyle || 'Part-time'}</span>
                           </div>
                           <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                            <span className="text-[10px] text-gray-400 block">Venue Fit</span>
-                            <span className="text-emerald-400 font-bold">94% Match</span>
+                            <span className="text-[10px] text-gray-400 block">Power Index</span>
+                            <span className="text-emerald-400 font-bold">{player.Power_Index || 82}</span>
                           </div>
                         </div>
                       )}
                     </div>
                   );
                 })}
+
+                {/* Slot #12: Impact Player Sub */}
+                <div
+                  onClick={() => {
+                    setBenchDrawerSlotIndex(11);
+                    gameAudio.playUiTap('select');
+                    triggerGameHaptic('light');
+                  }}
+                  className="mt-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/40 hover:border-amber-400 flex items-center justify-between gap-2 cursor-pointer game-tap"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 rounded-md bg-amber-500 text-slate-950 font-mono font-black text-xs flex items-center justify-center shrink-0">
+                      12
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-black text-white flex items-center gap-1.5 truncate">
+                        <span>{impactPlayer ? formatPlayerInitial(impactPlayer.name) : 'Select Impact Sub'}</span>
+                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono uppercase border border-amber-500/30">
+                          IMPACT SUB
+                        </span>
+                      </div>
+                      <div className="text-[10px] font-mono text-gray-300 truncate">
+                        {impactPlayer ? `${getDetailedPlayerRole(impactPlayer)} (${getCompactRoleBadge(impactPlayer)})` : 'Tap to pick your 12th player'}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-black text-amber-300 px-2.5 py-1 rounded-lg bg-white/10 shrink-0">
+                    Change Sub
+                  </span>
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={handleConfirmXIIAndStartMatch}
+                style={{
+                  backgroundColor: isCompliant ? myTheme.pillBg : '#475569',
+                  color: isCompliant ? myTheme.pillText : '#cbd5e1'
+                }}
+                className="mt-2 w-full py-3 rounded-xl font-display font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer game-tap shadow-lg"
+              >
+                <Swords size={15} />
+                <span>Confirm 12 &amp; Start Match</span>
+              </button>
             </div>
           </div>
-        )}
+        ) : (
+          /* ════════════════════════════════════════════════════════════════════ */
+          /* PLAY SCREEN HUB: 3 TABS (Schedule, Points Table, Caps & Trophies)    */
+          /* ════════════════════════════════════════════════════════════════════ */
+          <>
+            {/* Compact Header & Primary Match CTA */}
+            <div className="flex flex-col gap-2 pb-2.5 border-b border-white/10 shrink-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <TeamLogo teamId={franchise.id} size={26} />
+                  <div className="flex items-baseline gap-1.5 min-w-0 truncate">
+                    <h1 style={{ color: myTheme.primary }} className="text-base sm:text-lg font-black font-mono truncate">
+                      {franchise.name}
+                    </h1>
+                    <span className="text-[11px] text-gray-300 font-mono shrink-0">
+                      Match #{currentMatch?.matchNo || 1}
+                    </span>
+                  </div>
+                </div>
 
-        {/* ─── TAB 2: FULL IPL TOURNAMENT SEASON & SCHEDULE (74 MATCHES) ─── */}
-        {activeTab === 'schedule' && (
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-              
-              {/* Left 7 Columns: Fixtures Schedule with My 14 Matches vs All 74 Matches Toggle */}
-              <div className="md:col-span-7 p-3.5 sm:p-4 rounded-3xl bg-slate-900/90 border border-white/10 shadow-xl flex flex-col gap-3">
-                
-                {/* Header Row */}
-                <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                <button
+                  onClick={() => handleLaunchMatch(currentMatch)}
+                  style={{
+                    backgroundColor: myTheme.pillBg,
+                    color: myTheme.pillText,
+                    boxShadow: `0 0 14px ${myTheme.primary}60`
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer game-tap shadow-md shrink-0"
+                >
+                  {isHeaderMatchResumable ? <Play size={12} fill="currentColor" /> : <Swords size={12} />}
+                  <span>{isHeaderMatchResumable ? `Resume (${activeOversStr} ov)` : 'Play Match'}</span>
+                </button>
+              </div>
+
+              {/* 3 Tabs: Schedule, Points Table, Caps & Trophies */}
+              <div className="grid grid-cols-3 gap-1.5 bg-slate-900/95 p-1.5 rounded-2xl border border-white/15 w-full shrink-0 shadow-lg">
+                <button
+                  onClick={() => {
+                    gameAudio.playTabSwitch();
+                    triggerGameHaptic('light');
+                    setActiveTab('schedule');
+                  }}
+                  style={
+                    activeTab === 'schedule'
+                      ? { backgroundColor: myTheme.pillBg, color: myTheme.pillText, boxShadow: `0 0 12px ${myTheme.primary}60` }
+                      : { backgroundColor: '#1e293b', color: '#cbd5e1', border: '1px solid rgba(255, 255, 255, 0.12)' }
+                  }
+                  className={`py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer game-tap ${
+                    activeTab === 'schedule' ? 'scale-[1.01]' : 'hover:text-white'
+                  }`}
+                >
+                  <Calendar size={13} />
+                  <span>Schedule</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    gameAudio.playTabSwitch();
+                    triggerGameHaptic('light');
+                    setActiveTab('points');
+                  }}
+                  style={
+                    activeTab === 'points'
+                      ? { backgroundColor: myTheme.pillBg, color: myTheme.pillText, boxShadow: `0 0 12px ${myTheme.primary}60` }
+                      : { backgroundColor: '#1e293b', color: '#cbd5e1', border: '1px solid rgba(255, 255, 255, 0.12)' }
+                  }
+                  className={`py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer game-tap ${
+                    activeTab === 'points' ? 'scale-[1.01]' : 'hover:text-white'
+                  }`}
+                >
+                  <Award size={13} />
+                  <span>Points Table</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    gameAudio.playTabSwitch();
+                    triggerGameHaptic('light');
+                    setActiveTab('caps_trophies');
+                  }}
+                  style={
+                    activeTab === 'caps_trophies'
+                      ? { backgroundColor: myTheme.pillBg, color: myTheme.pillText, boxShadow: `0 0 12px ${myTheme.primary}60` }
+                      : { backgroundColor: '#1e293b', color: '#cbd5e1', border: '1px solid rgba(255, 255, 255, 0.12)' }
+                  }
+                  className={`py-1.5 px-2 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer game-tap ${
+                    activeTab === 'caps_trophies' ? 'scale-[1.01]' : 'hover:text-white'
+                  }`}
+                >
+                  <Trophy size={13} />
+                  <span>Caps &amp; Trophies</span>
+                </button>
+              </div>
+            </div>
+
+            {/* ─── TAB 1: SCHEDULE ─── */}
+            {activeTab === 'schedule' && (
+              <div className="p-3.5 sm:p-4 rounded-3xl bg-slate-900/90 border border-white/10 shadow-xl flex flex-col gap-3 animate-tab-enter">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
                   <div>
                     <h3 className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
                       <Calendar size={14} className="text-amber-400" />
-                      IPL 2027 Tournament Schedule (74 Matches)
+                      IPL 2027 Schedule (74 Matches)
                     </h3>
                     <p className="text-[11px] text-gray-400 font-mono">
                       70 League Matches + 4 Playoff Knockouts (#71 - #74)
                     </p>
                   </div>
+
+                  <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        gameAudio.playUiTap('light');
+                        triggerGameHaptic('light');
+                        setScheduleFilter('all');
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer game-tap ${
+                        scheduleFilter === 'all' ? 'bg-amber-500 text-slate-950 font-black' : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      All (74)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        gameAudio.playUiTap('light');
+                        triggerGameHaptic('light');
+                        setScheduleFilter('mine');
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer game-tap ${
+                        scheduleFilter === 'mine' ? 'bg-amber-500 text-slate-950 font-black' : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      My Team
+                    </button>
+                  </div>
                 </div>
 
-                {/* Fixture cards list */}
-                <div className="space-y-2.5 max-h-[640px] overflow-y-auto overscroll-contain touch-pan-y pr-1">
-                  {schedule.map((fixture) => {
+                <div className="space-y-2.5 max-h-[650px] overflow-y-auto overscroll-contain touch-pan-y pr-1">
+                  {displayedSchedule.map((fixture) => {
                     const isCurrent = fixture.status === 'CURRENT';
                     const isDone = fixture.status === 'COMPLETED';
                     const isPlayoff = fixture.stage !== 'League';
+                    const isThisMatchResume = isFixtureResumable(fixture);
 
                     return (
                       <div
                         key={fixture.matchNo}
                         className={`p-2.5 sm:p-3 rounded-2xl border transition-all ${
                           isCurrent
-                            ? 'bg-slate-900 border-amber-500/70 shadow-lg shadow-amber-500/15 ring-1 ring-amber-500/30'
+                            ? 'bg-slate-900 border-amber-500/70 shadow-lg shadow-amber-500/10 ring-1 ring-amber-500/30'
                             : isDone
                             ? 'bg-slate-950/70 border-white/5 opacity-85'
                             : isPlayoff
-                            ? 'bg-purple-950/30 border-purple-500/40'
+                            ? 'bg-slate-900/90 border-amber-500/35'
                             : 'bg-slate-950/90 border-white/10'
                         }`}
                       >
-                        {/* Top Row: Match Number, Full Teams, Logos, Round & Venue */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl font-mono font-black text-xs flex items-center justify-center shrink-0 ${
-                              isPlayoff ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : isCurrent ? 'bg-amber-400 text-slate-950 font-black' : 'bg-white/10 text-white'
-                            }`}>
+                            <div
+                              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl font-mono font-black text-xs flex items-center justify-center shrink-0 ${
+                                isPlayoff
+                                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                  : isCurrent
+                                  ? 'bg-amber-400 text-slate-950 font-black'
+                                  : 'bg-white/10 text-white'
+                              }`}
+                            >
                               #{fixture.matchNo}
                             </div>
                             <div className="min-w-0">
                               <div className="text-xs font-black text-white flex items-center gap-1.5 flex-wrap">
                                 <div className="flex items-center gap-1 shrink-0">
                                   <TeamLogo teamId={fixture.teamAShort} size={16} />
-                                  <span style={{ color: fixture.teamAColor }} className="font-bold">{fixture.teamAShort}</span>
+                                  <span style={{ color: fixture.teamAColor }} className="font-bold">
+                                    {fixture.teamAShort}
+                                  </span>
                                 </div>
                                 <span className="text-gray-400 font-normal text-xs">vs</span>
                                 <div className="flex items-center gap-1 shrink-0">
-                                  <span style={{ color: fixture.teamBColor }} className="font-bold">{fixture.teamBShort}</span>
+                                  <span style={{ color: fixture.teamBColor }} className="font-bold">
+                                    {fixture.teamBShort}
+                                  </span>
                                   <TeamLogo teamId={fixture.teamBShort} size={16} />
                                 </div>
                                 {isPlayoff && (
@@ -887,25 +935,28 @@ export default function PlayingXIPage() {
                                 )}
                               </div>
                               <div className="text-[10px] sm:text-[11px] text-gray-400 font-mono truncate mt-0.5">
-                                {isPlayoff ? `${fixture.stage} • ${fixture.stadiumName}` : `Round ${fixture.round} • ${fixture.stadiumName}`}
+                                {isPlayoff
+                                  ? `${fixture.stage} • ${fixture.stadiumName}`
+                                  : `Round ${fixture.round} • ${fixture.stadiumName}`}
                               </div>
                             </div>
                           </div>
 
-                          {/* Right Badges for Upcoming or Completed */}
                           <div className="shrink-0 flex items-center gap-1.5">
                             {isCurrent ? (
-                              <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[9px] tracking-wider uppercase shadow-sm animate-pulse">
-                                LIVE NEXT
+                              <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[9px] tracking-wider uppercase shadow-sm animate-badge-pop">
+                                {isThisMatchResume ? 'IN PROGRESS' : 'LIVE NEXT'}
                               </span>
                             ) : isDone ? (
                               <div className="flex items-center gap-1.5">
                                 <div className="text-right">
-                                  <span className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded ${
-                                    fixture.result?.winnerTeamId === franchise.short.toLowerCase()
-                                      ? 'bg-emerald-500/20 text-emerald-300'
-                                      : 'bg-white/10 text-gray-300'
-                                  }`}>
+                                  <span
+                                    className={`text-[10px] font-black uppercase px-1.5 py-0.5 rounded ${
+                                      fixture.result?.winnerTeamId === franchise.id
+                                        ? 'bg-emerald-500/20 text-emerald-300'
+                                        : 'bg-white/10 text-gray-300'
+                                    }`}
+                                  >
                                     {getFranchise(fixture.result?.winnerTeamId || '').short} Won
                                   </span>
                                   <div className="text-[9px] text-gray-400 mt-0.5 font-mono">
@@ -918,8 +969,7 @@ export default function PlayingXIPage() {
                                     triggerGameHaptic('light');
                                     setViewingScorecardFixture(fixture);
                                   }}
-                                  className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-white text-[10px] font-bold flex items-center gap-1 border border-white/15 cursor-pointer shadow-sm transition-all shrink-0"
-                                  title="View Full Broadcast Scorecard"
+                                  className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold flex items-center gap-1 border border-white/15 cursor-pointer game-tap shrink-0"
                                 >
                                   <Award size={11} className="text-amber-400" />
                                   <span>Scorecard</span>
@@ -933,19 +983,18 @@ export default function PlayingXIPage() {
                           </div>
                         </div>
 
-                        {/* Current Match Dedicated Action Row (Compact Buttons Below Teams so Teams are 100% Visible) */}
                         {isCurrent && (
                           <div className="grid grid-cols-2 gap-2 pt-2 mt-2 border-t border-white/10">
                             <button
                               onClick={() => handleLaunchMatch(fixture)}
-                              className={`py-1.5 px-3 rounded-xl font-black text-[11px] uppercase flex items-center justify-center gap-1.5 shadow-md cursor-pointer hover:scale-[1.01] active:scale-95 transition-all ${
-                                isMatchActive
-                                  ? 'bg-gradient-to-r from-emerald-400 to-emerald-500 text-slate-950 shadow-emerald-500/40 animate-pulse'
-                                  : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 shadow-amber-500/30'
+                              className={`py-1.5 px-3 rounded-xl font-black text-[11px] uppercase flex items-center justify-center gap-1.5 shadow-md cursor-pointer game-tap ${
+                                isThisMatchResume
+                                  ? 'bg-emerald-400 text-slate-950 shadow-emerald-500/30'
+                                  : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/30'
                               }`}
                             >
-                              {isMatchActive ? <Play size={12} className="fill-slate-950" /> : <Swords size={12} />}
-                              <span>{isMatchActive ? `Resume Match (${activeOversStr} ov)` : 'Play Match'}</span>
+                              {isThisMatchResume ? <Play size={12} className="fill-slate-950" /> : <Swords size={12} />}
+                              <span>{isThisMatchResume ? `Resume (${activeOversStr} ov)` : 'Play Match'}</span>
                             </button>
                             <button
                               onClick={() => {
@@ -953,8 +1002,7 @@ export default function PlayingXIPage() {
                                 triggerGameHaptic('medium');
                                 simulateScheduleMatch(fixture.matchNo);
                               }}
-                              className="py-1.5 px-2.5 rounded-xl font-black text-[11px] uppercase flex items-center justify-center gap-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 shadow-sm cursor-pointer hover:scale-[1.01] active:scale-95 transition-all"
-                              title="Instant Result (Quick Simulate Match)"
+                              className="py-1.5 px-2.5 rounded-xl font-black text-[11px] uppercase flex items-center justify-center gap-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 shadow-sm cursor-pointer game-tap"
                             >
                               <Zap size={11} className="text-amber-400 fill-amber-400" />
                               <span>Instant Result</span>
@@ -966,363 +1014,285 @@ export default function PlayingXIPage() {
                   })}
                 </div>
               </div>
+            )}
 
-              {/* Right 5 Columns: Live 10-Team Standings Points Table */}
-              <div className="md:col-span-5 p-3.5 sm:p-4 rounded-3xl bg-slate-900/90 border border-white/10 shadow-xl flex flex-col gap-3">
-                <div className="pb-2 border-b border-white/10">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
-                    <Trophy size={14} className="text-amber-400" />
-                    IPL 2027 Championship Standings
-                  </h3>
-                  <p className="text-[11px] text-gray-400">Top 4 Franchises Qualify for IPL Playoffs</p>
-                </div>
-
-                {/* Table */}
-                <div className="overflow-x-auto max-h-[600px] overflow-y-auto overscroll-contain touch-pan-y">
-                  <table className="w-full text-left text-xs font-mono">
-                    <thead className="text-[10px] text-gray-400 uppercase border-b border-white/5 sticky top-0 bg-slate-900">
-                      <tr>
-                        <th className="py-1">Pos</th>
-                        <th className="py-1">Team</th>
-                        <th className="py-1 text-center">P</th>
-                        <th className="py-1 text-center">W</th>
-                        <th className="py-1 text-center">L</th>
-                        <th className="py-1 text-right">NRR</th>
-                        <th className="py-1 text-right font-black text-amber-300">Pts</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5 text-gray-200">
-                      {pointsTable.map((row, idx) => {
-                        const isMyTeam = row.teamId === franchise.short.toLowerCase();
-                        const isTop4 = idx < 4;
-
-                        return (
-                          <tr 
-                            key={row.teamId}
-                            className={`hover:bg-white/5 transition-colors ${
-                              isMyTeam ? 'bg-amber-500/15 font-bold text-amber-200' : ''
-                            }`}
-                          >
-                            <td className="py-2">
-                              <span className={`w-5 h-5 rounded-md inline-flex items-center justify-center text-[10px] font-bold ${
-                                isTop4 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-gray-500'
-                              }`}>
-                                {idx + 1}
-                              </span>
-                            </td>
-                            <td className="py-2 font-sans flex items-center gap-1.5 truncate">
-                              <TeamLogo teamId={row.shortName} size={18} />
-                              <span className="font-bold truncate">{row.shortName}</span>
-                            </td>
-                            <td className="py-2 text-center text-gray-400">{row.played}</td>
-                            <td className="py-2 text-center text-emerald-400 font-bold">{row.won}</td>
-                            <td className="py-2 text-center text-rose-400 font-bold">{row.lost}</td>
-                            <td className="py-2 text-right text-[11px] text-gray-400">
-                              {row.nrr > 0 ? `+${row.nrr.toFixed(3)}` : row.nrr.toFixed(3)}
-                            </td>
-                            <td className="py-2 text-right font-black text-amber-300">{row.points}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="pt-2 border-t border-white/10 text-[11px] text-gray-400 text-center font-sans">
-                  Gold positions (1-4) advance to IPL Playoffs (Qualifier 1 & Eliminator).
-                </div>
-              </div>
-
-            </div>
-          </div>
-        )}
-
-        {/* ─── TAB 3: CAPS & TROPHIES (FRANCHISE SILVERWARE + INDIVIDUAL LEADERBOARDS) ─── */}
-        {activeTab === 'caps_trophies' && (
-          <div className="flex flex-col gap-5 animate-fadeIn">
-            
-            {/* SECTION 1: Franchise Trophy Cabinet & Silverware Showcase */}
-            <div 
-              style={{
-                background: userWonFinal 
-                  ? 'linear-gradient(135deg, #b45309 0%, #1e1b4b 60%, #0f172a 100%)' 
-                  : 'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(15, 23, 42, 0.8) 100%)',
-                borderColor: userWonFinal ? '#fbbf24' : 'rgba(255, 255, 255, 0.15)',
-              }}
-              className="p-4 sm:p-5 rounded-2xl border-2 shadow-2xl relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3.5 z-10">
-                <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 shadow-lg">
-                  <Trophy size={26} className="text-amber-400" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono uppercase font-black tracking-widest text-amber-300">
-                      {userWonFinal ? 'Champions of India' : `${franchise.name} Trophy Cabinet`}
-                    </span>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black">
-                      Official Silverware
-                    </span>
+            {/* ─── TAB 2: POINTS TABLE & PLAYOFFS ─── */}
+            {activeTab === 'points' && (
+              <div className="flex flex-col gap-4 animate-tab-enter">
+                <div className="p-3.5 sm:p-4 rounded-3xl bg-slate-900/90 border border-white/10 shadow-xl flex flex-col gap-3">
+                  <div className="pb-2 border-b border-white/10 flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
+                        <Trophy size={14} className="text-amber-400" />
+                        IPL 2027 Standings
+                      </h3>
+                      <p className="text-[11px] text-gray-400">Top 4 qualify for IPL Playoffs</p>
+                    </div>
                   </div>
-                  <h2 className="text-base sm:text-xl font-black text-white font-display">
-                    {userWonFinal 
-                      ? `${franchise.name.toUpperCase()} ARE THE IPL 2027 CHAMPIONS!` 
-                      : `${franchise.name} Silverware & Season Honors`}
-                  </h2>
-                  <p className="text-xs text-gray-300 mt-0.5">
-                    {userWonFinal 
-                      ? 'Official BCCI 2027 Championship Trophy Awarded • S+ Grandmaster GM Rating'
-                      : 'Silverware cabinet, Orange & Purple Cap standings, and individual tournament MVP honors.'}
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-2 z-10 w-full sm:w-auto">
-                <Link
-                  href="/trophies"
-                  onClick={() => {
-                    gameAudio.playUiTap('select');
-                    triggerGameHaptic('light');
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs font-mono">
+                      <thead className="text-[10px] text-gray-400 uppercase border-b border-white/10">
+                        <tr>
+                          <th className="py-2">Pos</th>
+                          <th className="py-2">Team</th>
+                          <th className="py-2 text-center">P</th>
+                          <th className="py-2 text-center">W</th>
+                          <th className="py-2 text-center">L</th>
+                          <th className="py-2 text-right">NRR</th>
+                          <th className="py-2 text-right font-black text-amber-300">Pts</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5 text-gray-200">
+                        {pointsTable.map((row, idx) => {
+                          const isMyTeam = row.teamId === franchise.id;
+                          const isTop4 = idx < 4;
+
+                          return (
+                            <tr
+                              key={row.teamId}
+                              className={`hover:bg-white/5 transition-colors ${
+                                isMyTeam ? 'bg-amber-500/15 font-bold text-amber-200' : ''
+                              } ${idx === 3 ? 'border-b-2 border-amber-500/40' : ''}`}
+                            >
+                              <td className="py-2.5">
+                                <span
+                                  className={`w-5 h-5 rounded-md inline-flex items-center justify-center text-[10px] font-bold ${
+                                    isTop4 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-gray-500'
+                                  }`}
+                                >
+                                  {idx + 1}
+                                </span>
+                              </td>
+                              <td className="py-2.5 font-sans flex items-center gap-2 truncate">
+                                <TeamLogo teamId={row.shortName} size={20} />
+                                <span className="font-bold truncate">{row.shortName}</span>
+                              </td>
+                              <td className="py-2.5 text-center text-gray-400">{row.played}</td>
+                              <td className="py-2.5 text-center text-emerald-400 font-bold">{row.won}</td>
+                              <td className="py-2.5 text-center text-rose-400 font-bold">{row.lost}</td>
+                              <td className="py-2.5 text-right text-[11px] text-gray-300">
+                                {row.nrr > 0 ? `+${row.nrr.toFixed(3)}` : row.nrr.toFixed(3)}
+                              </td>
+                              <td className="py-2.5 text-right font-black text-amber-300">{row.points}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Playoff Knockouts Road */}
+                {playoffBracket && playoffBracket.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {playoffBracket.map((node) => (
+                      <div
+                        key={node.matchNo}
+                        className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col gap-1.5"
+                      >
+                        <div className="flex items-center justify-between text-[10px] font-mono">
+                          <span className="font-black text-amber-400 uppercase">{node.title}</span>
+                          <span className="text-gray-400">#{node.matchNo}</span>
+                        </div>
+                        <div className="text-xs font-bold text-white">
+                          {node.teamA?.short || 'TBD'} vs {node.teamB?.short || 'TBD'}
+                        </div>
+                        <div className="text-[10px] font-mono text-gray-400">
+                          {node.status === 'COMPLETED' && node.winnerId
+                            ? `${getFranchise(node.winnerId).short} won`
+                            : node.stadium}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ─── TAB 3: CAPS & TROPHIES ─── */}
+            {activeTab === 'caps_trophies' && (
+              <div className="flex flex-col gap-5 animate-tab-enter">
+                <div
+                  style={{
+                    borderColor: userWonFinal ? '#fbbf24' : 'rgba(255, 255, 255, 0.15)'
                   }}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wide flex items-center justify-center gap-2 shadow-lg active:scale-95 cursor-pointer transition-all"
+                  className="p-4 sm:p-5 rounded-2xl bg-slate-900/95 border-2 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4"
                 >
-                  <Trophy size={14} />
-                  <span>Open Trophy Room</span>
-                </Link>
-              </div>
-            </div>
-
-            {/* SECTION 2: Live Orange & Purple Cap Races (Side-by-Side) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              
-              {/* ORANGE CAP (Batting Royalty) */}
-              <div className="p-4 rounded-2xl bg-slate-900/90 border-2 border-amber-500/40 shadow-xl flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-md">
-                        <Award size={16} />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-black text-amber-400 font-display uppercase tracking-wider">
-                          Orange Cap Leaderboard
-                        </h3>
-                        <span className="text-[10px] text-gray-400 font-mono">Most Runs Across Tournament</span>
-                      </div>
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
+                      <Trophy size={26} className="text-amber-400" />
                     </div>
-                    {leaderboards.orangeCapLeader && (
-                      <span className="text-xs font-mono font-black text-amber-300 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/30">
-                        {leaderboards.orangeCapLeader.runs} Runs Leader
+                    <div>
+                      <span className="text-[10px] font-mono uppercase font-black tracking-widest text-amber-300">
+                        {userWonFinal ? 'Champions of India' : `${franchise.name} Trophy Cabinet`}
                       </span>
-                    )}
+                      <h2 className="text-base sm:text-xl font-black text-white font-display">
+                        {userWonFinal
+                          ? `${franchise.name.toUpperCase()} ARE THE IPL 2027 CHAMPIONS!`
+                          : `${franchise.name} Season Honors`}
+                      </h2>
+                    </div>
                   </div>
 
-                  {/* Leader Spotlight Banner */}
-                  {leaderboards.orangeCapLeader && (
-                    <div 
-                      style={{
-                        background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(15, 23, 42, 0.8) 100%)',
-                        borderColor: '#f59e0b',
-                      }}
-                      className="p-3 rounded-xl border-2 mb-3 flex items-center justify-between gap-3 shadow-md"
-                    >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <div className="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-xs shrink-0 shadow-md">
-                          #1
-                        </div>
-                        <div className="truncate">
-                          <div className="flex items-center gap-1.5 truncate">
-                            <span className="font-black text-white text-sm truncate">{leaderboards.orangeCapLeader.name}</span>
-                            <span 
-                              style={{ backgroundColor: leaderboards.orangeCapLeader.teamColor }}
-                              className="text-[9px] px-1.5 py-0.2 rounded font-black text-white font-mono shrink-0 shadow-sm"
-                            >
-                              {leaderboards.orangeCapLeader.teamShort}
-                            </span>
-                          </div>
-                          <span className="text-[10px] text-amber-300 font-mono">
-                            Avg: {leaderboards.orangeCapLeader.average} • SR: {leaderboards.orangeCapLeader.strikeRate} • HS: {leaderboards.orangeCapLeader.highestScore}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-xl font-black font-mono text-amber-400">{leaderboards.orangeCapLeader.runs}</div>
-                        <span className="text-[9px] font-mono text-gray-400 uppercase">RUNS</span>
-                      </div>
-                    </div>
-                  )}
+                  <Link
+                    href="/trophies"
+                    onClick={() => {
+                      gameAudio.playUiTap('select');
+                      triggerGameHaptic('light');
+                    }}
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wide flex items-center justify-center gap-2 shadow-lg game-tap cursor-pointer"
+                  >
+                    <Trophy size={14} />
+                    <span>Open Trophy Room</span>
+                  </Link>
+                </div>
 
-                  {/* Table of Ranks 2-10 */}
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs font-mono">
-                      <thead>
-                        <tr className="text-gray-400 border-b border-white/10 text-[10px]">
-                          <th className="py-1">Rank</th>
-                          <th className="py-1">Player</th>
-                          <th className="py-1 text-center">Mat</th>
-                          <th className="py-1 text-right font-black text-amber-300">Runs</th>
-                          <th className="py-1 text-right">Avg</th>
-                          <th className="py-1 text-right">SR</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5 text-gray-200">
-                        {leaderboards.orangeCapList.slice(0, 10).map((b, idx) => (
-                          <tr key={b.name} className="hover:bg-white/5 transition-colors">
-                            <td className="py-1.5 text-gray-400 font-bold">#{idx + 1}</td>
-                            <td className="py-1.5 font-sans font-bold flex items-center gap-1.5 truncate">
-                              <span className="truncate">{formatPlayerInitial(b.name)}</span>
-                              <span 
-                                style={{ backgroundColor: b.teamColor }}
-                                className="text-[8px] px-1 py-0.2 rounded text-white font-mono shrink-0"
-                              >
-                                {b.teamShort}
-                              </span>
-                            </td>
-                            <td className="py-1.5 text-center text-gray-400">{b.matches}</td>
-                            <td className="py-1.5 text-right font-black text-amber-300">{b.runs}</td>
-                            <td className="py-1.5 text-right text-gray-300">{b.average}</td>
-                            <td className="py-1.5 text-right text-gray-300">{b.strikeRate}</td>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* ORANGE CAP */}
+                  <div className="p-4 rounded-2xl bg-slate-900/90 border-2 border-amber-500/40 shadow-xl">
+                    <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black">
+                          <Award size={16} />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-black text-amber-400 font-display uppercase tracking-wider">
+                            Orange Cap Leaderboard
+                          </h3>
+                          <span className="text-[10px] text-gray-400 font-mono">Most Runs</span>
+                        </div>
+                      </div>
+                      {leaderboards.orangeCapLeader && (
+                        <span className="text-xs font-mono font-black text-amber-300 px-2 py-0.5 rounded-md bg-amber-500/20">
+                          {leaderboards.orangeCapLeader.runs} Runs
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs font-mono">
+                        <thead>
+                          <tr className="text-gray-400 border-b border-white/10 text-[10px]">
+                            <th className="py-1">Rank</th>
+                            <th className="py-1">Player</th>
+                            <th className="py-1 text-center">Mat</th>
+                            <th className="py-1 text-right font-black text-amber-300">Runs</th>
+                            <th className="py-1 text-right">SR</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-white/5 text-gray-200">
+                          {leaderboards.orangeCapList.slice(0, 10).map((b, idx) => (
+                            <tr key={b.name} className="hover:bg-white/5 transition-colors">
+                              <td className="py-1.5 text-gray-400 font-bold">#{idx + 1}</td>
+                              <td className="py-1.5 font-sans font-bold flex items-center gap-1.5 truncate">
+                                <span className="truncate">{formatPlayerInitial(b.name)}</span>
+                                <span
+                                  style={{ backgroundColor: b.teamColor }}
+                                  className="text-[8px] px-1 rounded text-white font-mono shrink-0"
+                                >
+                                  {b.teamShort}
+                                </span>
+                              </td>
+                              <td className="py-1.5 text-center text-gray-400">{b.matches}</td>
+                              <td className="py-1.5 text-right font-black text-amber-300">{b.runs}</td>
+                              <td className="py-1.5 text-right text-gray-300">{b.strikeRate}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* PURPLE CAP */}
+                  <div className="p-4 rounded-2xl bg-slate-900/90 border-2 border-sky-500/40 shadow-xl">
+                    <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-xl bg-sky-500 text-slate-950 flex items-center justify-center font-black">
+                          <Award size={16} />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-black text-sky-400 font-display uppercase tracking-wider">
+                            Purple Cap Leaderboard
+                          </h3>
+                          <span className="text-[10px] text-gray-400 font-mono">Most Wickets</span>
+                        </div>
+                      </div>
+                      {leaderboards.purpleCapLeader && (
+                        <span className="text-xs font-mono font-black text-sky-300 px-2 py-0.5 rounded-md bg-sky-500/20">
+                          {leaderboards.purpleCapLeader.wickets} Wkts
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs font-mono">
+                        <thead>
+                          <tr className="text-gray-400 border-b border-white/10 text-[10px]">
+                            <th className="py-1">Rank</th>
+                            <th className="py-1">Player</th>
+                            <th className="py-1 text-center">Mat</th>
+                            <th className="py-1 text-right font-black text-sky-300">Wkts</th>
+                            <th className="py-1 text-right">Econ</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5 text-gray-200">
+                          {leaderboards.purpleCapList.slice(0, 10).map((bw, idx) => (
+                            <tr key={bw.name} className="hover:bg-white/5 transition-colors">
+                              <td className="py-1.5 text-gray-400 font-bold">#{idx + 1}</td>
+                              <td className="py-1.5 font-sans font-bold flex items-center gap-1.5 truncate">
+                                <span className="truncate">{formatPlayerInitial(bw.name)}</span>
+                                <span
+                                  style={{ backgroundColor: bw.teamColor }}
+                                  className="text-[8px] px-1 rounded text-white font-mono shrink-0"
+                                >
+                                  {bw.teamShort}
+                                </span>
+                              </td>
+                              <td className="py-1.5 text-center text-gray-400">{bw.matches}</td>
+                              <td className="py-1.5 text-right font-black text-sky-300">{bw.wickets}</td>
+                              <td className="py-1.5 text-right text-gray-300">{bw.economy}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 </div>
               </div>
-
-              {/* PURPLE CAP (Bowling Royalty) */}
-              <div className="p-4 rounded-2xl bg-slate-900/90 border-2 border-purple-500/40 shadow-xl flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center font-black shadow-md">
-                        <Award size={16} />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-black text-purple-400 font-display uppercase tracking-wider">
-                          Purple Cap Leaderboard
-                        </h3>
-                        <span className="text-[10px] text-gray-400 font-mono">Most Wickets Across Tournament</span>
-                      </div>
-                    </div>
-                    {leaderboards.purpleCapLeader && (
-                      <span className="text-xs font-mono font-black text-purple-300 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/30">
-                        {leaderboards.purpleCapLeader.wickets} Wkts Leader
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Leader Spotlight Banner */}
-                  {leaderboards.purpleCapLeader && (
-                    <div 
-                      style={{
-                        background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.25) 0%, rgba(15, 23, 42, 0.8) 100%)',
-                        borderColor: '#9333ea',
-                      }}
-                      className="p-3 rounded-xl border-2 mb-3 flex items-center justify-between gap-3 shadow-md"
-                    >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <div className="w-9 h-9 rounded-xl bg-purple-600 text-white font-black flex items-center justify-center text-xs shrink-0 shadow-md">
-                          #1
-                        </div>
-                        <div className="truncate">
-                          <div className="flex items-center gap-1.5 truncate">
-                            <span className="font-black text-white text-sm truncate">{leaderboards.purpleCapLeader.name}</span>
-                            <span 
-                              style={{ backgroundColor: leaderboards.purpleCapLeader.teamColor }}
-                              className="text-[9px] px-1.5 py-0.2 rounded font-black text-white font-mono shrink-0 shadow-sm"
-                            >
-                              {leaderboards.purpleCapLeader.teamShort}
-                            </span>
-                          </div>
-                          <span className="text-[10px] text-purple-300 font-mono">
-                            Econ: {leaderboards.purpleCapLeader.economy} • Overs: {leaderboards.purpleCapLeader.overs} • Best: {leaderboards.purpleCapLeader.bestBowling}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="text-xl font-black font-mono text-purple-400">{leaderboards.purpleCapLeader.wickets}</div>
-                        <span className="text-[9px] font-mono text-gray-400 uppercase">WKTS</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Table of Ranks 2-10 */}
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs font-mono">
-                      <thead>
-                        <tr className="text-gray-400 border-b border-white/10 text-[10px]">
-                          <th className="py-1">Rank</th>
-                          <th className="py-1">Player</th>
-                          <th className="py-1 text-center">Mat</th>
-                          <th className="py-1 text-right font-black text-purple-300">Wkts</th>
-                          <th className="py-1 text-right">Econ</th>
-                          <th className="py-1 text-right">Best</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/5 text-gray-200">
-                        {leaderboards.purpleCapList.slice(0, 10).map((bw, idx) => (
-                          <tr key={bw.name} className="hover:bg-white/5 transition-colors">
-                            <td className="py-1.5 text-gray-400 font-bold">#{idx + 1}</td>
-                            <td className="py-1.5 font-sans font-bold flex items-center gap-1.5 truncate">
-                              <span className="truncate">{formatPlayerInitial(bw.name)}</span>
-                              <span 
-                                style={{ backgroundColor: bw.teamColor }}
-                                className="text-[8px] px-1 py-0.2 rounded text-white font-mono shrink-0"
-                              >
-                                {bw.teamShort}
-                              </span>
-                            </td>
-                            <td className="py-1.5 text-center text-gray-400">{bw.matches}</td>
-                            <td className="py-1.5 text-right font-black text-purple-300">{bw.wickets}</td>
-                            <td className="py-1.5 text-right text-gray-300">{bw.economy}</td>
-                            <td className="py-1.5 text-right text-gray-300">{bw.bestBowling}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-          </div>
+            )}
+          </>
         )}
-
-
-
       </main>
 
-      {/* Bench Drawer Modal (For Manual Player Swapping) */}
+      {/* Bench Drawer Modal */}
       {benchDrawerSlotIndex !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-          <div className="bg-slate-950 border border-white/20 rounded-3xl p-5 max-w-lg w-full shadow-2xl text-white max-h-[85vh] flex flex-col justify-between">
+          <div className="bg-slate-950 border border-white/20 rounded-3xl p-5 max-w-lg w-full shadow-2xl text-white max-h-[85vh] flex flex-col justify-between animate-scale-in">
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
                 <div>
                   <h3 className="text-sm font-black text-white">
-                    {benchDrawerSlotIndex === 11 
-                      ? 'Select Impact Player Sub' 
-                      : `Swap into Slot #${benchDrawerSlotIndex + 1}${fullPlayingXI[benchDrawerSlotIndex] ? ` (${getPlayerTacticalBadge(fullPlayingXI[benchDrawerSlotIndex], benchDrawerSlotIndex)})` : ''}`
-                    }
+                    {benchDrawerSlotIndex === 11
+                      ? 'Select Impact Player Sub (#12)'
+                      : `Swap into Slot #${benchDrawerSlotIndex + 1}`}
                   </h3>
-                  <p className="text-xs text-gray-400">Choose any bench player from your 25-man squad</p>
+                  <p className="text-xs text-gray-400">Pick from your bench reserves</p>
                 </div>
                 <button
-                  onClick={() => setBenchDrawerSlotIndex(null)}
+                  onClick={() => {
+                    gameAudio.playUiTap('light');
+                    setBenchDrawerSlotIndex(null);
+                  }}
                   className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white cursor-pointer"
                 >
                   <X size={14} />
                 </button>
               </div>
 
-              {/* Bench list */}
               <div className="space-y-1.5 overflow-y-auto max-h-[380px] pr-1">
                 {benchPlayers.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-gray-400">
-                    No reserves on the bench.
-                  </div>
+                  <div className="py-8 text-center text-xs text-gray-400">No reserves on the bench.</div>
                 ) : (
                   benchPlayers.map((bp) => (
                     <div
@@ -1335,11 +1305,11 @@ export default function PlayingXIPage() {
                         } else if (benchDrawerSlotIndex !== null) {
                           const newXI = [...fullPlayingXI];
                           newXI[benchDrawerSlotIndex] = bp;
-                          setPlayingXI(newXI.map(p => p.player_id), activeImpactId, lineupMode);
+                          setPlayingXI(newXI.map(p => p.player_id), impactPlayer?.player_id, lineupMode);
                         }
                         setBenchDrawerSlotIndex(null);
                       }}
-                      className="p-2.5 rounded-2xl bg-slate-900 border border-white/10 hover:border-amber-400/50 flex items-center justify-between cursor-pointer transition-all hover:bg-white/10"
+                      className="p-2.5 rounded-2xl bg-slate-900 border border-white/10 hover:border-amber-400/50 flex items-center justify-between cursor-pointer game-tap hover:bg-white/10"
                     >
                       <div>
                         <div className="font-bold text-xs text-white flex items-center gap-1.5">
@@ -1348,12 +1318,10 @@ export default function PlayingXIPage() {
                           {bp.role === 'WK' && <span className="text-[9px] px-1 rounded bg-amber-500/20 text-amber-300">WK</span>}
                         </div>
                         <div className="text-[11px] text-gray-400 font-mono">
-                          {getDetailedPlayerRole(bp)} • Salary: ₹{bp.price} Cr
+                          {getDetailedPlayerRole(bp)} • ₹{bp.price} Cr
                         </div>
                       </div>
-                      <div className="text-right">
-                        <span className="text-[10px] text-amber-400 font-bold block">Tap to Swap</span>
-                      </div>
+                      <span className="text-[10px] text-amber-400 font-bold">Select</span>
                     </div>
                   ))
                 )}
@@ -1361,7 +1329,10 @@ export default function PlayingXIPage() {
             </div>
 
             <button
-              onClick={() => setBenchDrawerSlotIndex(null)}
+              onClick={() => {
+                gameAudio.playUiTap('light');
+                setBenchDrawerSlotIndex(null);
+              }}
               className="mt-3 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-gray-300 cursor-pointer"
             >
               Cancel
@@ -1370,7 +1341,6 @@ export default function PlayingXIPage() {
         </div>
       )}
 
-      {/* ─── DETAILED BROADCAST SCORECARD MODAL ─── */}
       {viewingScorecardFixture && (
         <MatchScorecardModal
           isOpen={viewingScorecardFixture !== null}
@@ -1379,7 +1349,6 @@ export default function PlayingXIPage() {
         />
       )}
 
-      {/* ─── LIVE BALL-BY-BALL MATCH SIMULATOR ─── */}
       {showSimulator && (
         <BallByBallMatchSimulator
           isOpen={showSimulator}

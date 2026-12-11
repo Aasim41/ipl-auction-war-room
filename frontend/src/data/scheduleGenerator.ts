@@ -149,7 +149,7 @@ export function generateTournamentSchedule(myTeamId: string): TournamentFixture[
         venueCity: fA.stadiumCity || 'Bengaluru',
         stadiumName: fA.stadiumName || 'M. Chinnaswamy Stadium',
         isMyMatch: isMy,
-        status: matchCounter === 1 || (isMy && roundNumber === 1) ? 'CURRENT' : 'UPCOMING'
+        status: isMy && roundNumber === 1 ? 'CURRENT' : 'UPCOMING'
       });
 
       matchCounter++;
@@ -286,23 +286,133 @@ export function simulateAIMatch(fixture: TournamentFixture): {
   let runsB: number;
   let wktsB: number;
   let oversB: number;
+  let chaseBalls = 120;
 
   if (aWon) {
     // Team A defended
     const marginRuns = Math.floor(6 + Math.random() * 32);
     runsB = Math.max(90, runsA - marginRuns);
-    wktsB = Math.min(10, Math.floor(4 + Math.random() * 6));
-    oversB = 20.0;
+    wktsB = Math.min(10, Math.floor(4 + Math.random() * 7));
+    if (wktsB === 10) {
+      chaseBalls = Math.floor(96 + Math.random() * 23);
+      oversB = Math.round((Math.floor(chaseBalls / 6) + (chaseBalls % 6) * 0.1) * 10) / 10;
+    } else {
+      chaseBalls = 120;
+      oversB = 20.0;
+    }
   } else {
-    // Team B successfully chased
-    runsB = runsA + Math.floor(1 + Math.random() * 5);
+    // Team B successfully chased (cannot exceed runsA + 6 on last shot)
+    runsB = runsA + Math.floor(1 + Math.random() * 4);
     wktsB = Math.min(9, Math.floor(2 + Math.random() * 6));
-    const chaseBalls = Math.floor(108 + Math.random() * 11); // between 18.0 and 19.5 overs
+    chaseBalls = Math.floor(104 + Math.random() * 15); // between 17.2 and 19.5 overs
     oversB = Math.round((Math.floor(chaseBalls / 6) + (chaseBalls % 6) * 0.1) * 10) / 10;
   }
 
   const margin = aWon ? `${runsA - runsB} runs` : `${10 - wktsB} wickets`;
   const winner = aWon ? fA : fB;
+
+  const distributeTeamBatting = (battersList: any[], targetRuns: number, wkts: number, totalLegalBalls: number, opposingSquad: any[], opposingBowlers: any[]) => {
+    const activeBattersCount = Math.min(11, wkts === 10 ? 11 : wkts + 2);
+    const outBatters = new Set<number>();
+    for (let i = 0; i < Math.min(wkts, activeBattersCount); i++) {
+      outBatters.add(i);
+    }
+    let remRuns = targetRuns;
+    let remBalls = Math.max(activeBattersCount, totalLegalBalls);
+
+    return battersList.map((p, idx) => {
+      const formattedName = formatPlayerInitial(p.name);
+      if (idx >= activeBattersCount) {
+        return {
+          name: formattedName,
+          dismissal: 'did not bat',
+          runs: 0,
+          balls: 0,
+          fours: 0,
+          sixes: 0,
+          strikeRate: '0.0'
+        };
+      }
+
+      const slotsLeft = activeBattersCount - idx - 1;
+      const isLast = slotsLeft === 0;
+      const isOut = outBatters.has(idx);
+      const share = idx === 0 ? 0.28 : idx === 1 ? 0.24 : idx === 2 ? 0.20 : idx === 3 ? 0.15 : 0.12;
+      const runs = isLast
+        ? remRuns
+        : Math.min(remRuns, Math.max(0, Math.floor(remRuns * share + Math.random() * 6)));
+      remRuns = Math.max(0, remRuns - runs);
+
+      const minReserveBalls = slotsLeft;
+      const sr = 122 + Math.floor(Math.random() * 60);
+      const maxAllowBalls = Math.max(1, remBalls - minReserveBalls);
+      const balls = isLast
+        ? maxAllowBalls
+        : Math.max(1, Math.min(maxAllowBalls, Math.max(Math.ceil(runs / 4), Math.round((runs / sr) * 100))));
+      remBalls = Math.max(0, remBalls - balls);
+
+      // Guarantee boundary runs never exceed batter total runs
+      const maxSixes = Math.min(balls, Math.floor(runs / 6));
+      const sixes = Math.min(maxSixes, Math.floor(runs / 14));
+      const leftoverAfterSix = runs - sixes * 6;
+      const fours = Math.min(balls - sixes, Math.floor(leftoverAfterSix / 5));
+
+      const bowlerObj = opposingBowlers[idx % Math.max(1, opposingBowlers.length)];
+      const fielderObj = opposingSquad[(idx + 1) % Math.max(1, opposingSquad.length)];
+      const dismissal = isOut
+        ? (idx % 3 === 0 ? 'b ' + formatPlayerInitial(bowlerObj?.name || 'Bowler')
+           : idx % 3 === 1 ? 'c ' + formatPlayerInitial(fielderObj?.name || 'Fielder') + ' b ' + formatPlayerInitial(bowlerObj?.name || 'Bowler')
+           : 'lbw b ' + formatPlayerInitial(bowlerObj?.name || 'Bowler'))
+        : 'not out';
+
+      return {
+        name: formattedName,
+        dismissal,
+        runs,
+        balls,
+        fours,
+        sixes,
+        strikeRate: balls > 0 ? ((runs / balls) * 100).toFixed(1) : '0.0'
+      };
+    });
+  };
+
+  const distributeTeamBowling = (bowlersList: any[], targetRuns: number, wkts: number, totalLegalBalls: number) => {
+    const safeBowlers = bowlersList.slice(0, 5);
+    const numBowlers = Math.max(1, safeBowlers.length);
+    let remBalls = totalLegalBalls;
+    let remRuns = targetRuns;
+    let remWkts = wkts;
+
+    return safeBowlers.map((b, idx) => {
+      const bowlersLeft = numBowlers - idx - 1;
+      const isLast = bowlersLeft === 0;
+      const minReserve = bowlersLeft * 12; // min ~2 overs for other frontline bowlers
+      const balls = isLast
+        ? Math.min(24, Math.max(1, remBalls))
+        : Math.min(24, Math.max(6, Math.min(remBalls - minReserve, 24)));
+      remBalls = Math.max(0, remBalls - balls);
+
+      const share = balls / Math.max(1, totalLegalBalls);
+      const r = isLast ? remRuns : Math.min(remRuns, Math.max(4, Math.round(targetRuns * share + (Math.random() * 8 - 4))));
+      remRuns = Math.max(0, remRuns - r);
+
+      const w = isLast ? remWkts : Math.min(remWkts, Math.floor(Math.random() * 3));
+      remWkts = Math.max(0, remWkts - w);
+
+      const oversStr = `${Math.floor(balls / 6)}.${balls % 6}`;
+      const econ = balls > 0 ? ((r / balls) * 6).toFixed(2) : '0.00';
+
+      return {
+        name: formatPlayerInitial(b.name),
+        overs: oversStr,
+        maidens: balls >= 24 && r < 18 ? 1 : 0,
+        runs: r,
+        wickets: w,
+        economy: econ
+      };
+    });
+  };
 
   // Build realistic batting and bowling figures for Innings 1 (Team A bats vs Team B bowls)
   const inn1Batters = (squadA.length >= 11 ? squadA : [
@@ -323,68 +433,8 @@ export function simulateAIMatch(fixture: TournamentFixture): {
     ? squadB.filter(p => p.role === 'BOWL' || p.role === 'AR').slice(0, 5)
     : squadB.slice(6, 11));
 
-  // Distribute Innings 1 Runs
-  let remainingRuns1 = runsA;
-  let remainingBalls1 = 120;
-  const batting1 = inn1Batters.map((p, idx) => {
-    const formattedName = formatPlayerInitial(p.name);
-    if (idx >= wktsA + 2) {
-      return {
-        name: formattedName,
-        dismissal: 'did not bat',
-        runs: 0,
-        balls: 0,
-        fours: 0,
-        sixes: 0,
-        strikeRate: '0.0'
-      };
-    }
-    const isOut = idx < wktsA;
-    const shareWeight = idx === 0 ? 0.28 : idx === 1 ? 0.22 : idx === 2 ? 0.20 : idx === 3 ? 0.15 : 0.08;
-    const targetRuns = isOut ? Math.max(2, Math.floor(remainingRuns1 * shareWeight)) : Math.max(6, Math.floor(remainingRuns1 * 0.4));
-    const runs = Math.min(remainingRuns1, targetRuns);
-    remainingRuns1 = Math.max(0, remainingRuns1 - runs);
-
-    const sr = 120 + Math.floor(Math.random() * 65);
-    const balls = Math.max(2, Math.min(remainingBalls1, Math.round((runs / sr) * 100) || 1));
-    remainingBalls1 = Math.max(0, remainingBalls1 - balls);
-
-    const fours = Math.floor(runs / 12);
-    const sixes = Math.floor((runs - fours * 4) / 10);
-    const dismissal = isOut
-      ? (idx % 3 === 0 ? 'b ' + formatPlayerInitial(inn2Bowlers[idx % inn2Bowlers.length]?.name || 'Bowler')
-         : idx % 3 === 1 ? 'c ' + formatPlayerInitial(squadB[0]?.name || 'Fielder') + ' b ' + formatPlayerInitial(inn2Bowlers[(idx + 1) % inn2Bowlers.length]?.name || 'Bowler')
-         : 'lbw b ' + formatPlayerInitial(inn2Bowlers[idx % inn2Bowlers.length]?.name || 'Bowler'))
-      : 'not out';
-
-    return {
-      name: formattedName,
-      dismissal,
-      runs,
-      balls,
-      fours,
-      sixes,
-      strikeRate: balls > 0 ? ((runs / balls) * 100).toFixed(1) : '0.0'
-    };
-  });
-
-  // Distribute Innings 1 Bowling Figures
-  let remainingWkts1 = wktsA;
-  let remainingBowlerRuns1 = runsA;
-  const bowling1 = inn2Bowlers.map((b, idx) => {
-    const w = idx === 4 ? remainingWkts1 : Math.min(remainingWkts1, Math.floor(Math.random() * 2));
-    remainingWkts1 = Math.max(0, remainingWkts1 - w);
-    const r = idx === 4 ? remainingBowlerRuns1 : Math.min(remainingBowlerRuns1, Math.floor(runsA / 5 + (Math.random() * 12 - 6)));
-    remainingBowlerRuns1 = Math.max(0, remainingBowlerRuns1 - r);
-    return {
-      name: formatPlayerInitial(b.name),
-      overs: '4.0',
-      maidens: r < 20 ? 1 : 0,
-      runs: r,
-      wickets: w,
-      economy: (r / 4.0).toFixed(2)
-    };
-  });
+  const batting1 = distributeTeamBatting(inn1Batters, runsA, wktsA, 120, squadB, inn2Bowlers);
+  const bowling1 = distributeTeamBowling(inn2Bowlers, runsA, wktsA, 120);
 
   // Build Innings 2 Batting & Bowling Figures (Team B bats vs Team A bowls)
   const inn2Batters = (squadB.length >= 11 ? squadB : [
@@ -405,65 +455,8 @@ export function simulateAIMatch(fixture: TournamentFixture): {
     ? squadA.filter(p => p.role === 'BOWL' || p.role === 'AR').slice(0, 5)
     : squadA.slice(6, 11));
 
-  let remainingRuns2 = runsB;
-  let remainingBalls2 = Math.floor(oversB * 6);
-  const batting2 = inn2Batters.map((p, idx) => {
-    const formattedName = formatPlayerInitial(p.name);
-    if (idx >= wktsB + 2) {
-      return {
-        name: formattedName,
-        dismissal: 'did not bat',
-        runs: 0,
-        balls: 0,
-        fours: 0,
-        sixes: 0,
-        strikeRate: '0.0'
-      };
-    }
-    const isOut = idx < wktsB;
-    const shareWeight = idx === 0 ? 0.30 : idx === 1 ? 0.25 : idx === 2 ? 0.20 : 0.12;
-    const targetRuns = isOut ? Math.max(3, Math.floor(remainingRuns2 * shareWeight)) : Math.max(10, Math.floor(remainingRuns2 * 0.45));
-    const runs = Math.min(remainingRuns2, targetRuns);
-    remainingRuns2 = Math.max(0, remainingRuns2 - runs);
-
-    const sr = 125 + Math.floor(Math.random() * 70);
-    const balls = Math.max(2, Math.min(remainingBalls2, Math.round((runs / sr) * 100) || 1));
-    remainingBalls2 = Math.max(0, remainingBalls2 - balls);
-
-    const fours = Math.floor(runs / 11);
-    const sixes = Math.floor((runs - fours * 4) / 9);
-    const dismissal = isOut
-      ? (idx % 2 === 0 ? 'c ' + formatPlayerInitial(squadA[1]?.name || 'Keeper') + ' b ' + formatPlayerInitial(inn1Bowlers[idx % inn1Bowlers.length]?.name || 'Bowler')
-         : 'b ' + formatPlayerInitial(inn1Bowlers[(idx + 1) % inn1Bowlers.length]?.name || 'Bowler'))
-      : 'not out';
-
-    return {
-      name: formattedName,
-      dismissal,
-      runs,
-      balls,
-      fours,
-      sixes,
-      strikeRate: balls > 0 ? ((runs / balls) * 100).toFixed(1) : '0.0'
-    };
-  });
-
-  let remainingWkts2 = wktsB;
-  let remainingBowlerRuns2 = runsB;
-  const bowling2 = inn1Bowlers.map((b, idx) => {
-    const w = idx === 4 ? remainingWkts2 : Math.min(remainingWkts2, Math.floor(Math.random() * 2));
-    remainingWkts2 = Math.max(0, remainingWkts2 - w);
-    const r = idx === 4 ? remainingBowlerRuns2 : Math.min(remainingBowlerRuns2, Math.floor(runsB / 5 + (Math.random() * 10 - 5)));
-    remainingBowlerRuns2 = Math.max(0, remainingBowlerRuns2 - r);
-    return {
-      name: formatPlayerInitial(b.name),
-      overs: `${Math.floor(oversB / 5)}.${Math.floor((oversB * 6) % 6)}`,
-      maidens: 0,
-      runs: r,
-      wickets: w,
-      economy: (r / Math.max(1, oversB / 5)).toFixed(2)
-    };
-  });
+  const batting2 = distributeTeamBatting(inn2Batters, runsB, wktsB, chaseBalls, squadA, inn1Bowlers);
+  const bowling2 = distributeTeamBowling(inn1Bowlers, runsB, wktsB, chaseBalls);
 
   // Pick Player of the Match from the winning team
   let pomPlayer = '';

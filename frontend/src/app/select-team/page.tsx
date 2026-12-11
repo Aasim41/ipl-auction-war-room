@@ -9,6 +9,7 @@ import { STADIUMS } from '../../data/stadiums'
 import gsap from 'gsap'
 import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
 import TeamLogo from '../../components/TeamLogo'
+import { GamerOnboardingModal } from '../../components/GamerOnboardingModal'
 
 const teams = [
   { id: 'csk',  name: 'Chennai Super Kings',         short: 'CSK',  color: '#fbbf24', emoji: '🦁', titles: '5x Champions', stadium: 'Chepauk (M. A. Chidambaram)', city: 'Chennai' },
@@ -29,10 +30,16 @@ export default function SelectTeamPage() {
   const [hoveredTeam, setHoveredTeam] = useState<string | null>(null)
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false)
+  const [showAutoGuide, setShowAutoGuide] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMounted(true)
+    if (typeof window !== 'undefined' && sessionStorage.getItem('auctionxi_show_guide_after_onboarding') === '1') {
+      sessionStorage.removeItem('auctionxi_show_guide_after_onboarding')
+      localStorage.setItem('auctionxi_guide_seen_v1', '1')
+      setShowAutoGuide(true)
+    }
   }, [])
 
   // GSAP Entrance
@@ -248,6 +255,11 @@ export default function SelectTeamPage() {
       </div>
 
       <div />
+
+      <GamerOnboardingModal
+        isOpen={showAutoGuide}
+        onClose={() => setShowAutoGuide(false)}
+      />
     </div>
   )
 }

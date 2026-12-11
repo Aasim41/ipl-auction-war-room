@@ -9,6 +9,10 @@ import {
   TournamentFixture, 
   TournamentPointsEntry 
 } from '../data/scheduleGenerator'
+import {
+  computeOfficialPointsTable,
+  enforceSingleCurrentAndSeedPlayoffs
+} from '../lib/cricketMath'
 import { FranchiseHistoricTrophy } from '../lib/tournamentAwards'
 
 export interface CampaignPlayer extends IPLPlayer {
@@ -1082,6 +1086,32 @@ export const useCampaignStore = create<CampaignStoreState>()(
             updatedActive.pointsTable = generateInitialPointsTable()
             needsUpdate = true
           }
+
+          // Self-heal duplicate CURRENT fixtures, playoff Q2/Final seedings, and stale resume state
+          const currentMatchesInSchedule = updatedActive.schedule.filter((f) => f.status === 'CURRENT')
+          const hasCompletedSim = Boolean(
+            updatedActive.activeMatchSimulation &&
+            updatedActive.schedule.some(
+              (f) =>
+                f.status === 'COMPLETED' &&
+                (f.matchNo === updatedActive.activeMatchSimulation?.fixtureMatchNo ||
+                  updatedActive.activeMatchSimulation?.matchKey?.startsWith(`m_${f.matchNo}_`))
+            )
+          )
+          if (hasCompletedSim) {
+            updatedActive.activeMatchSimulation = null
+            needsUpdate = true
+          }
+          if (currentMatchesInSchedule.length !== 1 && updatedActive.schedule.some((f) => f.status !== 'COMPLETED')) {
+            const repairedTable = computeOfficialPointsTable(updatedActive.schedule, ALL_TEAM_IDS)
+            updatedActive.pointsTable = repairedTable
+            updatedActive.schedule = enforceSingleCurrentAndSeedPlayoffs(
+              updatedActive.schedule,
+              updatedActive.teamId,
+              repairedTable
+            )
+            needsUpdate = true
+          }
           if (!updatedActive.lockedPhases) {
             updatedActive.lockedPhases = []
             needsUpdate = true
@@ -1339,6 +1369,16 @@ export const useCampaignStore = create<CampaignStoreState>()(
           if (!target) return prev
 
           const isNowReleased = !target.is_released
+          const playerPrice = target.currentPrice || target.price || 0
+
+          // Guard re-retaining a released player against purse / squad caps / overseas caps
+          if (!isNowReleased) {
+            const activeSquad = prev.squad.filter((p) => !p.is_released)
+            if (activeSquad.length >= 25) return prev
+            if (target.is_overseas && activeSquad.filter((p) => p.is_overseas).length >= 8) return prev
+            if (prev.remainingPurse < playerPrice) return prev
+          }
+
           const updatedSquad = prev.squad.map((p) => {
             if (p.player_id === playerId) {
               return {
@@ -1350,11 +1390,9 @@ export const useCampaignStore = create<CampaignStoreState>()(
             return p
           })
 
-          const franchise = getFranchise(prev.teamId)
-          const basePurse = franchise.miniAuctionPurse2026 || 18.5
-          const releasedSum = updatedSquad
-            .filter((p) => p.is_released)
-            .reduce((sum, p) => sum + (p.price || 0), 0)
+          // Preserve trade cashDelta by adjusting delta cleanly instead of overwriting from basePurse
+          const purseDelta = isNowReleased ? playerPrice : -playerPrice
+          const nextPurse = Math.max(0, Math.round((prev.remainingPurse + purseDelta) * 100) / 100)
 
           const newlyReleased = updatedSquad.filter((p) => p.is_released)
 
@@ -1362,7 +1400,7 @@ export const useCampaignStore = create<CampaignStoreState>()(
             ...prev,
             squad: updatedSquad,
             releasedStars: newlyReleased,
-            remainingPurse: Math.round((basePurse + releasedSum) * 100) / 100
+            remainingPurse: nextPurse
           }
         })
       },
@@ -1407,6 +1445,12 @@ export const useCampaignStore = create<CampaignStoreState>()(
               (p) => p.player_id === player.player_id || p.name.toLowerCase() === player.name.toLowerCase()
             )
             if (alreadyExists) return prev
+
+            // Enforce BCCI squad size, overseas cap (8), and purse solvency
+            const activeSquad = prev.squad.filter((p) => !p.is_released)
+            if (activeSquad.length >= 25) return prev
+            if (player.is_overseas && activeSquad.filter((p) => p.is_overseas).length >= 8) return prev
+            if (prev.remainingPurse < winningPrice) return prev
 
             const newPurse = Math.max(0, Math.round((prev.remainingPurse - winningPrice) * 100) / 100)
             const newSquad = [
@@ -1487,6 +1531,11 @@ export const useCampaignStore = create<CampaignStoreState>()(
 
         const outPlayer = campaign.squad.find((p) => p.player_id === playerOutId)
         if (!outPlayer) return false
+
+        const activeSquad = campaign.squad.filter((p) => !p.is_released)
+        const currentOverseas = activeSquad.filter((p) => p.is_overseas).length
+        const nextOverseas = currentOverseas - (outPlayer.is_overseas ? 1 : 0) + (playerIn.is_overseas ? 1 : 0)
+        if (nextOverseas > 8) return false
 
         if (campaign.remainingPurse + cashDelta < 0) return false
 
@@ -1725,112 +1774,22 @@ export const useCampaignStore = create<CampaignStoreState>()(
             return f
           })
 
-          // 3. Mark user's next match as CURRENT if it exists
-          if (nextMyMatch) {
-            const nextMatchInUpdated = updatedSchedule.find((f) => f.matchNo === nextMyMatch.matchNo)
-            if (nextMatchInUpdated) {
-              nextMatchInUpdated.status = 'CURRENT'
-            }
-          }
+          // 3. Rebuild points table with true cricket overs & All-Out 20-over NRR rule
+          const updatedPoints = computeOfficialPointsTable(updatedSchedule, ALL_TEAM_IDS);
 
-          // 4. Rebuild the entire points table deterministically from ALL completed league matches
-          const pointsMap: Record<string, { played: number, won: number, lost: number, runsFor: number, oversFor: number, runsAgainst: number, oversAgainst: number }> = {};
-          ALL_TEAM_IDS.forEach((id) => {
-            pointsMap[id] = { played: 0, won: 0, lost: 0, runsFor: 0, oversFor: 0, runsAgainst: 0, oversAgainst: 0 };
-          });
+          // 4. Seed Playoffs (Q1, Eliminator, Q2, Final) and strictly enforce 1 CURRENT fixture
+          const normalizedSchedule = enforceSingleCurrentAndSeedPlayoffs(
+            updatedSchedule,
+            prev.teamId,
+            updatedPoints
+          );
 
-          updatedSchedule.forEach((f) => {
-            if (f.status === 'COMPLETED' && f.result && f.stage === 'League') {
-              const res = f.result;
-              const tA = f.teamAId;
-              const tB = f.teamBId;
-              if (pointsMap[tA] && pointsMap[tB]) {
-                pointsMap[tA].played += 1;
-                pointsMap[tB].played += 1;
-
-                if (res.winnerTeamId === tA) {
-                  pointsMap[tA].won += 1;
-                  pointsMap[tB].lost += 1;
-                } else {
-                  pointsMap[tB].won += 1;
-                  pointsMap[tA].lost += 1;
-                }
-
-                pointsMap[tA].runsFor += res.teamARuns;
-                pointsMap[tA].oversFor += Math.max(1, res.teamAOvers);
-                pointsMap[tA].runsAgainst += res.teamBRuns;
-                pointsMap[tA].oversAgainst += Math.max(1, res.teamBOvers);
-
-                pointsMap[tB].runsFor += res.teamBRuns;
-                pointsMap[tB].oversFor += Math.max(1, res.teamBOvers);
-                pointsMap[tB].runsAgainst += res.teamARuns;
-                pointsMap[tB].oversAgainst += Math.max(1, res.teamAOvers);
-              }
-            }
-          });
-
-          const updatedPoints = ALL_TEAM_IDS.map((tId) => {
-            const f = getFranchise(tId);
-            const st = pointsMap[tId];
-            const nrr = st.oversFor > 0 && st.oversAgainst > 0
-              ? (st.runsFor / st.oversFor) - (st.runsAgainst / st.oversAgainst)
-              : 0;
-            return {
-              teamId: tId,
-              teamName: f.name,
-              shortName: f.short,
-              color: f.color,
-              emoji: f.emoji,
-              played: st.played,
-              won: st.won,
-              lost: st.lost,
-              points: st.won * 2,
-              nrr: Math.round(nrr * 1000) / 1000
-            };
-          });
-
-          // Sort Points Table by Points descending, then NRR descending
-          updatedPoints.sort((a, b) => b.points - a.points || b.nrr - a.nrr);
-
-          // 5. Seed Playoffs if League Completed (all 70 matches completed)
-          const leagueDone = updatedSchedule.filter(f => f.stage === 'League' && f.status === 'COMPLETED').length >= 70;
+          // 5. Award Playoff Qualification & Championship / Runner-Up Trophies
+          const leagueDone = normalizedSchedule.filter(f => f.stage === 'League' && f.status === 'COMPLETED').length >= 70;
           let updatedUserTrophies = [...(prev.userTrophies || [])];
 
           if (leagueDone) {
             const top4 = updatedPoints.slice(0, 4);
-            const q1 = updatedSchedule.find(f => f.matchNo === 71);
-            const elim = updatedSchedule.find(f => f.matchNo === 72);
-
-            if (q1 && top4.length >= 2) {
-              q1.teamAId = top4[0].teamId;
-              q1.teamAName = top4[0].teamName;
-              q1.teamAShort = top4[0].shortName;
-              q1.teamAColor = top4[0].color;
-              q1.teamAEmoji = top4[0].emoji;
-              q1.teamBId = top4[1].teamId;
-              q1.teamBName = top4[1].teamName;
-              q1.teamBShort = top4[1].shortName;
-              q1.teamBColor = top4[1].color;
-              q1.teamBEmoji = top4[1].emoji;
-              q1.isMyMatch = q1.teamAId === prev.teamId || q1.teamBId === prev.teamId;
-              if (q1.status === 'UPCOMING') q1.status = 'CURRENT';
-            }
-
-            if (elim && top4.length >= 4) {
-              elim.teamAId = top4[2].teamId;
-              elim.teamAName = top4[2].teamName;
-              elim.teamAShort = top4[2].shortName;
-              elim.teamAColor = top4[2].color;
-              elim.teamAEmoji = top4[2].emoji;
-              elim.teamBId = top4[3].teamId;
-              elim.teamBName = top4[3].teamName;
-              elim.teamBShort = top4[3].shortName;
-              elim.teamBColor = top4[3].color;
-              elim.teamBEmoji = top4[3].emoji;
-              elim.isMyMatch = elim.teamAId === prev.teamId || elim.teamBId === prev.teamId;
-            }
-
-            // Award Playoff Qualification Trophy if User is in Top 4
             const myPos = top4.findIndex(t => t.teamId === prev.teamId);
             if (myPos >= 0) {
               const playoffTrophyId = `playoffs_${prev.teamId}_2027`;
@@ -1849,9 +1808,8 @@ export const useCampaignStore = create<CampaignStoreState>()(
             }
           }
 
-          // 6. Award Championship or Runner-Up Trophy on IPL Final (Match 74)
           if (matchNo === 74 && resultData) {
-            const finalMatch = updatedSchedule.find(f => f.matchNo === 74);
+            const finalMatch = normalizedSchedule.find(f => f.matchNo === 74);
             const isUserFinalist = finalMatch ? (finalMatch.teamAId === prev.teamId || finalMatch.teamBId === prev.teamId) : false;
             const isUserChampion = resultData.winnerTeamId === prev.teamId;
 
@@ -1895,8 +1853,8 @@ export const useCampaignStore = create<CampaignStoreState>()(
 
           return {
             ...prev,
-            schedule: updatedSchedule,
-            currentMatchIndex: Math.min(matchNo, updatedSchedule.length - 1),
+            schedule: normalizedSchedule,
+            currentMatchIndex: Math.min(matchNo, normalizedSchedule.length - 1),
             pointsTable: updatedPoints,
             activeMatchSimulation: null,
             lastSimulatedWave: waveSummary,
@@ -1918,74 +1876,15 @@ export const useCampaignStore = create<CampaignStoreState>()(
       },
 
       simulateScheduleMatch: (matchNo) => {
-        get().updateActiveCampaign((prev) => {
-          const match = (prev.schedule || []).find(f => f.matchNo === matchNo);
-          if (!match || match.status === 'COMPLETED') return prev;
+        const currentMatchBefore = get().getActiveCampaign()?.schedule?.find(f => f.matchNo === matchNo);
+        const resultFromSim = currentMatchBefore && currentMatchBefore.status !== 'COMPLETED'
+          ? simulateAIMatch(currentMatchBefore)
+          : null;
 
-          const aiSim = simulateAIMatch(match);
-          const updatedSchedule = (prev.schedule || []).map(f => f.matchNo === matchNo ? { ...f, status: 'COMPLETED' as const, result: aiSim.result, scorecard: aiSim.scorecard } : f);
+        if (!resultFromSim) return;
 
-          // Rebuild points table from all completed league matches
-          const pointsMap: Record<string, { played: number, won: number, lost: number, runsFor: number, oversFor: number, runsAgainst: number, oversAgainst: number }> = {};
-          ALL_TEAM_IDS.forEach((id) => {
-            pointsMap[id] = { played: 0, won: 0, lost: 0, runsFor: 0, oversFor: 0, runsAgainst: 0, oversAgainst: 0 };
-          });
-
-          updatedSchedule.forEach((f) => {
-            if (f.status === 'COMPLETED' && f.result && f.stage === 'League') {
-              const r = f.result;
-              const tA = f.teamAId;
-              const tB = f.teamBId;
-              if (pointsMap[tA] && pointsMap[tB]) {
-                pointsMap[tA].played += 1;
-                pointsMap[tB].played += 1;
-                if (r.winnerTeamId === tA) {
-                  pointsMap[tA].won += 1;
-                  pointsMap[tB].lost += 1;
-                } else {
-                  pointsMap[tB].won += 1;
-                  pointsMap[tA].lost += 1;
-                }
-                pointsMap[tA].runsFor += r.teamARuns;
-                pointsMap[tA].oversFor += Math.max(1, r.teamAOvers);
-                pointsMap[tA].runsAgainst += r.teamBRuns;
-                pointsMap[tA].oversAgainst += Math.max(1, r.teamBOvers);
-                pointsMap[tB].runsFor += r.teamBRuns;
-                pointsMap[tB].oversFor += Math.max(1, r.teamBOvers);
-                pointsMap[tB].runsAgainst += r.teamARuns;
-                pointsMap[tB].oversAgainst += Math.max(1, r.teamAOvers);
-              }
-            }
-          });
-
-          const updatedPoints = ALL_TEAM_IDS.map((tId) => {
-            const f = getFranchise(tId);
-            const st = pointsMap[tId];
-            const nrr = st.oversFor > 0 && st.oversAgainst > 0
-              ? (st.runsFor / st.oversFor) - (st.runsAgainst / st.oversAgainst)
-              : 0;
-            return {
-              teamId: tId,
-              teamName: f.name,
-              shortName: f.short,
-              color: f.color,
-              emoji: f.emoji,
-              played: st.played,
-              won: st.won,
-              lost: st.lost,
-              points: st.won * 2,
-              nrr: Math.round(nrr * 1000) / 1000
-            };
-          });
-          updatedPoints.sort((a, b) => b.points - a.points || b.nrr - a.nrr);
-
-          return {
-            ...prev,
-            schedule: updatedSchedule,
-            pointsTable: updatedPoints,
-            lastSaved: new Date().toISOString()
-          };
-        });
+        // Route through recordMatchResult so AI gap simulation, Playoff seeding, single CURRENT match, and career stats stay consistent
+        get().recordMatchResult(matchNo, resultFromSim.result, resultFromSim.scorecard);
       },
 
       simulateRound: (roundNumber) => {
@@ -1998,63 +1897,28 @@ export const useCampaignStore = create<CampaignStoreState>()(
             return f;
           });
 
-          const pointsMap: Record<string, { played: number, won: number, lost: number, runsFor: number, oversFor: number, runsAgainst: number, oversAgainst: number }> = {};
-          ALL_TEAM_IDS.forEach((id) => {
-            pointsMap[id] = { played: 0, won: 0, lost: 0, runsFor: 0, oversFor: 0, runsAgainst: 0, oversAgainst: 0 };
-          });
+          const updatedPoints = computeOfficialPointsTable(updatedSchedule, ALL_TEAM_IDS);
+          const normalizedSchedule = enforceSingleCurrentAndSeedPlayoffs(
+            updatedSchedule,
+            prev.teamId,
+            updatedPoints
+          );
 
-          updatedSchedule.forEach((f) => {
-            if (f.status === 'COMPLETED' && f.result && f.stage === 'League') {
-              const r = f.result;
-              const tA = f.teamAId;
-              const tB = f.teamBId;
-              if (pointsMap[tA] && pointsMap[tB]) {
-                pointsMap[tA].played += 1;
-                pointsMap[tB].played += 1;
-                if (r.winnerTeamId === tA) {
-                  pointsMap[tA].won += 1;
-                  pointsMap[tB].lost += 1;
-                } else {
-                  pointsMap[tB].won += 1;
-                  pointsMap[tA].lost += 1;
-                }
-                pointsMap[tA].runsFor += r.teamARuns;
-                pointsMap[tA].oversFor += Math.max(1, r.teamAOvers);
-                pointsMap[tA].runsAgainst += r.teamBRuns;
-                pointsMap[tA].oversAgainst += Math.max(1, r.teamBOvers);
-                pointsMap[tB].runsFor += r.teamBRuns;
-                pointsMap[tB].oversFor += Math.max(1, r.teamBOvers);
-                pointsMap[tB].runsAgainst += r.teamARuns;
-                pointsMap[tB].oversAgainst += Math.max(1, r.teamAOvers);
-              }
-            }
-          });
-
-          const updatedPoints = ALL_TEAM_IDS.map((tId) => {
-            const f = getFranchise(tId);
-            const st = pointsMap[tId];
-            const nrr = st.oversFor > 0 && st.oversAgainst > 0
-              ? (st.runsFor / st.oversFor) - (st.runsAgainst / st.oversAgainst)
-              : 0;
-            return {
-              teamId: tId,
-              teamName: f.name,
-              shortName: f.short,
-              color: f.color,
-              emoji: f.emoji,
-              played: st.played,
-              won: st.won,
-              lost: st.lost,
-              points: st.won * 2,
-              nrr: Math.round(nrr * 1000) / 1000
-            };
-          });
-          updatedPoints.sort((a, b) => b.points - a.points || b.nrr - a.nrr);
+          const simMatchCompleted = Boolean(
+            prev.activeMatchSimulation &&
+            normalizedSchedule.some(
+              (f) =>
+                f.status === 'COMPLETED' &&
+                (f.matchNo === prev.activeMatchSimulation?.fixtureMatchNo ||
+                  prev.activeMatchSimulation?.matchKey?.startsWith(`m_${f.matchNo}_`))
+            )
+          );
 
           return {
             ...prev,
-            schedule: updatedSchedule,
+            schedule: normalizedSchedule,
             pointsTable: updatedPoints,
+            activeMatchSimulation: simMatchCompleted ? null : prev.activeMatchSimulation,
             lastSaved: new Date().toISOString()
           };
         });

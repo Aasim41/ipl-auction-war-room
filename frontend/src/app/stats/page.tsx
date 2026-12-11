@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { List } from 'react-window'
 import { Search, X, Zap, Activity, Shield, Flame, Award, BarChart2, Globe, Home } from 'lucide-react'
 import { usePlayerData } from '../../lib/usePlayerData'
+import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
 
 type Player = {
   player_id: string
@@ -132,8 +133,12 @@ export default function StatsHub() {
             ].map(f => (
               <button
                 key={f.value}
-                onClick={() => setRoleFilter(f.value)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer shadow-sm ${
+                onClick={() => {
+                  gameAudio.playTabSwitch()
+                  triggerGameHaptic('light')
+                  setRoleFilter(f.value)
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border game-tap cursor-pointer shadow-sm ${
                   roleFilter === f.value
                     ? f.color + ' ring-1 ring-white/30 font-black scale-[1.02]'
                     : 'bg-slate-950/80 text-gray-400 border-white/10 hover:text-white'
@@ -154,7 +159,14 @@ export default function StatsHub() {
             rowCount={filteredPlayers.length}
             rowHeight={90}
             rowComponent={RowComponent as any}
-            rowProps={{ players: filteredPlayers, onSelect: setSelectedPlayer } as any}
+            rowProps={{
+              players: filteredPlayers,
+              onSelect: (p: Player) => {
+                gameAudio.playUiTap('select')
+                triggerGameHaptic('light')
+                setSelectedPlayer(p)
+              }
+            } as any}
           />
         ) : (
           <div className="flex items-center justify-center h-full text-gray-500">
@@ -166,7 +178,7 @@ export default function StatsHub() {
       {/* ─── PLAYER ANALYTICS MODAL ───────────────────────────── */}
       {selectedPlayer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-md p-5 sm:p-6 rounded-2xl bg-slate-900 border border-white/15 shadow-2xl space-y-4">
+          <div className="w-full max-w-md p-5 sm:p-6 rounded-2xl bg-slate-900 border border-white/15 shadow-2xl space-y-4 animate-scale-in">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div

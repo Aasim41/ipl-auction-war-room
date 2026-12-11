@@ -132,12 +132,18 @@ export default function MiniAuctionPage() {
   const currentPlayer = auctionPool[currentIndex]
   const isUserHighest = highestBidder === campaign?.teamId
 
-  // Live Timer: pure decrement every 1s (NO state mutations inside setState!)
+  // Live Timer + Shot-Clock countdown audio tick on final 3 seconds
   useEffect(() => {
     if (!currentPlayer || gavelPhase === 'sold' || isAutoSimulating) return
 
     const interval = setInterval(() => {
-      setTimer((prev) => (prev > 0 ? prev - 1 : 0))
+      setTimer((prev) => {
+        const next = prev > 0 ? prev - 1 : 0
+        if (next > 0 && next <= 3) {
+          gameAudio.playTimerTick(next === 1 || gavelPhase === 'going_twice')
+        }
+        return next
+      })
     }, 1000)
 
     return () => clearInterval(interval)
@@ -362,9 +368,10 @@ export default function MiniAuctionPage() {
     if (activeSquadCount >= 25) {
       return { canBid: false, type: 'danger', reason: 'Bidding Closed: Squad roster is full (25/25)!' }
     }
-    const minNextBid = Math.round((currentBid + 0.2) * 100) / 100
+    const isOpeningBid = highestBidder === 'BCCI Auctioneer'
+    const minNextBid = isOpeningBid ? currentBid : Math.round((currentBid + 0.2) * 100) / 100
     if (minNextBid > campaign.remainingPurse) {
-      return { canBid: false, type: 'danger', reason: `Bidding Closed: Next bid (+₹0.20 Cr = ₹${minNextBid.toFixed(2)} Cr) exceeds remaining purse (₹${campaign.remainingPurse.toFixed(2)} Cr)!` }
+      return { canBid: false, type: 'danger', reason: `Bidding Closed: Next bid (₹${minNextBid.toFixed(2)} Cr) exceeds remaining purse (₹${campaign.remainingPurse.toFixed(2)} Cr)!` }
     }
     const slotsToMin18 = Math.max(0, 18 - activeSquadCount)
     const reserveNeeded = Math.max(0, slotsToMin18 - 1) * 0.30
@@ -386,7 +393,10 @@ export default function MiniAuctionPage() {
       return
     }
 
-    const newBid = Math.round((currentBid + increment) * 100) / 100
+    const isOpeningBid = highestBidder === 'BCCI Auctioneer'
+    const newBid = isOpeningBid && increment === 0
+      ? currentBid
+      : Math.round((currentBid + increment) * 100) / 100
     if (!canTeamBid(campaign.teamId, newBid, currentPlayer.is_overseas)) {
       gameAudio.playTradeReject()
       triggerGameHaptic('trade_reject')
@@ -1294,21 +1304,21 @@ export default function MiniAuctionPage() {
                       </button>
 
                       <button
-                        onClick={() => handleUserBid(0.2)}
+                        onClick={() => handleUserBid(highestBidder === 'BCCI Auctioneer' ? 0 : 0.2)}
                         style={getUserBiddingStatus().canBid ? {
                           backgroundColor: myTheme.pillBg,
                           color: myTheme.pillText,
                           borderColor: myTheme.primary,
                           boxShadow: `0 0 10px ${myTheme.primary}50`,
                         } : {}}
-                        className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-black uppercase cursor-pointer transition-all shadow-md border ${
+                        className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-black uppercase cursor-pointer game-tap shadow-md border ${
                           !getUserBiddingStatus().canBid
                             ? 'bg-slate-800 text-gray-400 border-white/10 opacity-75'
-                            : 'hover:scale-105 active:scale-95'
+                            : ''
                         }`}
-                        title={!getUserBiddingStatus().canBid ? (getUserBiddingStatus().reason || 'Bidding unavailable') : 'Bid +₹20L'}
+                        title={!getUserBiddingStatus().canBid ? (getUserBiddingStatus().reason || 'Bidding unavailable') : (highestBidder === 'BCCI Auctioneer' ? `Open Bid ₹${currentBid.toFixed(2)} Cr` : 'Bid +₹20L')}
                       >
-                        +₹20L
+                        {highestBidder === 'BCCI Auctioneer' ? `Bid Base` : `+₹20L`}
                       </button>
                       <button
                         onClick={() => handleUserBid(0.5)}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Zap, Settings2, SlidersHorizontal, Lock, ChevronDown, Globe, Home } from 'lucide-react';
 import { usePlayerData, Player as MasterPlayer } from '../../lib/usePlayerData';
+import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics';
 
 const ROLE_LABELS: Record<string, string> = {
   BAT: 'Batter',
@@ -87,9 +88,13 @@ export default function OptimizerPage() {
     }
 
     setOptimizedSquad(selected);
+    gameAudio.playPhaseLock();
+    triggerGameHaptic('lock');
   };
 
   const toggleLockedPlayer = (player: MasterPlayer) => {
+    gameAudio.playUiTap('select');
+    triggerGameHaptic('light');
     if (lockedPlayers.find((p) => p.player_id === player.player_id)) {
       setLockedPlayers(lockedPlayers.filter((p) => p.player_id !== player.player_id));
     } else {
@@ -231,7 +236,7 @@ export default function OptimizerPage() {
           <button
             type="button"
             onClick={handleOptimize}
-            className="mt-2 w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm uppercase tracking-wider transition-all flex justify-center items-center gap-2 cursor-pointer shadow-lg"
+            className="mt-2 w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm uppercase tracking-wider game-tap flex justify-center items-center gap-2 cursor-pointer shadow-lg"
           >
             <Zap className="w-4 h-4" />
             <span>Build Optimal Squad</span>
@@ -240,7 +245,7 @@ export default function OptimizerPage() {
 
         <div className="w-full lg:w-2/3 flex flex-col gap-5">
           {optimizedSquad ? (
-            <div>
+            <div className="animate-tab-enter">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 <div className="p-4 rounded-xl border border-white/10 bg-slate-900/90 text-center">
                   <div className="text-slate-400 text-xs uppercase tracking-wider mb-1">Total Cost</div>

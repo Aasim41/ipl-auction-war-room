@@ -897,6 +897,94 @@ class ProceduralCricketAudio {
       // Ignored
     }
   }
+
+  /**
+   * Snappy clock tick for final auction countdown & match timers
+   */
+  public playTimerTick(urgent: boolean = false) {
+    if (this.muted) return;
+    try {
+      this.initContext();
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      const now = this.ctx.currentTime + 0.005;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = urgent ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(urgent ? 1320 : 880, now);
+      osc.frequency.exponentialRampToValueAtTime(urgent ? 660 : 440, now + 0.035);
+      gain.gain.setValueAtTime(urgent ? 0.38 : 0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.connect(gain);
+      gain.connect(this.getDestination());
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } catch {
+      // Ignored
+    }
+  }
+
+  /**
+   * Tactile tab switch swoop for screens & drawers
+   */
+  public playTabSwitch() {
+    if (this.muted) return;
+    try {
+      this.initContext();
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      const now = this.ctx.currentTime + 0.005;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.05);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(gain);
+      gain.connect(this.getDestination());
+      osc.start(now);
+      osc.stop(now + 0.07);
+    } catch {
+      // Ignored
+    }
+  }
+
+  /**
+   * Umpire match-start chime when locking Playing XII and taking the field
+   */
+  public playMatchStartWhistle() {
+    if (this.muted) return;
+    try {
+      this.initContext();
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      const now = this.ctx.currentTime + 0.005;
+      const dest = this.getDestination();
+      [659.25, 987.77].forEach((freq, idx) => {
+        if (!this.ctx) return;
+        const t = now + idx * 0.08;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.45, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    } catch {
+      // Ignored
+    }
+  }
 }
 
 export const gameAudio = new ProceduralCricketAudio();

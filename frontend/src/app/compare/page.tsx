@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Legend, Tooltip } from 'recharts'
 import { Search } from 'lucide-react'
 import { usePlayerData, Player } from '../../lib/usePlayerData'
+import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
 
 const getRoleColorHex = (role: string) => {
   switch (role) {
@@ -68,7 +69,7 @@ export default function ComparePlayers() {
   ]
 
   return (
-    <div className="min-h-screen text-white px-4 sm:px-6 safe-page-top pb-16 font-sans max-w-6xl mx-auto">
+    <div className="min-h-screen text-white px-4 sm:px-6 safe-page-top pb-16 font-sans max-w-6xl mx-auto animate-tab-enter">
       <div className="text-center mb-8 p-4 rounded-2xl bg-slate-900/90 border border-white/15 shadow-xl">
         <h1 className="text-2xl sm:text-4xl font-black font-display uppercase tracking-widest text-amber-400 mb-1">
           Head-to-Head Comparison
@@ -95,8 +96,13 @@ export default function ComparePlayers() {
                 {players.filter((p) => p.name.toLowerCase().includes(searchA.toLowerCase())).slice(0, 10).map((p, i) => (
                   <div
                     key={p.player_id || i}
-                    className="p-2.5 hover:bg-white/10 cursor-pointer text-sm flex justify-between"
-                    onClick={() => { setPlayerA(p); setSearchA('') }}
+                    className="p-2.5 hover:bg-white/10 cursor-pointer text-sm flex justify-between game-tap"
+                    onClick={() => {
+                      gameAudio.playCardSwap()
+                      triggerGameHaptic('light')
+                      setPlayerA(p)
+                      setSearchA('')
+                    }}
                   >
                     <span>{p.name}</span>
                     <span className="text-xs text-gray-400">{p.role}</span>
@@ -166,8 +172,13 @@ export default function ComparePlayers() {
                 {players.filter((p) => p.name.toLowerCase().includes(searchB.toLowerCase())).slice(0, 10).map((p, i) => (
                   <div
                     key={p.player_id || i}
-                    className="p-2.5 hover:bg-white/10 cursor-pointer text-sm flex justify-between"
-                    onClick={() => { setPlayerB(p); setSearchB('') }}
+                    className="p-2.5 hover:bg-white/10 cursor-pointer text-sm flex justify-between game-tap"
+                    onClick={() => {
+                      gameAudio.playCardSwap()
+                      triggerGameHaptic('light')
+                      setPlayerB(p)
+                      setSearchB('')
+                    }}
                   >
                     <span>{p.name}</span>
                     <span className="text-xs text-gray-400">{p.role}</span>
