@@ -716,7 +716,7 @@ export default function TradeWindowPage() {
               onClick={handleExecuteTrade}
               disabled={!evaluation.acceptable || isTradeLocked || isTradingAnimation}
               style={evaluation.acceptable ? {
-                background: `linear-gradient(135deg, ${myFranchise.color} 0%, #082014 45%, #082014 55%, ${rivalFranchise.color} 100%)`,
+                background: `linear-gradient(135deg, ${myFranchise.color} 0%, #12141c 45%, #12141c 55%, ${rivalFranchise.color} 100%)`,
                 boxShadow: `0 0 20px ${myFranchise.color}60, 0 0 20px ${rivalFranchise.color}60`
               } : undefined}
               className={`w-full py-2.5 sm:py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all active:scale-95 cursor-pointer border ${

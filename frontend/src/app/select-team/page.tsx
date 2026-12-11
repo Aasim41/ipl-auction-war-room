@@ -57,28 +57,34 @@ export default function SelectTeamPage() {
     return () => ctx.revert()
   }, [mounted])
 
-  const activeTeam = teams.find(t => t.id === (hoveredTeam || selectedTeam || theme)) || teams[2]
-  const activeStadium = STADIUMS[activeTeam.id] || STADIUMS.rcb
+  const activeTeam = teams.find(t => t.id === (hoveredTeam || selectedTeam)) || null
+  const activeStadium = activeTeam ? (STADIUMS[activeTeam.id] || STADIUMS.rcb) : null
+  const confirmedTeam = teams.find(t => t.id === selectedTeam) || null
 
   const { createCampaign, switchCampaign, campaigns, currentUserId } = useCampaignStore()
 
-  const handleSelect = (teamId: string) => {
+  // Step 1: Clicking a team card ONLY previews/highlights it without proceeding
+  const handleSelectCard = (teamId: string) => {
     setSelectedTeam(teamId)
-    setTheme(teamId)
+    gameAudio.playUiTap('select')
+    triggerGameHaptic('light')
+  }
+
+  // Step 2: Bottom Confirm CTA commits the franchise choice and proceeds to War Room
+  const handleConfirmProceed = () => {
+    if (!selectedTeam) return
+    setTheme(selectedTeam)
     gameAudio.playTradeDealSuccess()
     triggerGameHaptic('heavy')
-    
-    // Find existing campaign for this team belonging strictly to the active user profile
-    const existing = Object.values(campaigns).find(c => c.teamId === teamId && c.userId === currentUserId)
+
+    const existing = Object.values(campaigns).find(c => c.teamId === selectedTeam && c.userId === currentUserId)
     if (existing) {
       switchCampaign(existing.id)
     } else {
-      createCampaign(teamId)
+      createCampaign(selectedTeam)
     }
 
-    setTimeout(() => {
-      router.push('/trade')
-    }, 500)
+    router.push('/trade')
   }
 
   if (!mounted) return null
@@ -106,7 +112,7 @@ export default function SelectTeamPage() {
           </div>
 
           <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white mb-2">
-            SELECT YOUR <span style={{ color: activeTeam.color }} className="transition-colors duration-500">FRANCHISE</span>
+            SELECT YOUR <span style={{ color: activeTeam?.color || '#f59e0b' }} className="transition-colors duration-300">FRANCHISE</span>
           </h1>
           <p className="text-xs sm:text-sm text-gray-400 max-w-lg mx-auto font-light">
             Each franchise plays at their home stadium, shaping pitch behavior, boundary tactics, and squad strategy.
@@ -114,50 +120,55 @@ export default function SelectTeamPage() {
         </div>
 
         {/* Active Fortress Preview Strip */}
-        <div className="mb-4 p-3 rounded-2xl border border-white/10 bg-slate-950/75 backdrop-blur-md max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-left transition-all duration-500">
-          <div className="flex items-center gap-3.5">
-            <div 
-              className="w-12 h-12 rounded-xl flex items-center justify-center border p-1 shrink-0"
-              style={{
-                backgroundColor: `${activeTeam.color}20`,
-                borderColor: `${activeTeam.color}60`,
-              }}
-            >
-              <TeamLogo teamId={activeTeam.id} size={32} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-display text-xl font-bold text-white">{activeTeam.name}</span>
-                <span className="text-xs px-2 py-0.5 rounded font-bold text-black" style={{ backgroundColor: activeTeam.color }}>
-                  {activeTeam.short}
-                </span>
+        {activeTeam && activeStadium ? (
+          <div className="mb-4 p-3 rounded-2xl border border-white/10 bg-slate-900/90 max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-left transition-all duration-300">
+            <div className="flex items-center gap-3.5">
+              <div 
+                className="w-12 h-12 rounded-xl flex items-center justify-center border p-1 shrink-0"
+                style={{
+                  backgroundColor: `${activeTeam.color}20`,
+                  borderColor: `${activeTeam.color}60`,
+                }}
+              >
+                <TeamLogo teamId={activeTeam.id} size={32} />
               </div>
-              <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
-                <MapPin size={12} className="text-emerald-400" />
-                <span>{activeStadium.name} ({activeStadium.city})</span>
-                <span>•</span>
-                <span className="text-amber-400 font-semibold">{activeStadium.soilType}</span>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-xl font-bold text-white">{activeTeam.name}</span>
+                  <span className="text-xs px-2 py-0.5 rounded font-bold text-black" style={{ backgroundColor: activeTeam.color }}>
+                    {activeTeam.short}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
+                  <MapPin size={12} className="text-amber-400" />
+                  <span>{activeStadium.name} ({activeStadium.city})</span>
+                  <span>•</span>
+                  <span className="text-amber-400 font-semibold">{activeStadium.soilType}</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-4 text-xs font-mono shrink-0">
-            <div>
-              <span className="text-gray-500 block text-[10px]">CAPACITY</span>
-              <span className="text-white font-bold">{activeStadium.capacity}</span>
-            </div>
-            <div>
-              <span className="text-gray-500 block text-[10px]">PAR SCORE</span>
-              <span className="text-emerald-400 font-bold">{activeStadium.avgFirstInnings}</span>
+            <div className="flex items-center gap-4 text-xs font-mono shrink-0">
+              <div>
+                <span className="text-gray-500 block text-[10px]">CAPACITY</span>
+                <span className="text-white font-bold">{activeStadium.capacity}</span>
+              </div>
+              <div>
+                <span className="text-gray-500 block text-[10px]">PAR SCORE</span>
+                <span className="text-emerald-400 font-bold">{activeStadium.avgFirstInnings}</span>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="mb-4 p-3 rounded-2xl border border-white/10 bg-slate-900/80 max-w-3xl mx-auto text-center text-xs text-gray-400 font-mono">
+            Tap any franchise below to inspect its home ground, then confirm at the bottom to start.
+          </div>
+        )}
 
         {/* 10 Franchises Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           {teams.map((team) => {
-            const isSelected = (selectedTeam || theme) === team.id
-            const isHovered = hoveredTeam === team.id
+            const isSelected = selectedTeam === team.id
             const stadium = STADIUMS[team.id] || STADIUMS.rcb
             const existingCampaign = Object.values(campaigns).find(c => c.teamId === team.id && c.userId === currentUserId)
 
@@ -166,11 +177,11 @@ export default function SelectTeamPage() {
                 key={team.id}
                 onMouseEnter={() => setHoveredTeam(team.id)}
                 onMouseLeave={() => setHoveredTeam(null)}
-                onClick={() => handleSelect(team.id)}
-                className={`gsap-team-card relative p-3 sm:p-4 rounded-2xl border transition-all duration-300 cursor-pointer text-left flex flex-col justify-between group hover:-translate-y-1.5 ${
+                onClick={() => handleSelectCard(team.id)}
+                className={`gsap-team-card relative p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer text-left flex flex-col justify-between group hover:-translate-y-1 game-tap ${
                   isSelected
-                    ? 'border-white bg-white/10 shadow-2xl scale-[1.02]'
-                    : 'border-white/10 bg-slate-950/50 hover:border-white/30 hover:bg-white/5'
+                    ? 'bg-slate-800 shadow-2xl scale-[1.02]'
+                    : 'border-white/10 bg-slate-900/90 hover:border-white/30 hover:bg-slate-800/80'
                 }`}
                 style={{
                   boxShadow: isSelected ? `0 10px 30px -10px ${team.color}80` : 'none',
@@ -240,14 +251,24 @@ export default function SelectTeamPage() {
         {/* Enter Squad War Room Button */}
         <div className="mt-5 flex justify-center">
           <button
-            onClick={() => handleSelect(selectedTeam || theme || 'rcb')}
-            className="px-10 py-4 rounded-2xl font-display text-lg font-bold tracking-wider text-black flex items-center gap-3 transition-all transform hover:scale-105 active:scale-95 shadow-2xl cursor-pointer"
-            style={{
-              backgroundColor: activeTeam.color,
-              boxShadow: `0 10px 40px ${activeTeam.color}60`,
-            }}
+            type="button"
+            disabled={!confirmedTeam}
+            onClick={handleConfirmProceed}
+            className={`px-10 py-3.5 rounded-2xl font-display text-base sm:text-lg font-bold tracking-wider flex items-center gap-3 game-tap shadow-2xl ${
+              confirmedTeam
+                ? 'text-black cursor-pointer'
+                : 'bg-slate-800 text-gray-500 border border-white/10 cursor-not-allowed'
+            }`}
+            style={confirmedTeam ? {
+              backgroundColor: confirmedTeam.color,
+              boxShadow: `0 10px 30px ${confirmedTeam.color}55`,
+            } : undefined}
           >
-            <span>CONFIRM & ENTER {activeTeam.short} WAR ROOM</span>
+            <span>
+              {confirmedTeam
+                ? `CONFIRM & ENTER ${confirmedTeam.short} WAR ROOM`
+                : 'SELECT A FRANCHISE TO CONTINUE'}
+            </span>
             <ArrowRight size={20} />
           </button>
         </div>
