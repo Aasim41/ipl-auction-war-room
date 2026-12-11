@@ -65,12 +65,7 @@ export default function UnifiedTeamSelectHomePage() {
   const [selectedGameMode, setSelectedGameMode] = useState<'official_season' | 'scratch_inception'>('official_season')
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [authModalTab, setAuthModalTab] = useState<'profile' | 'saves' | 'create' | 'switch'>('saves')
-  const [showLoading, setShowLoading] = useState(() => {
-    if (typeof window !== 'undefined' && (sessionStorage.getItem('auctionxi_session_loaded') || localStorage.getItem('auctionxi_boot_complete'))) {
-      return false
-    }
-    return true
-  })
+  const [showLoading, setShowLoading] = useState(true)
   const [showGameModeModal, setShowGameModeModal] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [expandedFortress, setExpandedFortress] = useState(false)
@@ -209,9 +204,15 @@ export default function UnifiedTeamSelectHomePage() {
   const activeStadium = STADIUMS[activeTeam.id] || STADIUMS.rcb
   const activeFranchiseAI = getFranchiseAI(activeTeam.id)
   const activeFranchise = getFranchise(activeTeam.id)
-  const existingCampaign = selectedGameMode === 'scratch_inception'
-    ? Object.values(campaigns).find(c => c.userId === currentUser.id && c.teamId === activeTeam.id && c.mode === 'scratch_inception')
-    : Object.values(campaigns).find(c => c.userId === currentUser.id && c.teamId === activeTeam.id && c.mode !== 'scratch_inception')
+  const existingCampaign = mounted
+    ? selectedGameMode === 'scratch_inception'
+      ? Object.values(campaigns).find(c => c.userId === currentUser.id && c.teamId === activeTeam.id && c.mode === 'scratch_inception')
+      : Object.values(campaigns).find(c => c.userId === currentUser.id && c.teamId === activeTeam.id && c.mode !== 'scratch_inception')
+    : undefined
+
+  if (!mounted) {
+    return <div className="min-h-screen bg-slate-950" />
+  }
 
   return (
     <div className="min-h-screen relative overflow-x-hidden flex flex-col justify-between text-white bg-transparent safe-page-top pb-16 touch-manipulation select-none">
