@@ -19,7 +19,8 @@ import {
   AlertCircle,
   Play,
   Trophy,
-  HelpCircle
+  HelpCircle,
+  User
 } from 'lucide-react'
 import { useCampaignStore } from '../store/useCampaignStore'
 import { getFranchise } from '../data/franchises'
@@ -93,9 +94,9 @@ export function Navbar() {
     gameAudio.playTradeReject()
     triggerGameHaptic('trade_reject')
     if (isPast) {
-      setLockedToast(`🔒 ${phaseName} is permanently finalized for Season 2027. BCCI rules forbid returning to concluded phases.`)
+      setLockedToast(`${phaseName} is permanently finalized for Season 2027. BCCI rules forbid returning to concluded phases.`)
     } else {
-      setLockedToast(`🔒 Complete your current phase before unlocking ${phaseName}.`)
+      setLockedToast(`Complete your current phase before unlocking ${phaseName}.`)
     }
     setTimeout(() => setLockedToast(null), 3500)
   }
@@ -338,7 +339,7 @@ export function Navbar() {
               className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-white flex items-center gap-1 sm:gap-1.5 text-xs font-black cursor-pointer transition-all border border-white/15 shrink-0"
               title="Manager Profile & Accounts"
             >
-              <span className="text-xs sm:text-sm">{currentUser?.avatar || '👑'}</span>
+              <User size={13} className="text-amber-400 shrink-0" />
               <span className="text-[10px] sm:text-xs font-bold text-amber-300 hidden md:inline truncate max-w-[75px]">
                 {currentUser?.gamerTag}
               </span>

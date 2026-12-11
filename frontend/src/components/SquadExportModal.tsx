@@ -154,12 +154,12 @@ export default function SquadExportModal({ franchise, squad, stadiumName, stadiu
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 13px sans-serif';
-    ctx.fillText('⚡ GENERATED ON AUCTIONXI • IPL PREDICTIVE WAR ROOM & PITCH OPTIMIZER', 80, 628);
+    ctx.fillText('IPL GM: WAR ROOM • 2027 OFFICIAL FRANCHISE ROSTER', 80, 628);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = accentColor;
     ctx.font = '800 13px monospace';
-    ctx.fillText('HTTP://LOCALHOST:3000/SQUAD', 1120, 628);
+    ctx.fillText('AUCTIONXI.APP', 1120, 628);
     ctx.textAlign = 'left';
 
     // Trigger download
@@ -242,19 +242,19 @@ export default function SquadExportModal({ franchise, squad, stadiumName, stadiu
             <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
               <span className="font-bold text-sky-400 block mb-2">Batters ({bats.length})</span>
               <div className="space-y-1 text-gray-300">
-                {bats.slice(0, 5).map(p => <div key={p.player_id} className="truncate">• {p.name} {p.is_overseas ? '✈️' : ''}</div>)}
+                {bats.slice(0, 5).map(p => <div key={p.player_id} className="truncate">• {p.name} {p.is_overseas ? '(OS)' : ''}</div>)}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
               <span className="font-bold text-amber-400 block mb-2">Keepers & ARs ({wks.length + ars.length})</span>
               <div className="space-y-1 text-gray-300">
-                {[...wks, ...ars].slice(0, 5).map(p => <div key={p.player_id} className="truncate">• {p.name} {p.is_overseas ? '✈️' : ''}</div>)}
+                {[...wks, ...ars].slice(0, 5).map(p => <div key={p.player_id} className="truncate">• {p.name} {p.is_overseas ? '(OS)' : ''}</div>)}
               </div>
             </div>
             <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
               <span className="font-bold text-rose-400 block mb-2">Bowlers ({bowls.length})</span>
               <div className="space-y-1 text-gray-300">
-                {bowls.slice(0, 5).map(p => <div key={p.player_id} className="truncate">• {p.name} {p.is_overseas ? '✈️' : ''}</div>)}
+                {bowls.slice(0, 5).map(p => <div key={p.player_id} className="truncate">• {p.name} {p.is_overseas ? '(OS)' : ''}</div>)}
               </div>
             </div>
           </div>

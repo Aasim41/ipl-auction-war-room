@@ -226,9 +226,9 @@ export function GamerOnboardingModal({ isOpen, onClose, onCompleteToTeamSelect }
               </div>
 
               <div className="p-3 rounded-xl bg-slate-900/80 border border-white/10 flex items-center gap-2.5 text-xs">
-                <span className="text-amber-400 text-base shrink-0">💡</span>
+                <Lightbulb size={16} className="text-amber-400 shrink-0" />
                 <span className="text-gray-300">
-                  <strong className="text-white">New to cricket?</strong> No problem! Every screen has automated helpers. You can click <strong>AI Auto-Select</strong> on the Playing XI screen to automatically pick the perfect team for today&apos;s pitch!
+                  <strong className="text-white">New to cricket?</strong> No problem! Every screen has automated helpers. You can click <strong>AI Auto-Select</strong> on the Playing XI screen to automatically pick the best team for today&apos;s pitch!
                 </span>
               </div>
             </div>
@@ -399,24 +399,25 @@ export function GamerOnboardingModal({ isOpen, onClose, onCompleteToTeamSelect }
                 {/* Batting Controls */}
                 <div className="p-3.5 rounded-2xl bg-slate-900 border border-white/10 space-y-2">
                   <div className="flex items-center gap-2 text-emerald-400 font-mono font-black text-xs uppercase pb-1 border-b border-white/5">
-                    <span>🏏 When You Are Batting</span>
+                    <Swords size={13} />
+                    <span>When You Are Batting</span>
                   </div>
                   <div className="space-y-1.5 text-xs">
                     <div className="p-2 rounded-xl bg-slate-950 border border-white/5">
-                      <strong className="text-sky-300 block">🛡️ Defend</strong>
+                      <strong className="text-sky-300 block">Defend</strong>
                       <span className="text-gray-400 text-[11px]">Play safe. Lowest risk of getting out, scores 0 to 1 run. Best when you just lost a quick wicket.</span>
                     </div>
                     <div className="p-2 rounded-xl bg-slate-950 border border-white/5">
-                      <strong className="text-emerald-300 block">⚖️ Rotate Strike</strong>
-                      <span className="text-gray-400 text-[11px]">Nudge into gaps for easy 1s and 2s. Keeps the run rate moving without taking crazy risks.</span>
+                      <strong className="text-emerald-300 block">Rotate Strike</strong>
+                      <span className="text-gray-400 text-[11px]">Nudge into gaps for easy 1s and 2s. Keeps the run rate moving without taking big risks.</span>
                     </div>
                     <div className="p-2 rounded-xl bg-slate-950 border border-white/5">
-                      <strong className="text-amber-300 block">⚡ Attack</strong>
+                      <strong className="text-amber-300 block">Attack</strong>
                       <span className="text-gray-400 text-[11px]">Loft the ball over fielders for 4s and 6s. Moderate risk of getting caught.</span>
                     </div>
                     <div className="p-2 rounded-xl bg-slate-950 border border-white/5">
-                      <strong className="text-rose-400 block">💥 Super Six</strong>
-                      <span className="text-gray-400 text-[11px]">Maximum power swing! High risk of dismissal, but crushes huge sixes. Use in death overs or big chases.</span>
+                      <strong className="text-rose-400 block">Super Six</strong>
+                      <span className="text-gray-400 text-[11px]">Maximum power swing. High risk of dismissal, but crushes big sixes in death overs.</span>
                     </div>
                   </div>
                 </div>
@@ -424,23 +425,24 @@ export function GamerOnboardingModal({ isOpen, onClose, onCompleteToTeamSelect }
                 {/* Bowling Controls */}
                 <div className="p-3.5 rounded-2xl bg-slate-900 border border-white/10 space-y-2">
                   <div className="flex items-center gap-2 text-rose-400 font-mono font-black text-xs uppercase pb-1 border-b border-white/5">
-                    <span>🎯 When You Are Bowling</span>
+                    <Target size={13} />
+                    <span>When You Are Bowling</span>
                   </div>
                   <div className="space-y-1.5 text-xs">
                     <div className="p-2 rounded-xl bg-slate-950 border border-white/5">
-                      <strong className="text-amber-300 block">🎯 Pinpoint Yorker</strong>
-                      <span className="text-gray-400 text-[11px]">Aimed right at the batsman&apos;s shoes. Very hard to hit boundaries; best for death overs (overs 17–20).</span>
+                      <strong className="text-amber-300 block">Pinpoint Yorker</strong>
+                      <span className="text-gray-400 text-[11px]">Aimed right at the batter&apos;s shoes. Hard to hit boundaries; best for death overs (overs 17–20).</span>
                     </div>
                     <div className="p-2 rounded-xl bg-slate-950 border border-white/5">
-                      <strong className="text-sky-300 block">📐 Good Length</strong>
-                      <span className="text-gray-400 text-[11px]">Standard disciplined delivery outside off-stump. Forces false defensive shots and outside edges to keeper.</span>
+                      <strong className="text-sky-300 block">Good Length</strong>
+                      <span className="text-gray-400 text-[11px]">Disciplined delivery outside off-stump. Forces false defensive shots and outside edges.</span>
                     </div>
                     <div className="p-2 rounded-xl bg-slate-950 border border-white/5">
-                      <strong className="text-purple-300 block">🌀 Slower Ball / Cutter</strong>
-                      <span className="text-gray-400 text-[11px]">Deceives the batsman with a drop in speed. Great for generating mistimed catches to long-on or mid-wicket.</span>
+                      <strong className="text-amber-200 block">Slower Ball / Cutter</strong>
+                      <span className="text-gray-400 text-[11px]">Deceives the batter with a drop in pace. Great for generating mistimed catches.</span>
                     </div>
                     <div className="p-2 rounded-xl bg-slate-950 border border-white/5">
-                      <strong className="text-rose-300 block">⚡ Express Bouncer</strong>
+                      <strong className="text-rose-300 block">Express Bouncer</strong>
                       <span className="text-gray-400 text-[11px]">Fast short-pitched delivery aimed at the chest. Pushes batters on the back foot.</span>
                     </div>
                   </div>
@@ -449,8 +451,8 @@ export function GamerOnboardingModal({ isOpen, onClose, onCompleteToTeamSelect }
 
               {/* Impact Player Explainer */}
               <div className="p-3 rounded-xl bg-slate-900 border border-white/10 flex items-start gap-3">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold shrink-0">
-                  ⚡
+                <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                  <Zap size={14} />
                 </div>
                 <div>
                   <strong className="text-white text-xs block">The Impact Player Rule</strong>

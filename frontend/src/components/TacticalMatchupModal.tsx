@@ -140,7 +140,7 @@ export default function TacticalMatchupModal({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
           <div className="p-3 rounded-2xl bg-slate-900 border border-white/10">
             <label className="text-[11px] font-black uppercase text-blue-400 block mb-1">
-              🏏 Batter Target
+              Batter Target
             </label>
             <select
               value={batter}
@@ -159,7 +159,7 @@ export default function TacticalMatchupModal({
 
           <div className="p-3 rounded-2xl bg-slate-900 border border-white/10">
             <label className="text-[11px] font-black uppercase text-red-400 block mb-1">
-              🎯 Bowler Enforcer
+              Bowler Enforcer
             </label>
             <select
               value={bowler}
@@ -185,8 +185,8 @@ export default function TacticalMatchupModal({
         ) : matchupData ? (
           <div className="space-y-3.5">
             {/* Coach Tactical Recommendation Banner */}
-            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-purple-950/40 to-slate-900 border border-purple-500/30">
-              <div className="text-[10px] font-black uppercase tracking-wider text-purple-400 mb-1 flex items-center gap-1.5">
+            <div className="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/30">
+              <div className="text-[10px] font-black uppercase tracking-wider text-amber-400 mb-1 flex items-center gap-1.5">
                 <Target size={12} /> Head Coach Tactical Brief
               </div>
               <div className="text-xs sm:text-sm font-bold text-white leading-relaxed">
@@ -264,13 +264,13 @@ export default function TacticalMatchupModal({
             {/* Profile Strengths & Vulnerabilities */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
               <div className="p-3 rounded-2xl bg-blue-950/20 border border-blue-500/20">
-                <div className="font-bold text-blue-300 mb-1">🏏 {matchupData?.batter?.name || batter} Profile</div>
+                <div className="font-bold text-blue-300 mb-1">{matchupData?.batter?.name || batter} Profile</div>
                 <div className="text-gray-300"><strong>Strength:</strong> {matchupData?.batter?.profile_strength}</div>
                 <div className="text-rose-300 mt-1"><strong>Vulnerability:</strong> {matchupData?.batter?.vulnerability}</div>
               </div>
 
               <div className="p-3 rounded-2xl bg-red-950/20 border border-red-500/20">
-                <div className="font-bold text-red-300 mb-1">🎯 {matchupData?.bowler?.name || bowler} Profile</div>
+                <div className="font-bold text-red-300 mb-1">{matchupData?.bowler?.name || bowler} Profile</div>
                 <div className="text-gray-300"><strong>Category:</strong> {matchupData?.bowler?.threat_factor}</div>
                 <div className="text-amber-300 mt-1"><strong>Trajectory:</strong> {matchupData?.bowler?.style}</div>
               </div>

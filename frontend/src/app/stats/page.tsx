@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { List } from 'react-window'
-import { Search, X, Zap, Activity, Shield, Flame, Award, BarChart2 } from 'lucide-react'
+import { Search, X, Zap, Activity, Shield, Flame, Award, BarChart2, Globe, Home } from 'lucide-react'
 import { usePlayerData } from '../../lib/usePlayerData'
 
 type Player = {
@@ -60,7 +60,11 @@ const RowComponent = ({ index, style, players, onSelect }: { index: number, styl
           <div>
             <h3 className="font-bold text-base text-white group-hover:text-[var(--accent-primary)] transition-colors flex items-center gap-2">
               {p.name}
-              <span className="text-xs">{p.is_overseas ? '🌍' : '🇮🇳'}</span>
+              {p.is_overseas ? (
+                <Globe size={13} className="text-sky-400 shrink-0" />
+              ) : (
+                <Home size={13} className="text-emerald-400 shrink-0" />
+              )}
             </h3>
             <p className="text-xs text-gray-400">{p.nationality} {p.specific_role ? `• ${p.specific_role}` : ''}</p>
           </div>
@@ -121,10 +125,10 @@ export default function StatsHub() {
           <div className="flex flex-wrap items-center gap-1.5">
             {[
               { value: 'ALL', label: 'All Roles', color: 'bg-slate-800 text-white border-white/20 hover:bg-slate-700' },
-              { value: 'BAT', label: '🏏 Batters', color: 'bg-sky-500/20 text-sky-300 border-sky-400/40 hover:bg-sky-500/30' },
-              { value: 'BOWL', label: '🎯 Bowlers', color: 'bg-rose-500/20 text-rose-300 border-rose-400/40 hover:bg-rose-500/30' },
-              { value: 'AR', label: '⚡ All-Rounders', color: 'bg-amber-500/20 text-amber-300 border-amber-400/40 hover:bg-amber-500/30' },
-              { value: 'WK', label: '🧤 Keepers', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500/30' },
+              { value: 'BAT', label: 'Batters', color: 'bg-sky-500/20 text-sky-300 border-sky-400/40 hover:bg-sky-500/30' },
+              { value: 'BOWL', label: 'Bowlers', color: 'bg-rose-500/20 text-rose-300 border-rose-400/40 hover:bg-rose-500/30' },
+              { value: 'AR', label: 'All-Rounders', color: 'bg-amber-500/20 text-amber-300 border-amber-400/40 hover:bg-amber-500/30' },
+              { value: 'WK', label: 'Keepers', color: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40 hover:bg-emerald-500/30' },
             ].map(f => (
               <button
                 key={f.value}

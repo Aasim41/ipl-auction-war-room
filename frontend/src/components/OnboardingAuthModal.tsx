@@ -250,8 +250,8 @@ export function OnboardingAuthModal({
         <div>
           <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center font-bold text-lg">
-                <span>{currentUser?.avatar || '👑'}</span>
+              <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center font-bold">
+                <User size={18} />
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2 font-display">
@@ -352,8 +352,8 @@ export function OnboardingAuthModal({
               {/* Account Identity Card */}
               <div className="p-3.5 rounded-2xl bg-slate-900 border border-white/10 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-14 h-14 rounded-2xl bg-slate-950 border border-white/15 flex items-center justify-center text-3xl shadow-inner shrink-0">
-                    {editAvatar}
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-inner shrink-0">
+                    <User size={22} />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -372,7 +372,7 @@ export function OnboardingAuthModal({
                 <div className="hidden sm:flex items-center gap-3 pr-2 font-mono text-center">
                   <div className="p-2 rounded-xl bg-slate-950 border border-white/5 min-w-[65px]">
                     <span className="text-[9px] text-gray-400 uppercase block">Titles</span>
-                    <span className="text-xs font-black text-amber-400">🏆 {currentUser?.careerStats?.titlesWon || 0}</span>
+                    <span className="text-xs font-black text-amber-400">{currentUser?.careerStats?.titlesWon || 0}</span>
                   </div>
                   <div className="p-2 rounded-xl bg-slate-950 border border-white/5 min-w-[65px]">
                     <span className="text-[9px] text-gray-400 uppercase block">Matches</span>
@@ -415,35 +415,6 @@ export function OnboardingAuthModal({
                   placeholder="e.g. Head of Cricket Operations, Chief Executive"
                   className="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-amber-400"
                 />
-              </div>
-
-              {/* Avatar Selection */}
-              <div>
-                <label className="text-[11px] font-bold text-gray-300 block mb-1.5 uppercase tracking-wider">
-                  Choose Avatar Badge:
-                </label>
-                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                  {AVATAR_OPTIONS.map((av) => {
-                    const isSelected = editAvatar === av.emoji
-                    return (
-                      <button
-                        key={av.emoji}
-                        type="button"
-                        onClick={() => setEditAvatar(av.emoji)}
-                        className={`p-2 rounded-xl border flex flex-col items-center justify-center cursor-pointer transition-all ${
-                          isSelected
-                            ? 'bg-amber-500/20 border-amber-400 shadow-sm scale-105'
-                            : 'bg-slate-900 border-white/10 hover:border-white/20'
-                        }`}
-                      >
-                        <span className="text-xl">{av.emoji}</span>
-                        <span className="text-[9px] text-gray-400 mt-0.5 truncate max-w-full font-bold">
-                          {av.label}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
               </div>
 
               {/* Favorite Franchise */}
@@ -698,8 +669,8 @@ export function OnboardingAuthModal({
                           onClick={() => handleSelectProfile(p)}
                           className="flex items-center gap-3 cursor-pointer flex-1"
                         >
-                          <div className="w-10 h-10 rounded-xl bg-slate-950 border border-white/15 flex items-center justify-center text-2xl shadow-inner shrink-0">
-                            {p.avatar || '👑'}
+                          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shadow-inner shrink-0">
+                            <User size={18} />
                           </div>
                           <div>
                             <div className="text-xs font-black text-white flex items-center gap-1.5">
@@ -718,7 +689,7 @@ export function OnboardingAuthModal({
                             <div className="text-[10px] text-gray-400 flex items-center gap-2 mt-0.5 font-mono">
                               <span>{userCamps.length} Saves</span>
                               <span>•</span>
-                              <span>🏆 {p.careerStats?.titlesWon || 0} Titles</span>
+                              <span>{p.careerStats?.titlesWon || 0} Titles</span>
                               <span>•</span>
                               <span>#{p.id.replace('usr_', '').substring(0, 6)}</span>
                             </div>

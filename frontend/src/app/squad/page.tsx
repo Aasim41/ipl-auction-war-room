@@ -190,7 +190,7 @@ export default function SquadRetainReleasePage() {
               <span className="text-rose-300 font-black">{bowlCount} BOWL</span>
             </div>
             <span className={`text-[10px] font-mono font-bold ${wkCount >= 2 ? 'text-emerald-400' : 'text-amber-300'}`}>
-              {wkCount >= 2 ? '✓ Satisfied' : '⚠️ Need 2+ WK'}
+              {wkCount >= 2 ? 'Satisfied' : 'Need 2+ WK'}
             </span>
           </div>
         </div>
@@ -337,7 +337,7 @@ export default function SquadRetainReleasePage() {
                         </div>
                         <div className="p-1.5 rounded-xl bg-slate-950/80 border border-white/15">
                           <span className="text-[9px] text-gray-300 block uppercase font-bold">Fit</span>
-                          <span className="text-emerald-400 font-black text-xs">✓ 93% Match</span>
+                          <span className="text-emerald-400 font-black text-xs">93% Match</span>
                         </div>
                       </div>
                     )}

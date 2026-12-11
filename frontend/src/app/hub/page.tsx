@@ -97,8 +97,8 @@ export default function AnalyticsHub() {
           <div className="text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">Overseas Stars</div>
           <div className="text-2xl font-black text-white scoreboard-text">{players.filter(p => p.is_overseas).length}</div>
         </div>
-        <div className="p-4 rounded-xl bg-gradient-to-br from-violet-500/15 to-violet-900/5 border border-violet-400/20 card-hover">
-          <div className="text-violet-400 text-xs font-bold uppercase tracking-wider mb-1">Highest Valuation</div>
+        <div className="p-4 rounded-xl bg-slate-900/90 border border-amber-400/20 card-hover">
+          <div className="text-amber-400 text-xs font-bold uppercase tracking-wider mb-1">Highest Valuation</div>
           <div className="text-2xl font-black text-white scoreboard-text">₹{Math.max(...players.map(p => p.base_price)).toFixed(1)} Cr</div>
         </div>
         <div className="p-4 rounded-xl bg-gradient-to-br from-amber-500/15 to-amber-900/5 border border-amber-400/20 card-hover">

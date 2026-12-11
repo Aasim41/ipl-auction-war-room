@@ -18,7 +18,10 @@ import {
   Flame,
   CheckCircle2,
   Play,
-  ChevronRight
+  ChevronRight,
+  User,
+  Lightbulb,
+  Star
 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useCampaignStore } from '../store/useCampaignStore'
@@ -303,7 +306,9 @@ export default function UnifiedTeamSelectHomePage() {
               className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-gray-200 font-bold text-xs flex items-center gap-2 cursor-pointer border border-white/10 transition-all shrink-0"
               title="Manager Profile & Accounts"
             >
-              <span className="text-sm">{currentUser.avatar || '👑'}</span>
+              <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                <User size={13} />
+              </div>
               <div className="flex flex-col text-left leading-none">
                 <span className="truncate max-w-[90px] text-[11px] font-black text-amber-300">{currentUser.gamerTag}</span>
                 <span className="text-[9px] text-gray-400 font-mono">Profile</span>
@@ -409,7 +414,8 @@ export default function UnifiedTeamSelectHomePage() {
                   </div>
                 </div>
                 <div className="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs uppercase flex items-center gap-1 group-hover:bg-emerald-400 transition-colors shadow">
-                  <span>Resume ➔</span>
+                  <span>Resume</span>
+                  <ArrowRight size={12} />
                 </div>
               </div>
             )}
@@ -455,7 +461,7 @@ export default function UnifiedTeamSelectHomePage() {
                     key={idx}
                     className="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[11px] font-bold text-white flex items-center gap-1"
                   >
-                    <span className="text-amber-400 text-[10px]">★</span> {star}
+                    <Star size={10} className="text-amber-400 fill-amber-400" /> {star}
                   </span>
                 ))}
               </div>
@@ -471,8 +477,8 @@ export default function UnifiedTeamSelectHomePage() {
               className="mt-2 p-2.5 rounded-xl bg-slate-950/80 border border-white/10 hover:border-amber-500/40 flex items-center justify-between cursor-pointer transition-all active:scale-[0.99] group shadow-sm"
             >
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center text-sm border border-amber-500/30 shrink-0">
-                  🏆
+                <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/30 shrink-0">
+                  <Trophy size={14} />
                 </div>
                 <div>
                   <div className="text-[11px] font-black text-white flex items-center gap-1.5">
@@ -507,8 +513,9 @@ export default function UnifiedTeamSelectHomePage() {
                   ))}
                 </div>
                 {activeStadium.curatorNote && (
-                  <p className="text-[9.5px] text-gray-400 font-sans mt-1.5 italic line-clamp-2">
-                    💡 {activeStadium.curatorNote}
+                  <p className="text-[9.5px] text-gray-400 font-sans mt-1.5 italic line-clamp-2 flex items-start gap-1.5">
+                    <Lightbulb size={11} className="text-amber-400 shrink-0 mt-0.5" />
+                    <span>{activeStadium.curatorNote}</span>
                   </p>
                 )}
               </div>
@@ -526,16 +533,19 @@ export default function UnifiedTeamSelectHomePage() {
             {existingCampaign?.activeMatchSimulation && !existingCampaign.activeMatchSimulation.matchDone ? (
               <>
                 <Play size={16} className="fill-slate-950" />
-                <span>Resume Match ➔</span>
+                <span>Resume Match</span>
+                <ArrowRight size={15} />
               </>
             ) : selectedGameMode === 'scratch_inception' ? (
               <>
                 <Sparkles size={15} />
-                <span>{existingCampaign ? `Resume ${activeTeam.short} ➔` : `Start with ${activeTeam.short} ➔`}</span>
+                <span>{existingCampaign ? `Resume ${activeTeam.short}` : `Start with ${activeTeam.short}`}</span>
+                <ArrowRight size={15} />
               </>
             ) : (
               <>
-                <span>{existingCampaign ? `Resume ${activeTeam.short} ➔` : `Start with ${activeTeam.short} ➔`}</span>
+                <span>{existingCampaign ? `Resume ${activeTeam.short}` : `Start with ${activeTeam.short}`}</span>
+                <ArrowRight size={15} />
               </>
             )}
           </button>

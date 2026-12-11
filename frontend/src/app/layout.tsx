@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./onboarding-3d.css";
 import "./navbar-radio.css";
 import "./auction-ui.css";
 import { ThemeProvider } from "../components/ThemeProvider";

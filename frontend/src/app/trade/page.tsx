@@ -173,7 +173,7 @@ export default function TradeWindowPage() {
         acceptable: false, 
         isUntouchable: true,
         status: 'UNTOUCHABLE ICON',
-        reason: `❌ REJECTED IMMEDIATELY: ${playerIn.name} is the franchise marquee icon of ${rivalFranchise.name}! The board, fans, and sponsors consider him non-negotiable. He cannot be traded under any circumstances.` 
+        reason: `REJECTED: ${playerIn.name} is the franchise icon of ${rivalFranchise.name} and cannot be traded.` 
       }
     }
 
@@ -184,7 +184,7 @@ export default function TradeWindowPage() {
         return { 
           acceptable: false, 
           status: 'OVERSEAS LIMIT',
-          reason: '❌ REJECTED: Your 8-man overseas squad quota is already full. You must trade an overseas player out to acquire one.' 
+          reason: 'REJECTED: Your 8-man overseas squad quota is already full. Trade an overseas player out to acquire one.' 
         }
       }
     }
@@ -196,7 +196,7 @@ export default function TradeWindowPage() {
         return {
           acceptable: false,
           status: 'ROLE SCARCITY',
-          reason: `❌ REJECTED: ${playerIn.name} is ${rivalFranchise.short}'s only specialist wicketkeeper! You must offer a quality wicketkeeper in exchange to protect our squad balance.`
+          reason: `REJECTED: ${playerIn.name} is ${rivalFranchise.short}'s only specialist wicketkeeper. Offer a wicketkeeper in exchange.`
         }
       }
     }
@@ -210,7 +210,7 @@ export default function TradeWindowPage() {
       return {
         acceptable: false,
         status: 'PURSE EXCEEDED',
-        reason: `❌ REJECTED: Cash offer of +₹${cashOffer.toFixed(1)} Cr exceeds your available purse (₹${campaign.remainingPurse.toFixed(1)} Cr).`
+        reason: `REJECTED: Cash offer of +₹${cashOffer.toFixed(1)} Cr exceeds your available purse (₹${campaign.remainingPurse.toFixed(1)} Cr).`
       }
     }
 
@@ -222,7 +222,7 @@ export default function TradeWindowPage() {
         return {
           acceptable: false,
           status: 'RIVAL PURSE EXCEEDED',
-          reason: `❌ REJECTED: ${rivalFranchise.short} has only ₹${rivalPurse.toFixed(1)} Cr purse and cannot pay you +₹${demandedCash.toFixed(1)} Cr.`
+          reason: `REJECTED: ${rivalFranchise.short} has only ₹${rivalPurse.toFixed(1)} Cr purse and cannot pay +₹${demandedCash.toFixed(1)} Cr.`
         }
       }
       if (powerOut < powerIn + demandedCash * 1.5) {
@@ -230,8 +230,8 @@ export default function TradeWindowPage() {
           acceptable: false,
           counterOfferCash: 0,
           status: 'UNREASONABLE CASH DEMAND',
-          reason: `❌ REJECTED: ${rivalFranchise.short} will not pay cash unless receiving a significantly higher-rated marquee superstar.`,
-          counterOfferText: `🤝 ${rivalFranchise.short} Counter-Offer: Remove cash demand (₹0.0 Cr) for a straight swap.`
+          reason: `REJECTED: ${rivalFranchise.short} will not pay cash unless receiving a significantly higher-rated star.`,
+          counterOfferText: `${rivalFranchise.short} Counter-Offer: Remove cash demand (₹0.0 Cr) for a straight swap.`
         }
       }
     }
@@ -257,7 +257,7 @@ export default function TradeWindowPage() {
       return { 
         acceptable: true, 
         status: 'DEAL APPROVED',
-        reason: `🟢 ${rivalFranchise.short} Board Approves: Fair value exchange for ${playerIn.name}. ${rivalAI.tagline}` 
+        reason: `${rivalFranchise.short} Board Approves: Fair value exchange for ${playerIn.name}. ${rivalAI.tagline}` 
       }
     } else {
       const canAffordCounter = campaign.remainingPurse >= minCashSweetener
@@ -266,10 +266,10 @@ export default function TradeWindowPage() {
         counterOfferCash: canAffordCounter ? minCashSweetener : undefined,
         status: 'BARGAINING',
         reason: canAffordCounter
-          ? `❌ REJECTED: ${rivalFranchise.short} demands greater value for ${playerIn.name}.`
-          : `❌ REJECTED: ${rivalFranchise.short} demands +₹${minCashSweetener.toFixed(1)} Cr cash sweetener, which exceeds your remaining purse of ₹${campaign.remainingPurse.toFixed(1)} Cr. Offer a higher-rated player instead.`,
+          ? `REJECTED: ${rivalFranchise.short} demands greater value for ${playerIn.name}.`
+          : `REJECTED: ${rivalFranchise.short} demands +₹${minCashSweetener.toFixed(1)} Cr cash sweetener, which exceeds your remaining purse of ₹${campaign.remainingPurse.toFixed(1)} Cr. Offer a higher-rated player instead.`,
         counterOfferText: canAffordCounter
-          ? `🤝 ${rivalFranchise.short} Counter-Offer: Increase cash sweetener to +₹${minCashSweetener.toFixed(1)} Cr to seal the deal.` 
+          ? `${rivalFranchise.short} Counter-Offer: Increase cash sweetener to +₹${minCashSweetener.toFixed(1)} Cr to seal the deal.` 
           : undefined
       }
     }
@@ -288,7 +288,7 @@ export default function TradeWindowPage() {
       if (success) {
         gameAudio.playTradeDealSuccess()
         triggerGameHaptic('trade_success')
-        setTradeMessage(`✅ Deal Sealed! ${playerIn.name} joined ${myFranchise.short}. ${playerOut.name} moved to ${rivalFranchise.short}.`)
+        setTradeMessage(`Deal Sealed! ${playerIn.name} joined ${myFranchise.short}. ${playerOut.name} moved to ${rivalFranchise.short}.`)
         setPlayerOut(null)
         setPlayerIn(null)
         setCashOffer(0)
@@ -296,7 +296,7 @@ export default function TradeWindowPage() {
       } else {
         gameAudio.playTradeReject()
         triggerGameHaptic('trade_reject')
-        setTradeMessage(`❌ Trade Failed: Check purse limits or roster constraints.`)
+        setTradeMessage('Trade Failed: Check purse limits or roster constraints.')
       }
     }, 800)
   }
@@ -336,16 +336,18 @@ export default function TradeWindowPage() {
           {!isTradeLocked ? (
             <button
               onClick={() => setShowConfirmLock(true)}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(16,185,129,0.3)] cursor-pointer hover:scale-[1.02] active:scale-95 transition-all shrink-0"
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md cursor-pointer hover:scale-[1.02] active:scale-95 transition-all shrink-0"
             >
-              <span>Lock Trades ➔</span>
+              <span>Lock Trades</span>
+              <ArrowRight size={13} />
             </button>
           ) : (
             <button
               onClick={() => router.push('/squad')}
               className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Next: Squad & Retain ➔</span>
+              <span>Next: Squad &amp; Retain</span>
+              <ArrowRight size={13} />
             </button>
           )}
         </div>
@@ -443,7 +445,7 @@ export default function TradeWindowPage() {
               mobileTab === 'deal' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-gray-400 hover:text-white'
             }`}
           >
-            <span>🤝 Deal Room</span>
+            <span>Deal Room</span>
             {playerOut && playerIn && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
           </button>
           <button
@@ -665,7 +667,7 @@ export default function TradeWindowPage() {
                   : 'bg-rose-500/10 border-rose-500/30 text-rose-300 animate-shake-reject'
               }`}>
                 <div className="flex items-center justify-between mb-0.5">
-                  <span className="truncate">{evaluation.acceptable ? '🟢 APPROVED' : evaluation.status || '🔴 REJECTED'}</span>
+                  <span className="truncate">{evaluation.acceptable ? 'APPROVED' : evaluation.status || 'REJECTED'}</span>
                   {evaluation.isUntouchable && (
                     <span className="px-1 py-0.2 rounded bg-rose-500/30 text-rose-200 text-[8px] font-mono shrink-0">
                       ICON

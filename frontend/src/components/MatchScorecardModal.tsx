@@ -149,7 +149,7 @@ export default function MatchScorecardModal({
           <div className="rounded-2xl bg-slate-900 border border-white/10 overflow-hidden shadow-lg">
             <div className="px-3 py-2 bg-slate-950/80 border-b border-white/10 flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                🏏 {activeInn.teamName} Batting
+                {activeInn.teamName} Batting
               </span>
               <span className="text-[11px] font-mono text-gray-400">
                 Total: <strong className="text-white">{activeInn.totalRuns}/{activeInn.totalWickets}</strong> ({activeInn.oversPlayed} ov, RR {(activeInn.totalRuns / Math.max(1, activeInn.oversPlayed)).toFixed(2)})
@@ -198,7 +198,7 @@ export default function MatchScorecardModal({
           <div className="rounded-2xl bg-slate-900 border border-white/10 overflow-hidden shadow-lg">
             <div className="px-3 py-2 bg-slate-950/80 border-b border-white/10 flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
-                🎯 {bowlingInn.teamName} Bowling
+                {bowlingInn.teamName} Bowling
               </span>
               <span className="text-[11px] font-mono text-gray-400">
                 {activeInn.totalWickets} Wickets Taken

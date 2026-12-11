@@ -1,24 +1,33 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useCallback, useMemo } from 'react'
 import { useStore } from '../store/useStore'
 import { IPL_FRANCHISES, RELEASED_AUCTION_POOL } from '../data/franchises'
+import { getDetailedPlayerRole } from './bowlerClassification'
 
 export interface Player {
   player_id: string
   name: string
   role: string
+  specific_role?: string
+  team_name?: string
   nationality: string
   is_overseas: boolean
   base_price: number
   predicted_price: number
   Power_Index: number
   is_retained?: boolean
+  capped_status?: string
+  seasons_played?: number
+  batting_sr?: number | null
+  batting_avg?: number | null
+  bowling_econ?: number | null
+  bowling_wpm?: number | null
   statsSummary?: string
 }
 
 // Generate complete offline master player pool
-function getBundledPlayerPool(): Player[] {
+export function getBundledPlayerPool(): Player[] {
   const all: Player[] = []
   const seen = new Set<string>()
 
@@ -28,16 +37,27 @@ function getBundledPlayerPool(): Player[] {
       const lower = p.name.toLowerCase()
       if (!seen.has(lower)) {
         seen.add(lower)
+        const pi = Number(p.Power_Index) || 80
+        const isBat = p.role === 'BAT' || p.role === 'WK' || p.role === 'AR'
+        const isBowl = p.role === 'BOWL' || p.role === 'AR'
         all.push({
           player_id: p.player_id || `${franchise.id}_${idx + 1}`,
           name: p.name,
           role: p.role,
+          specific_role: getDetailedPlayerRole(p),
+          team_name: franchise.short,
           nationality: p.nationality,
           is_overseas: p.is_overseas,
           base_price: p.price,
           predicted_price: p.price,
-          Power_Index: Number(p.Power_Index) || 80,
+          Power_Index: pi,
           is_retained: true,
+          capped_status: p.is_uncapped ? 'Uncapped' : 'Capped',
+          seasons_played: p.is_uncapped ? 2 : 6,
+          batting_sr: isBat ? Number((122 + (pi - 70) * 1.4).toFixed(1)) : null,
+          batting_avg: isBat ? Number((24 + (pi - 70) * 0.7).toFixed(1)) : null,
+          bowling_econ: isBowl ? Number(Math.max(6.4, 9.6 - (pi - 70) * 0.08).toFixed(2)) : null,
+          bowling_wpm: isBowl ? Number((0.8 + (pi - 70) * 0.025).toFixed(2)) : null,
           statsSummary: p.statsSummary
         })
       }
@@ -49,16 +69,27 @@ function getBundledPlayerPool(): Player[] {
     const lower = p.name.toLowerCase()
     if (!seen.has(lower)) {
       seen.add(lower)
+      const pi = Number(p.powerIndex) || 85
+      const isBat = p.role === 'BAT' || p.role === 'WK' || p.role === 'AR'
+      const isBowl = p.role === 'BOWL' || p.role === 'AR'
       all.push({
         player_id: `rel_${idx + 1}`,
         name: p.name,
         role: p.role,
+        specific_role: getDetailedPlayerRole(p),
+        team_name: p.formerTeam || 'Auction Pool',
         nationality: p.is_overseas ? 'Overseas' : 'Indian',
         is_overseas: p.is_overseas,
         base_price: p.basePrice || 2.0,
         predicted_price: p.predictedAuctionPrice || 5.0,
-        Power_Index: Number(p.powerIndex) || 85,
+        Power_Index: pi,
         is_retained: false,
+        capped_status: 'Capped',
+        seasons_played: 5,
+        batting_sr: isBat ? Number((122 + (pi - 70) * 1.4).toFixed(1)) : null,
+        batting_avg: isBat ? Number((24 + (pi - 70) * 0.7).toFixed(1)) : null,
+        bowling_econ: isBowl ? Number(Math.max(6.4, 9.6 - (pi - 70) * 0.08).toFixed(2)) : null,
+        bowling_wpm: isBowl ? Number((0.8 + (pi - 70) * 0.025).toFixed(2)) : null,
         statsSummary: p.reason
       })
     }
@@ -68,48 +99,20 @@ function getBundledPlayerPool(): Player[] {
 }
 
 export function usePlayerData() {
-  const { cachedPlayers, setCachedPlayers, mySquad, setMySquad } = useStore()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { cachedPlayers, setCachedPlayers } = useStore()
+  const bundled = useMemo(() => getBundledPlayerPool(), [])
 
-  const bundled = getBundledPlayerPool()
   const effectivePlayers = cachedPlayers.length > 0 ? cachedPlayers : bundled
 
-  const fetchPlayers = useCallback(async (silent = false) => {
-    // If we have bundled players and this is initial load, initialize right away
+  const refreshPlayers = useCallback(() => {
+    setCachedPlayers(bundled)
+  }, [setCachedPlayers, bundled])
+
+  useEffect(() => {
     if (cachedPlayers.length === 0) {
       setCachedPlayers(bundled)
     }
-
-    try {
-      const res = await fetch('http://localhost:8000/api/players/', { signal: AbortSignal.timeout(3000) })
-      if (!res.ok) throw new Error('Backend not reachable')
-      const data = await res.json()
-      const normalized: Player[] = data.map((p: any) => ({
-        player_id: String(p.player_id || p.id),
-        name: p.name,
-        role: p.role,
-        nationality: p.nationality,
-        is_overseas: p.is_overseas ?? (p.nationality?.toLowerCase() === 'overseas'),
-        base_price: Number(p.base_price || 0),
-        predicted_price: Number(p.predicted_price || p.base_price || 0),
-        Power_Index: Number(p.Power_Index || p.power_index || 0),
-      }))
-      setCachedPlayers(normalized)
-      setLoading(false)
-    } catch (err: any) {
-      // Offline fallback: Use bundled players
-      if (cachedPlayers.length === 0) {
-        setCachedPlayers(bundled)
-      }
-      setLoading(false)
-    }
   }, [cachedPlayers.length, setCachedPlayers, bundled])
 
-  // Initial fetch
-  useEffect(() => {
-    fetchPlayers(false)
-  }, [])
-
-  return { players: effectivePlayers, loading, error, refetch: () => fetchPlayers(false) }
+  return { players: effectivePlayers, loading: false, error: null, refetch: refreshPlayers }
 }

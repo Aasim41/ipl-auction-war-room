@@ -16,7 +16,11 @@ import {
   Users, 
   TrendingUp,
   FastForward,
-  ChevronRight
+  ChevronRight,
+  Check,
+  Plane,
+  Star,
+  User
 } from 'lucide-react';
 import { useCampaignStore, CampaignPlayer } from '../../store/useCampaignStore';
 import { getFranchise, IPL_FRANCHISES } from '../../data/franchises';
@@ -179,13 +183,6 @@ export default function InauguralDraftPage() {
 
   return (
     <div className="min-h-screen bg-transparent text-white flex flex-col justify-between safe-page-top pb-12 select-none overflow-x-hidden">
-      
-      {/* Dynamic Background Mesh */}
-      <div className="fixed inset-0 pointer-events-none -z-10">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-sky-500/10 via-amber-500/10 to-purple-600/10 blur-3xl animate-pulse" />
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff05_1px,transparent_1px)] [background-size:24px_24px]" />
-      </div>
-
       {/* Main Content Area */}
       <main className="max-w-6xl w-full mx-auto px-3 sm:px-5 flex flex-col gap-4">
         
@@ -231,7 +228,7 @@ export default function InauguralDraftPage() {
         </div>
 
         {/* 3-Slot Foundation Star Cards (Real-time slots) */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {[
             { round: 1, label: 'Icon Pick (₹18 Cr)', roleRequirement: 'Franchise Talisman' },
             { round: 2, label: 'Marquee Pick (₹14 Cr)', roleRequirement: 'Superstar Core' },
@@ -247,21 +244,21 @@ export default function InauguralDraftPage() {
                   draftedPlayer
                     ? 'bg-gradient-to-br from-slate-900 to-slate-950 border-emerald-500/40 shadow-lg'
                     : isCurrent
-                    ? 'bg-amber-500/10 border-amber-400/60 shadow-lg ring-1 ring-amber-400/40 animate-pulse'
+                    ? 'bg-amber-500/10 border-amber-400/60 shadow-lg ring-1 ring-amber-400/40'
                     : 'bg-white/5 border-white/10 opacity-60'
                 }`}
               >
                 <div className="flex items-center justify-between text-[10px] font-mono">
                   <span className="text-gray-400 font-bold">ROUND {slot.round}</span>
-                  <span className={draftedPlayer ? 'text-emerald-400 font-black' : isCurrent ? 'text-amber-300 font-bold' : 'text-gray-500'}>
-                    {draftedPlayer ? '✓ SECURED' : isCurrent ? '⚡ ACTIVE PICK' : 'PENDING'}
+                  <span className={`inline-flex items-center gap-1 ${draftedPlayer ? 'text-emerald-400 font-black' : isCurrent ? 'text-amber-300 font-bold' : 'text-gray-500'}`}>
+                    {draftedPlayer ? <><Check size={11} /> SECURED</> : isCurrent ? <><Zap size={11} /> ACTIVE PICK</> : 'PENDING'}
                   </span>
                 </div>
 
                 {draftedPlayer ? (
                   <div className="my-auto">
-                    <div className="text-xs sm:text-sm font-black text-white truncate flex items-center gap-1">
-                      <span>⭐</span>
+                    <div className="text-xs sm:text-sm font-black text-white truncate flex items-center gap-1.5">
+                      <Star size={12} className="text-amber-400 fill-amber-400 shrink-0" />
                       <span className="truncate">{draftedPlayer.name}</span>
                     </div>
                     <div className="text-[10px] text-gray-300 font-mono mt-0.5 flex items-center gap-2">
@@ -283,8 +280,8 @@ export default function InauguralDraftPage() {
         {/* ─── DRAFT COMPLETION BANNER & MEGA AUCTION PROCEED CTA ─── */}
         {draftComplete ? (
           <div className="p-5 rounded-3xl bg-gradient-to-r from-emerald-950/80 via-slate-900 to-emerald-950/80 border border-emerald-500/50 shadow-2xl flex flex-col items-center text-center gap-4 animate-fadeIn">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl text-emerald-400 shadow-lg shadow-emerald-500/30">
-              🏆
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/20">
+              <Trophy size={26} />
             </div>
             <div>
               <span className="text-xs font-black uppercase tracking-widest text-emerald-400 font-mono">
@@ -362,8 +359,8 @@ export default function InauguralDraftPage() {
                           {prospect.name}
                         </span>
                         {prospect.is_overseas && (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 font-mono">
-                            ✈ OS
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 font-mono inline-flex items-center gap-1">
+                            <Plane size={9} /> OS
                           </span>
                         )}
                       </div>
@@ -443,8 +440,8 @@ export default function InauguralDraftPage() {
         <div className="fixed inset-0 z-[1100] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 animate-fadeIn">
           <div className="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center">
             
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto text-xl font-bold">
-              🏏
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
+              <User size={22} />
             </div>
 
             <div>
@@ -475,9 +472,10 @@ export default function InauguralDraftPage() {
               </button>
               <button
                 onClick={() => handleDraftPlayer(confirmingProspect)}
-                className="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase cursor-pointer shadow-lg active:scale-95 transition-all"
+                className="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase cursor-pointer shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5"
               >
-                Confirm Draft ➔
+                <span>Confirm Draft</span>
+                <ArrowRight size={14} />
               </button>
             </div>
 

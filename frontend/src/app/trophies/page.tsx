@@ -7,7 +7,8 @@ import {
   Sparkles, 
   ArrowLeft, 
   Shield, 
-  Calendar
+  Calendar,
+  ArrowRight
 } from 'lucide-react';
 import { useCampaignStore } from '../../store/useCampaignStore';
 import { getFranchise } from '../../data/franchises';
@@ -118,8 +119,9 @@ export default function TrophyCabinetPage() {
         </div>
 
         <div className="flex items-center gap-1.5 font-mono text-xs">
-          <span className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-sm">
-            🏆 {earnedTrophies.filter(t => t.type === 'champion').length} Trophies
+          <span className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold shadow-sm inline-flex items-center gap-1.5">
+            <Trophy size={13} className="text-amber-400" />
+            <span>{earnedTrophies.filter(t => t.type === 'champion').length} Trophies</span>
           </span>
         </div>
       </div>
@@ -139,13 +141,6 @@ export default function TrophyCabinetPage() {
                     : 'bg-gradient-to-br from-slate-400/20 via-slate-900 to-slate-700/15 border-slate-400/40'
                 }`}
               >
-                {/* Glow background accent */}
-                <div 
-                  className={`absolute -right-8 -bottom-8 w-28 h-28 rounded-full blur-2xl pointer-events-none opacity-40 ${
-                    isChamp ? 'bg-amber-400' : 'bg-slate-300'
-                  }`} 
-                />
-
                 <div className="flex items-start justify-between gap-2 relative z-10">
                   <div className="flex items-center gap-3">
                     <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-lg ${
@@ -199,7 +194,8 @@ export default function TrophyCabinetPage() {
             className="mt-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-black text-xs uppercase tracking-wider transition-all cursor-pointer shadow-lg flex items-center gap-2"
           >
             <Calendar size={13} />
-            <span>Play Tournament Matches ➔</span>
+            <span>Play Tournament Matches</span>
+            <ArrowRight size={13} />
           </button>
         </div>
       )}

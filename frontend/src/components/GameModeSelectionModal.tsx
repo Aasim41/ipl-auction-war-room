@@ -111,9 +111,6 @@ export default function GameModeSelectionModal({
         className="relative w-full max-w-3xl bg-slate-900/95 border border-white/15 rounded-3xl p-4 sm:p-7 shadow-2xl flex flex-col gap-4 overflow-hidden my-auto max-h-[96vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Subtle Ambient Turf Floodlight Cone */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-28 bg-gradient-to-r from-amber-500/15 via-emerald-500/15 to-sky-500/15 blur-3xl pointer-events-none" />
-
         {/* Modal Header: Purely Method to Play */}
         <div className="relative z-10 flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
@@ -172,7 +169,7 @@ export default function GameModeSelectionModal({
             }}
             className={`flex-1 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeTab === 'scratch'
-                ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-md font-bold'
+                ? 'bg-emerald-500 text-slate-950 shadow-md font-bold'
                 : 'text-gray-400 hover:text-white'
             }`}
           >
@@ -297,7 +294,7 @@ export default function GameModeSelectionModal({
 
             <button
               onClick={handleChooseScratchMode}
-              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-600 to-purple-600 hover:from-sky-400 active:scale-95 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-sky-500/20 cursor-pointer transition-all"
+              className="w-full py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all"
             >
               <Sparkles size={15} />
               <span>Build From Scratch</span>

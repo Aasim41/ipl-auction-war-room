@@ -1361,7 +1361,7 @@ export default function BallByBallMatchSimulator({
           setEventBanner({
             text: `OVER 2: ${currentBowlSquad[nextIdx]?.name || 'Opening Bowler 2'}`,
             subtext: `Second opening bowler operates from opposite end`,
-            color: 'from-sky-500 to-indigo-600'
+            color: 'from-sky-500 to-cyan-600'
           });
           setTimeout(() => setEventBanner(null), 2000);
         } else if (currentOver === 1) {
@@ -1383,7 +1383,7 @@ export default function BallByBallMatchSimulator({
           setEventBanner({
             text: `OVER 4: ${currentBowlSquad[nextIdx]?.name || 'Opening Bowler 2'}`,
             subtext: `Opening spell continues (2nd over)`,
-            color: 'from-sky-500 to-indigo-600'
+            color: 'from-sky-500 to-cyan-600'
           });
           setTimeout(() => setEventBanner(null), 2000);
         } else {
@@ -2067,9 +2067,9 @@ export default function BallByBallMatchSimulator({
     }
 
     setEventBanner({
-      text: `⚡ OVER COMPLETED • ${overRunsGained} RUNS${overWktsLost > 0 ? ` • ${overWktsLost} WKT` : ''}`,
+      text: `OVER COMPLETED • ${overRunsGained} RUNS${overWktsLost > 0 ? ` • ${overWktsLost} WKT` : ''}`,
       subtext: `${bowler.name} finishes the over • Score: ${curTotalRuns}/${curTotalWickets}`,
-      color: 'from-amber-500 via-indigo-600 to-slate-900'
+      color: 'from-amber-500 via-amber-600 to-slate-900'
     });
     setTimeout(() => setEventBanner(null), 1800);
 
@@ -2834,12 +2834,6 @@ export default function BallByBallMatchSimulator({
                     )}
                   </div>
                   
-                  {/* Corner Stadium Floodlight Glows */}
-                  <div className="absolute top-0 left-0 w-48 h-48 bg-amber-100/20 rounded-full blur-3xl pointer-events-none" />
-                  <div className="absolute top-0 right-0 w-48 h-48 bg-sky-100/20 rounded-full blur-3xl pointer-events-none" />
-                  <div className="absolute bottom-0 left-0 w-48 h-48 bg-emerald-300/10 rounded-full blur-3xl pointer-events-none" />
-                  <div className="absolute bottom-0 right-0 w-48 h-48 bg-emerald-300/10 rounded-full blur-3xl pointer-events-none" />
-
                   {/* SVG Stadium Field Turf & Marking Rings */}
                   <svg className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1000 600">
                     <defs>

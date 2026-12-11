@@ -4,10 +4,11 @@ import { useStore } from '../../store/useStore'
 import { useCampaignStore } from '../../store/useCampaignStore'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
-import { ChevronRight, Trophy, MapPin, Users, Compass, Shield, ArrowRight, ArrowLeft } from 'lucide-react'
+import { ChevronRight, Trophy, MapPin, Users, Compass, Shield, ArrowRight, ArrowLeft, Check } from 'lucide-react'
 import { STADIUMS } from '../../data/stadiums'
 import gsap from 'gsap'
 import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
+import TeamLogo from '../../components/TeamLogo'
 
 const teams = [
   { id: 'csk',  name: 'Chennai Super Kings',         short: 'CSK',  color: '#fbbf24', emoji: '🦁', titles: '5x Champions', stadium: 'Chepauk (M. A. Chidambaram)', city: 'Chennai' },
@@ -88,42 +89,34 @@ export default function SelectTeamPage() {
         <span>Back</span>
       </button>
 
-      {/* Dynamic Floodlight Beam from Top */}
-      <div 
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[550px] pointer-events-none transition-all duration-700 blur-3xl opacity-20"
-        style={{
-          background: `radial-gradient(ellipse at 50% 0%, ${activeTeam.color}, transparent 70%)`
-        }}
-      />
-
       <div className="relative z-10 max-w-6xl mx-auto w-full text-center">
         
         {/* Header */}
         <div className="mb-4 sm:mb-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-[10px] sm:text-xs font-semibold text-gray-300 mb-2 tracking-wider uppercase">
-            <span>🏏</span>
-            <span>CHOOSE YOUR FRANCHISE & HOME GROUND</span>
+            <Shield size={12} className="text-amber-400" />
+            <span>CHOOSE YOUR FRANCHISE &amp; HOME GROUND</span>
           </div>
 
           <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white mb-2">
-            SELECT YOUR <span style={{ color: activeTeam.color }} className="transition-colors duration-500">FRANCHISE FORTRESS</span>
+            SELECT YOUR <span style={{ color: activeTeam.color }} className="transition-colors duration-500">FRANCHISE</span>
           </h1>
           <p className="text-xs sm:text-sm text-gray-400 max-w-lg mx-auto font-light">
-            Each franchise operates from their iconic home stadium, dictating pitch behavior, boundary tactics, and War Room budget priorities.
+            Each franchise plays at their home stadium, shaping pitch behavior, boundary tactics, and squad strategy.
           </p>
         </div>
 
         {/* Active Fortress Preview Strip */}
-        <div className="mb-8 p-4 rounded-2xl border border-white/10 bg-slate-950/70 backdrop-blur-md max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-left transition-all duration-500">
+        <div className="mb-8 p-4 rounded-2xl border border-white/10 bg-slate-950/75 backdrop-blur-md max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-left transition-all duration-500">
           <div className="flex items-center gap-3.5">
             <div 
-              className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl border"
+              className="w-12 h-12 rounded-xl flex items-center justify-center border p-1 shrink-0"
               style={{
                 backgroundColor: `${activeTeam.color}20`,
                 borderColor: `${activeTeam.color}60`,
               }}
             >
-              {activeTeam.emoji}
+              <TeamLogo teamId={activeTeam.id} size={32} />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -159,7 +152,7 @@ export default function SelectTeamPage() {
             const isSelected = (selectedTeam || theme) === team.id
             const isHovered = hoveredTeam === team.id
             const stadium = STADIUMS[team.id] || STADIUMS.rcb
-            const existingCampaign = Object.values(campaigns).find(c => c.teamId === team.id)
+            const existingCampaign = Object.values(campaigns).find(c => c.teamId === team.id && c.userId === currentUserId)
 
             return (
               <div
@@ -180,17 +173,17 @@ export default function SelectTeamPage() {
                 {/* Active Selection Checkmark Badge */}
                 {isSelected && (
                   <div
-                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full flex items-center justify-center text-black text-[10px] font-black z-20 shadow-lg"
+                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full flex items-center justify-center text-black z-20 shadow-lg"
                     style={{ backgroundColor: team.color }}
                   >
-                    ✓
+                    <Check size={12} strokeWidth={3} />
                   </div>
                 )}
 
                 <div>
                   {/* Top Icon & Short code */}
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-2xl">{team.emoji}</span>
+                    <TeamLogo teamId={team.id} size={28} />
                     <div className="flex items-center gap-1">
                       {existingCampaign && (
                         <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[8px] font-black uppercase border border-amber-500/40">

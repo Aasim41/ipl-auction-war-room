@@ -10,12 +10,12 @@ interface GameLoadingScreenProps {
 }
 
 const BOOT_LOGS = [
-  'Initializing BCCI IPL 2027 Official Tournament Engine...',
-  'Loading 250+ Player Auction Contracts & T20 Power Indices...',
-  'Calibrating 10 Stadium Pitch Fortresses & Dew Models...',
-  'Booting AI Rival War Rooms (CSK, MI, KKR, SRH, RR, DC, PBKS, LSG, GT)...',
-  'Synthesizing 74-Match IPL Schedule & Round-by-Round Fixtures...',
-  'All Systems Calibrated. Welcome to the War Room, General Manager!'
+  'Loading 2027 IPL franchise squads...',
+  'Loading 250+ player contracts and ratings...',
+  'Setting up stadium pitch conditions...',
+  'Preparing rival franchise bidding bots...',
+  'Generating 74-match tournament schedule...',
+  'Ready to enter War Room.'
 ]
 
 export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoadingScreenProps) {
@@ -70,12 +70,6 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
       }}
       className="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-between p-3 sm:p-5 overflow-y-auto select-none touch-pan-y"
     >
-      {/* Dynamic Animated Background Mesh */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-gradient-to-tr from-amber-500/15 via-rose-600/10 to-sky-500/15 blur-3xl animate-pulse" />
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff08_1px,transparent_1px)] [background-size:20px_20px]" />
-      </div>
-
       {/* Top Gaming Bar with ALWAYS-VISIBLE Skip/Enter CTA */}
       <div className="relative z-20 w-full flex items-center justify-between text-xs text-gray-400 font-mono py-1 px-1 sm:px-3">
         <div className="flex items-center gap-2">
@@ -102,16 +96,14 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
       {/* Center Cinematic Logo & Animation (Edge-to-edge responsive for mobile) */}
       <div className="relative z-10 flex flex-col items-center text-center w-full max-w-2xl my-auto py-1 sm:py-3 px-2">
         
-        {/* Pulsing Trophy & Gavel Icon Badge */}
+        {/* Trophy & Gavel Icon Badge */}
         <div className="relative mb-1.5 sm:mb-3">
-          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-500 via-amber-600 to-rose-600 p-[2px] shadow-[0_0_35px_rgba(245,158,11,0.4)]">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 p-[2px] shadow-xl">
             <div className="w-full h-full bg-slate-950 rounded-2xl flex items-center justify-center relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-t from-amber-500/20 to-transparent" />
-              <Trophy size={24} className="text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.8)] sm:w-8 sm:h-8" />
-              <Gavel size={12} className="absolute bottom-1 right-1 text-rose-400 drop-shadow-md sm:w-3.5 sm:h-3.5" />
+              <Trophy size={24} className="text-amber-400 sm:w-8 sm:h-8" />
+              <Gavel size={12} className="absolute bottom-1 right-1 text-rose-400 sm:w-3.5 sm:h-3.5" />
             </div>
           </div>
-          <div className="absolute -inset-2 rounded-2xl bg-amber-500/20 blur-lg -z-10 animate-pulse" />
         </div>
 
         {/* Game Title */}

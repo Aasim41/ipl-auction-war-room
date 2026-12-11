@@ -128,10 +128,6 @@ export function ChampionshipCelebrationModal({
 
         {/* Golden Trophy Visual */}
         <div className="relative my-3 flex items-center justify-center">
-          <div 
-            className="absolute w-40 h-40 rounded-full blur-2xl opacity-60"
-            style={{ backgroundColor: theme.primary }}
-          />
           <div className="relative flex flex-col items-center">
             <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 p-0.5 shadow-2xl flex items-center justify-center border-2 border-amber-200">
               <Trophy size={64} className="text-slate-950 drop-shadow-md" />
@@ -171,7 +167,7 @@ export function ChampionshipCelebrationModal({
           </div>
           <div className="p-1.5 rounded-xl bg-slate-950/60 border border-white/5">
             <span className="text-[10px] text-gray-400 block uppercase font-bold">Cabinet</span>
-            <span className="text-amber-400 font-black text-sm">🏆 Gold Cup</span>
+            <span className="text-amber-400 font-black text-sm">Gold Cup</span>
           </div>
         </div>
 

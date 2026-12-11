@@ -26,7 +26,10 @@ import {
   Award,
   Play,
   TrendingUp,
-  TrendingDown
+  TrendingDown,
+  X,
+  Target,
+  Award as AwardIcon
 } from 'lucide-react';
 import { useCampaignStore, CampaignPlayer, sortCricketBattingOrder, computeOptimalPlayingXI } from '../../store/useCampaignStore';
 import { getFranchise } from '../../data/franchises';
@@ -498,9 +501,9 @@ export default function PlayingXIPage() {
                 </div>
                 <button 
                   onClick={() => setStrategyToast(null)}
-                  className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 hover:text-white text-xs cursor-pointer"
+                  className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 hover:text-white cursor-pointer"
                 >
-                  ✕
+                  <X size={14} />
                 </button>
               </div>
             )}
@@ -533,7 +536,7 @@ export default function PlayingXIPage() {
                         : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    🏏 Bat First
+                    Bat First
                   </button>
                   <button
                     onClick={() => {
@@ -551,7 +554,7 @@ export default function PlayingXIPage() {
                         : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    🎯 Bowl First
+                    Bowl First
                   </button>
                 </div>
 
@@ -598,7 +601,7 @@ export default function PlayingXIPage() {
                     }}
                     className="px-2 py-0.5 rounded-lg border font-bold shadow-sm"
                   >
-                    {isCompliant ? '✓ 4 OS • 1 WK • 5 Bowl' : '⚠️ Rule Warning'}
+                    {isCompliant ? '4 OS • 1 WK • 5 Bowl' : 'Rule Warning'}
                   </span>
                 </div>
               </div>
@@ -611,7 +614,8 @@ export default function PlayingXIPage() {
                 }}
                 className="w-full min-w-0 overflow-hidden flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-mono"
               >
-                <span style={{ color: myTheme.primary }} className="font-bold shrink-0">🏟️ {currentInsight.title.split('(')[0].trim()}:</span>
+                <MapPin size={10} style={{ color: myTheme.primary }} className="shrink-0" />
+                <span style={{ color: myTheme.primary }} className="font-bold shrink-0">{currentInsight.title.split('(')[0].trim()}:</span>
                 <span className="text-white font-bold truncate">{currentInsight.boost}</span>
                 <span className="text-gray-300 truncate hidden sm:inline">• {currentInsight.behavior}</span>
               </div>
@@ -631,7 +635,7 @@ export default function PlayingXIPage() {
                   style={{ color: myTheme.primary }}
                   className="text-xs font-black uppercase font-mono tracking-wider"
                 >
-                  {lineupMode === 'bat_first' ? '🏏 Bat-First Lineup' : '🎯 Bowl-First Lineup'}
+                  {lineupMode === 'bat_first' ? 'Bat-First Lineup' : 'Bowl-First Lineup'}
                 </span>
                 <span 
                   style={{
@@ -722,7 +726,7 @@ export default function PlayingXIPage() {
                                   }}
                                   className="text-[8.5px] px-1.5 py-0.2 rounded font-black font-mono shrink-0 shadow-sm flex items-center gap-1 animate-pulse"
                                 >
-                                  🧢 ORANGE CAP
+                                  ORANGE CAP
                                 </span>
                               )}
                               {isPurpleCap && (
@@ -732,9 +736,9 @@ export default function PlayingXIPage() {
                                     color: '#ffffff',
                                     border: '1px solid #e9d5ff',
                                   }}
-                                  className="text-[8.5px] px-1.5 py-0.2 rounded font-black font-mono shrink-0 shadow-sm flex items-center gap-1 animate-pulse"
+                                  className="text-[8.5px] px-1.5 py-0.2 rounded font-black font-mono shrink-0 shadow-sm flex items-center gap-1"
                                 >
-                                  🧢 PURPLE CAP
+                                  PURPLE CAP
                                 </span>
                               )}
                             </div>
@@ -816,8 +820,8 @@ export default function PlayingXIPage() {
                             <span className="text-gray-300 font-bold truncate block">{(player as any).bowlingStyle || 'None / Part-time'}</span>
                           </div>
                           <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                            <span className="text-[10px] text-gray-400 block">Fortress Fit</span>
-                            <span className="text-emerald-400 font-bold">✓ 94% Synergy</span>
+                            <span className="text-[10px] text-gray-400 block">Venue Fit</span>
+                            <span className="text-emerald-400 font-bold">94% Match</span>
                           </div>
                         </div>
                       )}
@@ -1067,7 +1071,7 @@ export default function PlayingXIPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-mono uppercase font-black tracking-widest text-amber-300">
-                      {userWonFinal ? '🏆 Champions of India' : `${franchise.name} Trophy Cabinet`}
+                      {userWonFinal ? 'Champions of India' : `${franchise.name} Trophy Cabinet`}
                     </span>
                     <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black">
                       Official Silverware
@@ -1110,7 +1114,7 @@ export default function PlayingXIPage() {
                   <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-md">
-                        🧢
+                        <Award size={16} />
                       </div>
                       <div>
                         <h3 className="text-sm font-black text-amber-400 font-display uppercase tracking-wider">
@@ -1205,7 +1209,7 @@ export default function PlayingXIPage() {
                   <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center font-black shadow-md">
-                        🧢
+                        <Award size={16} />
                       </div>
                       <div>
                         <h3 className="text-sm font-black text-purple-400 font-display uppercase tracking-wider">
@@ -1322,7 +1326,7 @@ export default function PlayingXIPage() {
                   onClick={() => setBenchDrawerSlotIndex(null)}
                   className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white cursor-pointer"
                 >
-                  ✕
+                  <X size={14} />
                 </button>
               </div>
 

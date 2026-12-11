@@ -29,7 +29,10 @@ import {
   Zap,
   AlertTriangle,
   Info,
-  SkipForward
+  SkipForward,
+  User,
+  Plane,
+  Crown
 } from 'lucide-react'
 import { useCampaignStore, CampaignPlayer } from '../../store/useCampaignStore'
 import { CampaignPhaseStepper } from '../../components/CampaignPhaseStepper'
@@ -788,42 +791,42 @@ export default function MiniAuctionPage() {
       if (wkCount === 0) {
         return {
           type: 'urgent',
-          badge: '🚨 URGENT: WICKETKEEPER NEEDED (0/1)',
-          text: `BCCI rules require at least 1 Wicketkeeper! ${currentPlayer.name} resolves your critical vacancy.`
+          badge: 'URGENT: WICKETKEEPER NEEDED (0/1)',
+          text: `BCCI rules require at least 1 Wicketkeeper. ${currentPlayer.name} fills this slot.`
         }
       }
       if (wkCount === 1) {
         return {
           type: 'match',
-          badge: '🎯 TARGET FIT: BACKUP WICKETKEEPER',
-          text: `${currentPlayer.name} provides vital top-order firepower and keeping cover.`
+          badge: 'TARGET FIT: BACKUP WICKETKEEPER',
+          text: `${currentPlayer.name} adds top-order batting and wicketkeeping cover.`
         }
       }
     }
     if (currentPlayer.role === 'BOWL' && bowlCount < 5) {
       return {
         type: 'urgent',
-        badge: `🚨 BOWLING DEFICIT: ONLY ${bowlCount}/5 BOWLERS`,
-        text: `Playing XI requires 5 frontline bowling options. ${currentPlayer.name} strengthens bowling attack.`
+        badge: `BOWLING NEED: ONLY ${bowlCount}/5 BOWLERS`,
+        text: `Playing XI requires 5 bowling options. ${currentPlayer.name} strengthens your attack.`
       }
     }
     if (currentPlayer.role === 'BAT' && batCount < 4) {
       return {
         type: 'match',
-        badge: `🎯 BATTING NEED (${batCount} in squad)`,
-        text: `${currentPlayer.name} solidifies top-to-middle order anchor depth.`
+        badge: `BATTING NEED (${batCount} in squad)`,
+        text: `${currentPlayer.name} strengthens top and middle-order depth.`
       }
     }
     if (currentPlayer.powerIndex >= 90) {
       return {
         type: 'marquee',
-        badge: `🌟 MARQUEE ICON`,
-        text: `Elite game-changer with high match-winning pedigree.`
+        badge: 'MARQUEE PLAYER',
+        text: 'Proven match-winner with high overall T20 rating.'
       }
     }
     return {
       type: 'info',
-      badge: `📋 ${currentPlayer.role} AVAILABLE`,
+      badge: `${currentPlayer.role} AVAILABLE`,
       text: `${currentPlayer.name} • Ex-${currentPlayer.formerTeam || 'Franchise'} • Base ₹${currentPlayer.basePrice} Cr`
     }
   }
@@ -880,7 +883,8 @@ export default function MiniAuctionPage() {
                 className="px-4 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md cursor-pointer hover:scale-[1.02] active:scale-95 transition-all shrink-0"
                 title="Proceed to Playing XI"
               >
-                <span>Proceed to XI ➔</span>
+                <span>Proceed to XI</span>
+                <ArrowRight size={13} />
               </button>
             )}
           </div>
@@ -931,10 +935,10 @@ export default function MiniAuctionPage() {
           className="flex lg:hidden items-center justify-between gap-1.5 p-1.5 rounded-2xl border overflow-x-auto scrollbar-none shrink-0 shadow-lg"
         >
           {[
-            { id: 'stage', label: '🔨 Gavel Stage' },
-            { id: 'pool', label: `📋 Pool (${auctionPool.length})` },
-            { id: 'squads', label: '👥 Squads' },
-            { id: 'ledger', label: `💰 Sold (${soldLog.length})` },
+            { id: 'stage', label: 'Stage' },
+            { id: 'pool', label: `Pool (${auctionPool.length})` },
+            { id: 'squads', label: 'Squads' },
+            { id: 'ledger', label: `Sold (${soldLog.length})` },
           ].map(tab => (
             <button
               key={tab.id}
@@ -1026,10 +1030,10 @@ export default function MiniAuctionPage() {
                 </div>
                 <button
                   onClick={() => setSkipNotification(null)}
-                  className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white text-xs cursor-pointer shrink-0"
+                  className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white cursor-pointer shrink-0"
                   aria-label="Dismiss notification"
                 >
-                  ✕
+                  <X size={14} />
                 </button>
               </div>
             )}
@@ -1106,9 +1110,9 @@ export default function MiniAuctionPage() {
                         color: hasActiveBid ? currentBidderTheme.pillText : '#CBD5E1',
                         borderColor: hasActiveBid ? currentBidderTheme.cardBorder : 'rgba(255, 255, 255, 0.1)',
                       }}
-                      className="w-14 h-14 rounded-2xl border flex items-center justify-center text-3xl shadow-xl shrink-0"
+                      className="w-14 h-14 rounded-2xl border flex items-center justify-center shadow-xl shrink-0"
                     >
-                      🏏
+                      <User size={26} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -1128,9 +1132,10 @@ export default function MiniAuctionPage() {
                               backgroundColor: hasActiveBid ? currentBidderTheme.pillBg : 'rgba(59, 130, 246, 0.18)',
                               color: hasActiveBid ? currentBidderTheme.pillText : '#93C5FD',
                             }}
-                            className="px-2 py-0.5 rounded-lg text-[10px] font-black font-mono shadow-sm"
+                            className="px-2 py-0.5 rounded-lg text-[10px] font-black font-mono shadow-sm inline-flex items-center gap-1"
                           >
-                            OVERSEAS ✈
+                            <span>OVERSEAS</span>
+                            <Plane size={10} />
                           </span>
                         )}
                         {currentPlayer.formerTeam && (
@@ -1144,7 +1149,7 @@ export default function MiniAuctionPage() {
                       
                       <div className="flex items-center gap-2 mt-1 text-xs font-mono">
                         <span className="text-gray-300">Base: <strong className="text-white font-black">₹{currentPlayer.basePrice} Cr</strong></span>
-                        <span className="text-white/70 text-[10px] ml-1 font-bold">{expandedLot ? '▲ Hide Details' : '▼ View Telemetry'}</span>
+                        <span className="text-white/70 text-[10px] ml-1 font-bold">{expandedLot ? 'Hide Details' : 'Player Details'}</span>
                       </div>
                     </div>
                   </div>
@@ -1168,7 +1173,13 @@ export default function MiniAuctionPage() {
                       {hasActiveBid ? (
                         <>
                           <TeamLogo teamId={highestBidder === campaign.teamId ? campaign.teamId : highestBidder} size={18} />
-                          <span>{isUserHighest ? '👑 YOU HOLD BID' : (getFranchise(highestBidder)?.short || highestBidder.toUpperCase())}</span>
+                          {isUserHighest ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Crown size={12} /> YOU HOLD BID
+                            </span>
+                          ) : (
+                            <span>{getFranchise(highestBidder)?.short || highestBidder.toUpperCase()}</span>
+                          )}
                         </>
                       ) : (
                         <span className="text-gray-400 font-mono tracking-wide">WAITING FOR OPENING BID</span>
@@ -1200,8 +1211,8 @@ export default function MiniAuctionPage() {
                       <span className="text-sky-300 font-bold">{bidHistory.length} paddles</span>
                     </div>
                     <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                      <span className="text-[9px] text-gray-400 block">Synergy Score</span>
-                      <span className="text-emerald-400 font-bold">✓ 91% Match</span>
+                      <span className="text-[9px] text-gray-400 block">Team Fit</span>
+                      <span className="text-emerald-400 font-bold">91% Match</span>
                     </div>
                   </div>
                 )}
@@ -1737,12 +1748,12 @@ export default function MiniAuctionPage() {
             </button>
 
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-2xl">
-                🏏
+              <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                <User size={26} />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[9px] font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[9px] font-mono font-bold">
                     {previewPlayer.role}
                   </span>
                   {previewPlayer.is_overseas && (
