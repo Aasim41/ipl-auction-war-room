@@ -683,11 +683,14 @@ export default function BallByBallMatchSimulator({
     setupMatchTeams(true);
   }, [isOpen, currentMatchKey]);
 
-  // Auto-persist mid-match simulation state whenever scores/overs update
+  // Debounced auto-persist mid-match simulation state so rapid ball ticks stay 60fps
   useEffect(() => {
     if (!isOpen || matchDone || tossPhase !== 'arena' || !inn1 || !inn2) return;
     if (matchInitializedKeyRef.current !== currentMatchKey) return;
-    persistMatchState({ isFreeHit });
+    const t = setTimeout(() => {
+      persistMatchState({ isFreeHit });
+    }, 250);
+    return () => clearTimeout(t);
   }, [isOpen, matchDone, tossPhase, inn1, inn2, currentInnings, strikerIdx, nonStrikerIdx, currentBowlerIdx, isFreeHit, currentMatchKey]);
 
   const handleSpinCoin = () => {

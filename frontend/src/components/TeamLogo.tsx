@@ -61,10 +61,11 @@ export default function TeamLogo({
 }: TeamLogoProps) {
   const [imgError, setImgError] = useState(false);
   const tid = (teamId || 'mi').toLowerCase().trim();
-  const teamMeta = CANONICAL_TEAM_IDS[tid] || { id: tid, name: tid.toUpperCase(), color: '#f59e0b' };
+  const knownTeam = CANONICAL_TEAM_IDS[tid];
+  const teamMeta = knownTeam || { id: tid, name: tid.toUpperCase(), color: '#f59e0b' };
   const canonicalId = teamMeta.id;
 
-  if (!imgError) {
+  if (!imgError && knownTeam) {
     return (
       <img
         src={`/teams/${canonicalId}.png`}

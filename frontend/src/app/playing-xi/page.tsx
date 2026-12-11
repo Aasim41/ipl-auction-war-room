@@ -433,8 +433,8 @@ export default function PlayingXIPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-transparent text-white flex flex-col safe-page-top pb-16 w-full max-w-full overflow-x-hidden select-none">
-      <main className="w-full max-w-7xl mx-auto px-3 sm:px-4 py-3 sm:py-4 flex flex-col gap-4">
+    <div className="min-h-[100dvh] bg-transparent text-white flex flex-col safe-page-top pb-4 w-full max-w-full overflow-x-hidden select-none">
+      <main className="w-full max-w-7xl mx-auto px-3 sm:px-4 py-2 sm:py-3 flex flex-col gap-3">
 
         {/* ════════════════════════════════════════════════════════════════════ */}
         {/* SEPARATE SCREEN: SELECT THE 12 PLAYING (Shown when Match Starts)     */}
@@ -590,7 +590,7 @@ export default function PlayingXIPage() {
                 </span>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5">
                 {fullPlayingXI.map((player, index) => {
                   const isExpanded = expandedPlayerId === player.player_id;
                   return (
@@ -599,7 +599,7 @@ export default function PlayingXIPage() {
                       style={{
                         borderLeftColor: myTheme.primary,
                         borderLeftWidth: '3px',
-                        animationDelay: `${Math.min(index * 25, 250)}ms`
+                        animationDelay: `${Math.min(index * 20, 200)}ms`
                       }}
                       className="rounded-xl bg-slate-950/85 border border-white/10 hover:border-white/25 transition-all overflow-hidden animate-card-deal"
                     >
@@ -609,7 +609,7 @@ export default function PlayingXIPage() {
                           gameAudio.playUiTap('light');
                           triggerGameHaptic('light');
                         }}
-                        className="py-2 px-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-white/[0.03]"
+                        className="py-1.5 px-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-white/[0.03]"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <div
@@ -880,7 +880,7 @@ export default function PlayingXIPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2.5 max-h-[650px] overflow-y-auto overscroll-contain touch-pan-y pr-1">
+                <div className="space-y-2 max-h-[calc(100dvh-13.5rem)] min-h-[260px] overflow-y-auto overscroll-contain touch-pan-y pr-1">
                   {displayedSchedule.map((fixture) => {
                     const isCurrent = fixture.status === 'CURRENT';
                     const isDone = fixture.status === 'COMPLETED';
@@ -890,7 +890,7 @@ export default function PlayingXIPage() {
                     return (
                       <div
                         key={fixture.matchNo}
-                        className={`p-2.5 sm:p-3 rounded-2xl border transition-all ${
+                        className={`cv-auto p-2.5 sm:p-3 rounded-2xl border transition-all ${
                           isCurrent
                             ? 'bg-slate-900 border-amber-500/70 shadow-lg shadow-amber-500/10 ring-1 ring-amber-500/30'
                             : isDone

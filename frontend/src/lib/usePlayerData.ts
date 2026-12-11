@@ -26,8 +26,11 @@ export interface Player {
   statsSummary?: string
 }
 
-// Generate complete offline master player pool
+let CACHED_BUNDLED_POOL: Player[] | null = null
+
+// Generate complete offline master player pool (cached once in memory)
 export function getBundledPlayerPool(): Player[] {
+  if (CACHED_BUNDLED_POOL) return CACHED_BUNDLED_POOL
   const all: Player[] = []
   const seen = new Set<string>()
 
@@ -95,7 +98,8 @@ export function getBundledPlayerPool(): Player[] {
     }
   })
 
-  return all
+  CACHED_BUNDLED_POOL = all
+  return CACHED_BUNDLED_POOL
 }
 
 export function usePlayerData() {

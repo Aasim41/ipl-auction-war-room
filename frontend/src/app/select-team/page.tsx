@@ -84,7 +84,7 @@ export default function SelectTeamPage() {
   if (!mounted) return null
 
   return (
-    <div ref={containerRef} className="min-h-screen relative overflow-x-hidden touch-pan-y p-3 sm:p-6 pt-[calc(max(env(safe-area-inset-top,0px),14px)+3.2rem)] pb-16 flex flex-col justify-between text-white w-full max-w-full">
+    <div ref={containerRef} className="min-h-[100dvh] relative overflow-x-hidden touch-pan-y p-3 sm:p-5 pt-[calc(max(env(safe-area-inset-top,0px),12px)+2.8rem)] pb-6 flex flex-col justify-between text-white w-full max-w-full">
 
       {/* Top Left Back Button */}
       <button
@@ -114,7 +114,7 @@ export default function SelectTeamPage() {
         </div>
 
         {/* Active Fortress Preview Strip */}
-        <div className="mb-8 p-4 rounded-2xl border border-white/10 bg-slate-950/75 backdrop-blur-md max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-left transition-all duration-500">
+        <div className="mb-4 p-3 rounded-2xl border border-white/10 bg-slate-950/75 backdrop-blur-md max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-left transition-all duration-500">
           <div className="flex items-center gap-3.5">
             <div 
               className="w-12 h-12 rounded-xl flex items-center justify-center border p-1 shrink-0"
@@ -238,7 +238,7 @@ export default function SelectTeamPage() {
         </div>
 
         {/* Enter Squad War Room Button */}
-        <div className="mt-10 flex justify-center">
+        <div className="mt-5 flex justify-center">
           <button
             onClick={() => handleSelect(selectedTeam || theme || 'rcb')}
             className="px-10 py-4 rounded-2xl font-display text-lg font-bold tracking-wider text-black flex items-center gap-3 transition-all transform hover:scale-105 active:scale-95 shadow-2xl cursor-pointer"

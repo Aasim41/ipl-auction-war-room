@@ -434,3 +434,9 @@ body::before {
   transform: scale(0.96);
 }
 
+/* ─── GPU / Paint Optimization for Long Lists ─── */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 84px;
+}
+

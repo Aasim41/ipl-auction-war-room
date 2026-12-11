@@ -100,7 +100,7 @@ export default function StatsHub() {
   })
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 safe-page-top pb-16">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 safe-page-top pb-4">
       
       {/* Header */}
       <div className="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-white/15 shadow-xl">
@@ -152,10 +152,10 @@ export default function StatsHub() {
       </div>
 
       {/* List Container */}
-      <div className="glass-panel rounded-xl overflow-hidden h-[600px] py-4 border border-white/10">
+      <div className="glass-panel rounded-xl overflow-hidden h-[calc(100dvh-13.5rem)] min-h-[300px] max-h-[600px] py-3 border border-white/10">
         {filteredPlayers.length > 0 ? (
           <List
-            style={{ height: 560, width: '100%' }}
+            style={{ height: '100%', width: '100%' }}
             rowCount={filteredPlayers.length}
             rowHeight={90}
             rowComponent={RowComponent as any}
