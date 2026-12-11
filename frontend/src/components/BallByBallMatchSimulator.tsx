@@ -146,38 +146,132 @@ export interface DynamicFielder {
   isDeep: boolean;
 }
 
+export type AdaptiveBowlingPosture = 'aggressive' | 'normal' | 'defensive';
+
+export function pickFrontlineOpeners(squad: any[]): [number, number] {
+  if (!squad || squad.length < 2) return [0, 0];
+  const scored = squad.slice(0, 11).map((p, idx) => {
+    const roleBoost = p.role === 'BOWL' ? 200 : p.role === 'AR' ? 100 : 0;
+    const pi = Number(p.Power_Index) || 75;
+    return { idx, score: roleBoost + pi };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  return [scored[0].idx, scored[1].idx];
+}
+
+export function analyzeAdaptiveBowling(
+  inn: InningsState | null,
+  currentBatIntent: BattingTactic
+): {
+  posture: AdaptiveBowlingPosture;
+  hotZone: string | null;
+  aggressionRatio: number;
+} {
+  const recent = (inn?.balls || []).filter((b) => !b.isExtra).slice(-8);
+  const currentAgg =
+    currentBatIntent === '4' ||
+    currentBatIntent === '6' ||
+    currentBatIntent === 'ATTACK' ||
+    currentBatIntent === 'ATTACK_OVER' ||
+    currentBatIntent === 'MAXIMUM'
+      ? 1
+      : currentBatIntent === '0' ||
+        currentBatIntent === 'DEFEND' ||
+        currentBatIntent === 'DEFEND_OVER'
+      ? 0
+      : 0.45;
+
+  if (recent.length === 0) {
+    return {
+      posture: currentAgg >= 0.9 ? 'defensive' : currentAgg <= 0.1 ? 'aggressive' : 'normal',
+      hotZone: null,
+      aggressionRatio: currentAgg
+    };
+  }
+
+  let aggPoints = currentAgg * 2;
+  const zoneCounts: Record<string, number> = {};
+  recent.forEach((b) => {
+    if (b.isFour || b.isSix) aggPoints += 1.3;
+    else if (b.runs >= 2) aggPoints += 0.6;
+    else if (b.runs === 0 || b.isWicket) aggPoints -= 0.35;
+    if (b.runs >= 1 && b.shotDirection?.name) {
+      zoneCounts[b.shotDirection.name] = (zoneCounts[b.shotDirection.name] || 0) + 1;
+    }
+  });
+
+  const ratio = Math.max(0, Math.min(1, aggPoints / (recent.length + 2)));
+  const topZone = Object.entries(zoneCounts).sort((a, b) => b[1] - a[1])[0];
+  const hotZone = topZone && topZone[1] >= 2 ? topZone[0] : null;
+
+  let posture: AdaptiveBowlingPosture = 'normal';
+  if (ratio >= 0.52 || currentAgg >= 0.9 && ratio >= 0.38) {
+    posture = 'defensive';
+  } else if (ratio <= 0.24 || (currentAgg === 0 && ratio <= 0.35)) {
+    posture = 'aggressive';
+  }
+
+  return { posture, hotZone, aggressionRatio: ratio };
+}
+
 export function getDynamicFieldPositions(
   ballsBowled: number,
   isSpinner: boolean,
   bowlingTactic: BowlingTactic,
   isLeftHanded: boolean,
-  battingTactic: BattingTactic
-): { fielders: DynamicFielder[]; strategyLabel: string; deepCount: number } {
+  battingTactic: BattingTactic,
+  posture: AdaptiveBowlingPosture = 'normal'
+): { fielders: DynamicFielder[]; strategyLabel: string; deepCount: number; posture: AdaptiveBowlingPosture } {
   const over = Math.floor(ballsBowled / 6) + 1; // 1 to 20
-  const isPowerplay = over <= 6; // Overs 1 - 6: Max 2 fielders outside 30-yd circle
-  const isMiddleOvers = over >= 7 && over <= 15; // Overs 7 - 15: Max 4 outside
+  const isPowerplay = over <= 6; // Umpire Rule: Max 2 fielders outside 30-yd circle
+  const isMiddleOvers = over >= 7 && over <= 15; // Max 4 outside
 
   let rawFielders: Array<{ name: string; x: number; y: number; isDeep: boolean }> = [];
   let strategyLabel = '';
 
   if (isPowerplay) {
-    if (isSpinner) {
-      strategyLabel = 'POWERPLAY (2 DEEP • SPIN TRAP)';
+    // Powerplay respects strict max 2 deep fielders while adapting inner ring aggression
+    if (posture === 'aggressive') {
+      strategyLabel = 'AGGRESSIVE FIELD (SLIPS + CATCHERS)';
+      rawFielders = [
+        { name: '2nd Slip', x: 34, y: 78, isDeep: false },
+        { name: 'Gully', x: 26, y: 69, isDeep: false },
+        { name: 'Short Cover', x: 25, y: 51, isDeep: false },
+        { name: 'Mid-Off', x: 40, y: 34, isDeep: false },
+        { name: 'Mid-On', x: 60, y: 34, isDeep: false },
+        { name: 'Short Mid-Wkt', x: 70, y: 54, isDeep: false },
+        { name: 'Short Leg', x: 62, y: 74, isDeep: false },
+        { name: 'Third Man', x: 20, y: 82, isDeep: true },
+        { name: 'Deep Fine Leg', x: 80, y: 82, isDeep: true }
+      ];
+    } else if (posture === 'defensive') {
+      strategyLabel = 'DEFENSIVE POWERPLAY (BOUNDARY GUARD)';
+      rawFielders = [
+        { name: 'Backward Point', x: 23, y: 63, isDeep: false },
+        { name: 'Cover Ring', x: 22, y: 46, isDeep: false },
+        { name: 'Long-Off Ring', x: 35, y: 29, isDeep: false },
+        { name: 'Long-On Ring', x: 65, y: 29, isDeep: false },
+        { name: 'Square Ring', x: 79, y: 54, isDeep: false },
+        { name: 'Third Man', x: 22, y: 78, isDeep: false },
+        { name: 'Fine Leg', x: 74, y: 78, isDeep: false },
+        { name: 'Deep Cover', x: 14, y: 42, isDeep: true },
+        { name: 'Deep Mid-Wicket', x: 86, y: 44, isDeep: true }
+      ];
+    } else if (isSpinner) {
+      strategyLabel = 'BALANCED POWERPLAY (SPIN RING)';
       rawFielders = [
         { name: 'Slip', x: 38, y: 72, isDeep: false },
-        { name: 'Short Extra Cover', x: 26, y: 55, isDeep: false },
-        { name: 'Cover Point', x: 18, y: 64, isDeep: false },
+        { name: 'Short Cover', x: 26, y: 55, isDeep: false },
+        { name: 'Cover Point', x: 20, y: 64, isDeep: false },
         { name: 'Mid-Off', x: 38, y: 35, isDeep: false },
         { name: 'Mid-On', x: 62, y: 35, isDeep: false },
-        { name: 'Short Mid-Wicket', x: 74, y: 55, isDeep: false },
+        { name: 'Short Mid-Wkt', x: 74, y: 55, isDeep: false },
         { name: 'Short Fine', x: 68, y: 76, isDeep: false },
-        // 2 Outside
         { name: 'Deep Cover', x: 14, y: 44, isDeep: true },
-        { name: 'Deep Mid-Wicket', x: 84, y: 44, isDeep: true },
+        { name: 'Deep Mid-Wicket', x: 84, y: 44, isDeep: true }
       ];
     } else {
-      // Pace in Powerplay
-      strategyLabel = 'POWERPLAY (2 DEEP • ATTACKING SLIPS)';
+      strategyLabel = 'BALANCED POWERPLAY';
       rawFielders = [
         { name: '1st Slip', x: 37, y: 74, isDeep: false },
         { name: 'Gully', x: 30, y: 68, isDeep: false },
@@ -186,109 +280,126 @@ export function getDynamicFieldPositions(
         { name: 'Mid-Off', x: 38, y: 34, isDeep: false },
         { name: 'Mid-On', x: 62, y: 34, isDeep: false },
         { name: 'Square Leg', x: 76, y: 60, isDeep: false },
-        // 2 Outside
         { name: 'Third Man', x: 18, y: 80, isDeep: true },
-        { name: 'Deep Fine Leg', x: 82, y: 80, isDeep: true },
+        { name: 'Deep Fine Leg', x: 82, y: 80, isDeep: true }
       ];
     }
   } else if (isMiddleOvers) {
-    if (isSpinner) {
-      strategyLabel = 'MIDDLE OVERS (4 DEEP • SPIN CHOKE)';
+    if (posture === 'aggressive') {
+      strategyLabel = 'AGGRESSIVE RING (WICKET HUNT)';
+      rawFielders = [
+        { name: 'Slip', x: 37, y: 76, isDeep: false },
+        { name: 'Short Cover', x: 26, y: 52, isDeep: false },
+        { name: 'Mid-Off', x: 38, y: 35, isDeep: false },
+        { name: 'Mid-On', x: 62, y: 35, isDeep: false },
+        { name: 'Short Mid-Wkt', x: 70, y: 52, isDeep: false },
+        { name: 'Catching Leg', x: 64, y: 70, isDeep: false },
+        { name: 'Point', x: 22, y: 62, isDeep: false },
+        { name: 'Long-Off', x: 30, y: 15, isDeep: true },
+        { name: 'Deep Mid-Wkt', x: 84, y: 45, isDeep: true }
+      ];
+    } else if (posture === 'defensive' || isSpinner) {
+      strategyLabel = posture === 'defensive' ? 'DEFENSIVE SPREAD (4 DEEP)' : 'BALANCED MIDDLE (4 DEEP)';
       rawFielders = [
         { name: 'Short Third', x: 32, y: 72, isDeep: false },
         { name: 'Cover', x: 25, y: 52, isDeep: false },
         { name: 'Mid-Off', x: 38, y: 36, isDeep: false },
-        { name: 'Short Mid-Wicket', x: 70, y: 54, isDeep: false },
+        { name: 'Short Mid-Wkt', x: 70, y: 54, isDeep: false },
         { name: 'Square Leg', x: 76, y: 64, isDeep: false },
-        // 4 Outside
-        { name: 'Deep Extra Cover', x: 16, y: 42, isDeep: true },
+        { name: 'Deep Cover', x: 16, y: 42, isDeep: true },
         { name: 'Long-Off', x: 28, y: 15, isDeep: true },
         { name: 'Long-On', x: 72, y: 15, isDeep: true },
-        { name: 'Deep Mid-Wicket', x: 84, y: 45, isDeep: true },
+        { name: 'Deep Mid-Wkt', x: 84, y: 45, isDeep: true }
       ];
     } else {
-      // Pace in Middle Overs
-      strategyLabel = 'MIDDLE OVERS (4 DEEP • RING PRESSURE)';
+      strategyLabel = 'BALANCED RING (4 DEEP)';
       rawFielders = [
         { name: 'Point', x: 22, y: 60, isDeep: false },
         { name: 'Cover', x: 28, y: 48, isDeep: false },
         { name: 'Mid-On', x: 62, y: 36, isDeep: false },
-        { name: 'Short Mid-Wicket', x: 72, y: 56, isDeep: false },
+        { name: 'Short Mid-Wkt', x: 72, y: 56, isDeep: false },
         { name: 'Short Fine', x: 68, y: 74, isDeep: false },
-        // 4 Outside
         { name: 'Third Man', x: 18, y: 82, isDeep: true },
         { name: 'Deep Point', x: 12, y: 52, isDeep: true },
         { name: 'Long-Off', x: 28, y: 14, isDeep: true },
-        { name: 'Deep Mid-Wicket', x: 82, y: 42, isDeep: true },
+        { name: 'Deep Mid-Wkt', x: 82, y: 42, isDeep: true }
       ];
     }
   } else {
-    // Death Overs (Overs 16 - 20) with 5 Deep Fielders
-    if (bowlingTactic === 'YORKER') {
-      strategyLabel = 'DEATH (5 DEEP • YORKER ROPES)';
+    // Death Overs (Overs 16 - 20)
+    if (posture === 'aggressive') {
+      strategyLabel = 'AGGRESSIVE DEATH (STRIKE RING)';
+      rawFielders = [
+        { name: 'Short Third', x: 30, y: 74, isDeep: false },
+        { name: 'Extra Cover', x: 26, y: 48, isDeep: false },
+        { name: 'Mid-Off', x: 38, y: 34, isDeep: false },
+        { name: 'Mid-On', x: 62, y: 34, isDeep: false },
+        { name: 'Catching Wkt', x: 70, y: 56, isDeep: false },
+        { name: 'Short Fine', x: 68, y: 74, isDeep: false },
+        { name: 'Long-Off', x: 26, y: 12, isDeep: true },
+        { name: 'Long-On', x: 74, y: 12, isDeep: true },
+        { name: 'Deep Mid-Wkt', x: 86, y: 46, isDeep: true }
+      ];
+    } else if (bowlingTactic === 'YORKER' || posture === 'defensive') {
+      strategyLabel = 'DEFENSIVE DEATH (5 BOUNDARY RIDERS)';
       rawFielders = [
         { name: 'Extra Cover', x: 26, y: 48, isDeep: false },
         { name: 'Point', x: 22, y: 62, isDeep: false },
         { name: 'Mid-Wicket', x: 72, y: 54, isDeep: false },
         { name: 'Short Fine', x: 68, y: 74, isDeep: false },
-        // 5 Outside guarding ropes
         { name: 'Third Man', x: 16, y: 84, isDeep: true },
         { name: 'Long-Off', x: 26, y: 12, isDeep: true },
         { name: 'Long-On', x: 74, y: 12, isDeep: true },
-        { name: 'Deep Mid-Wicket', x: 85, y: 40, isDeep: true },
-        { name: 'Deep Square Leg', x: 85, y: 68, isDeep: true },
+        { name: 'Deep Mid-Wkt', x: 85, y: 40, isDeep: true },
+        { name: 'Deep Square', x: 85, y: 68, isDeep: true }
       ];
     } else if (bowlingTactic === 'BOUNCER') {
-      strategyLabel = 'DEATH (5 DEEP • HOOK / PULL TRAP)';
+      strategyLabel = 'AGGRESSIVE BOUNCER TRAP';
       rawFielders = [
         { name: 'Point', x: 22, y: 62, isDeep: false },
         { name: 'Cover', x: 28, y: 48, isDeep: false },
         { name: 'Mid-Off', x: 38, y: 36, isDeep: false },
         { name: 'Short Leg', x: 64, y: 68, isDeep: false },
-        // 5 Outside (Leg-side heavy)
         { name: 'Fine Leg Rope', x: 82, y: 84, isDeep: true },
-        { name: 'Deep Square Leg', x: 88, y: 62, isDeep: true },
-        { name: 'Deep Mid-Wicket', x: 84, y: 40, isDeep: true },
+        { name: 'Deep Square', x: 88, y: 62, isDeep: true },
+        { name: 'Deep Mid-Wkt', x: 84, y: 40, isDeep: true },
         { name: 'Long-On', x: 72, y: 12, isDeep: true },
-        { name: 'Third Man', x: 18, y: 82, isDeep: true },
+        { name: 'Third Man', x: 18, y: 82, isDeep: true }
       ];
     } else {
-      // Slower / Good length death defense
-      strategyLabel = 'DEATH (5 DEEP • BOUNDARY PATROL)';
+      strategyLabel = 'BALANCED DEATH (5 DEEP)';
       rawFielders = [
         { name: 'Cover', x: 26, y: 50, isDeep: false },
         { name: 'Mid-Off', x: 38, y: 36, isDeep: false },
         { name: 'Mid-Wicket', x: 72, y: 54, isDeep: false },
         { name: 'Short Fine', x: 68, y: 74, isDeep: false },
-        // 5 Outside
-        { name: 'Deep Backward Point', x: 12, y: 64, isDeep: true },
-        { name: 'Deep Extra Cover', x: 14, y: 38, isDeep: true },
+        { name: 'Deep Point', x: 12, y: 64, isDeep: true },
+        { name: 'Deep Cover', x: 14, y: 38, isDeep: true },
         { name: 'Long-Off', x: 26, y: 12, isDeep: true },
         { name: 'Long-On', x: 74, y: 12, isDeep: true },
-        { name: 'Deep Mid-Wicket', x: 86, y: 45, isDeep: true },
+        { name: 'Deep Mid-Wkt', x: 86, y: 45, isDeep: true }
       ];
     }
   }
 
-  // Adjust for Left-Handed batter by mirroring X axis (100 - x)
   const adjustedFielders: DynamicFielder[] = rawFielders.map((f) => {
     let finalX = f.x;
     let finalName = f.name;
 
     if (isLeftHanded) {
       finalX = 100 - f.x;
-      if (finalName.includes('Cover') || finalName.includes('Point') || finalName.includes('Third Man')) {
-        finalName = finalName.replace('Cover', 'Mid-Wicket').replace('Point', 'Square Leg').replace('Third Man', 'Fine Leg');
-      } else if (finalName.includes('Mid-Wicket') || finalName.includes('Square Leg') || finalName.includes('Fine Leg')) {
-        finalName = finalName.replace('Mid-Wicket', 'Cover').replace('Square Leg', 'Point').replace('Fine Leg', 'Third Man');
+      if (finalName.includes('Cover') || finalName.includes('Point') || finalName.includes('Third')) {
+        finalName = finalName.replace('Cover', 'Mid-Wkt').replace('Point', 'Square Leg').replace('Third Man', 'Fine Leg').replace('Short Third', 'Short Fine');
+      } else if (finalName.includes('Mid-Wkt') || finalName.includes('Square') || finalName.includes('Fine')) {
+        finalName = finalName.replace('Mid-Wkt', 'Cover').replace('Square Leg', 'Point').replace('Fine Leg', 'Third Man').replace('Short Fine', 'Short Third');
       }
     }
 
     let finalY = f.y;
     if (battingTactic === 'MAXIMUM' && !f.isDeep) {
-      finalY = Math.max(12, f.y - 3);
+      finalY = Math.max(15, f.y - 3);
     } else if (battingTactic === 'DEFEND' && !f.isDeep) {
-      finalY = Math.min(80, f.y + 3);
+      finalY = Math.min(78, f.y + 3);
     }
 
     return {
@@ -300,7 +411,7 @@ export function getDynamicFieldPositions(
   });
 
   const deepCount = adjustedFielders.filter(f => f.isDeep).length;
-  return { fielders: adjustedFielders, strategyLabel, deepCount };
+  return { fielders: adjustedFielders, strategyLabel, deepCount, posture };
 }
 
 export default function BallByBallMatchSimulator({
@@ -561,13 +672,16 @@ export default function BallByBallMatchSimulator({
       isComplete: false
     };
 
+    const [open1, open2] = pickFrontlineOpeners(firstBowlSquad);
+    setOpeningBowler1Idx(open1);
+    setOpeningBowler2Idx(open2);
     setInn1(initInn1);
     setInn2(initInn2);
     setCurrentInnings(1);
     setStrikerIdx(0);
     setNonStrikerIdx(1);
     setNextBatterIdx(2);
-    setCurrentBowlerIdx(0);
+    setCurrentBowlerIdx(open1);
     setIsFreeHit(false);
     setMatchDone(false);
     setIsPlaying(false);
@@ -913,7 +1027,8 @@ export default function BallByBallMatchSimulator({
       }
     }
 
-    const striker = currentBatSquad[effectiveStrikerIdx]?.name || 'Batter';
+    const strikerObj = currentBatSquad[effectiveStrikerIdx] || currentBatSquad[0];
+    const striker = strikerObj?.name || 'Batter';
     const nonStriker = currentBatSquad[effectiveNonStrikerIdx]?.name || 'Non-Striker';
     
     // Rotate bowlers across all eligible options in Playing XI
@@ -922,8 +1037,13 @@ export default function BallByBallMatchSimulator({
     // Target for chase in 2nd innings
     const chaseTarget = currentInnings === 2 ? inn1.totalRuns + 1 : null;
 
-    // Determine tactics based on Utility AI Profiles
+    // Determine tactics based on Utility AI Profiles + Adaptive Learning
     const rivalAI = getFranchiseAI(rivalFranchise.short || rivalFranchise.id);
+    const activeBatIntentPreview: BattingTactic = isUserBatting
+      ? (customTactic as BattingTactic) || battingTactic
+      : 'ROTATE';
+    const adaptiveSignal = analyzeAdaptiveBowling(activeInn, activeBatIntentPreview);
+
     let botBatTactic: BattingTactic = 'ROTATE';
     let botBowlTactic: BowlingTactic = 'GOOD_LENGTH';
 
@@ -934,7 +1054,6 @@ export default function BallByBallMatchSimulator({
       const botRand = Math.random();
 
       if (rivalFranchise.short === 'CSK') {
-        // CSK: Seasoned anchors, conservative early, explosive finish
         if (isPowerplay) {
           botBatTactic = botRand < 0.35 ? 'DEFEND' : botRand < 0.85 ? 'ROTATE' : 'ATTACK';
         } else if (isDeath) {
@@ -943,25 +1062,12 @@ export default function BallByBallMatchSimulator({
           botBatTactic = botRand < 0.20 ? 'DEFEND' : botRand < 0.75 ? 'ROTATE' : 'ATTACK';
         }
       } else if (rivalFranchise.short === 'SRH' || rivalFranchise.short === 'MI') {
-        // SRH & MI: Hyper-aggressive in powerplays & death overs
         if (isPowerplay) {
-          botBatTactic = botRand < 0.10 ? 'ROTATE' : botRand < 0.55 ? 'ATTACK' : 'MAXIMUM';
+          botBatTactic = botRand < 0.15 ? 'ROTATE' : botRand < 0.60 ? 'ATTACK' : 'MAXIMUM';
         } else if (isDeath) {
           botBatTactic = botRand < 0.70 ? 'MAXIMUM' : 'ATTACK';
         } else {
           botBatTactic = botRand < 0.35 ? 'ROTATE' : botRand < 0.75 ? 'ATTACK' : 'MAXIMUM';
-        }
-      } else if (rivalFranchise.short === 'RR') {
-        // RR: Moneyball analytical valuation & required rate adaptation
-        const reqRate = (chaseTarget && currentInnings === 2) 
-          ? (chaseTarget - activeInn.totalRuns) / Math.max(0.1, (20 - currentOver)) 
-          : 8.5;
-        if (reqRate > 10.5) {
-          botBatTactic = botRand < 0.60 ? 'MAXIMUM' : 'ATTACK';
-        } else if (reqRate > 8.5) {
-          botBatTactic = botRand < 0.50 ? 'ATTACK' : 'ROTATE';
-        } else {
-          botBatTactic = botRand < 0.65 ? 'ROTATE' : botRand < 0.85 ? 'ATTACK' : 'DEFEND';
         }
       } else {
         const pAggr = rivalAI.matchDayBias.powerplayAggression;
@@ -974,22 +1080,31 @@ export default function BallByBallMatchSimulator({
         }
       }
     } else {
-      // Rival Bot is Bowling
-      const isSpinner = bowler.role === 'BOWL' && (bowler.name.includes('Chahal') || bowler.name.includes('Kuldeep') || bowler.name.includes('Ashwin') || bowler.name.includes('Rashid') || bowler.name.includes('Narine') || bowler.name.includes('Jadeja') || bowler.name.includes('Bishnoi') || bowler.name.includes('Axar') || bowler.name.includes('Varun'));
+      // Rival Bot Bowling dynamically adapts Aggressive / Normal / Defensive to User's Playstyle!
+      const isSpinner =
+        bowler.role === 'BOWL' &&
+        ['Chahal', 'Kuldeep', 'Ashwin', 'Rashid', 'Narine', 'Jadeja', 'Bishnoi', 'Axar', 'Varun', 'Zampa', 'Noor', 'Theekshana'].some((sp) =>
+          (bowler.name || '').includes(sp)
+        );
       const botRand = Math.random();
 
-      if (rivalFranchise.short === 'CSK' || isSpinner || rivalAI.matchDayBias.spinPriority > 0.8) {
-        // CSK / Spin choke: Disciplined good length and deceptive slower cutters
-        botBowlTactic = botRand < 0.55 ? 'GOOD_LENGTH' : botRand < 0.85 ? 'SLOWER' : 'YORKER';
-      } else if (rivalFranchise.short === 'MI' || rivalFranchise.short === 'SRH' || rivalAI.matchDayBias.paceAggression > 0.8) {
-        // MI / SRH: Express pace hostility (145+ km/h bouncers & toe-crushing yorkers)
-        botBowlTactic = botRand < 0.45 ? 'YORKER' : botRand < 0.80 ? 'BOUNCER' : 'GOOD_LENGTH';
-      } else if (rivalFranchise.short === 'RR') {
-        // RR: Moneyball variation based on batter strike rate
-        botBowlTactic = botRand < 0.40 ? 'GOOD_LENGTH' : botRand < 0.70 ? 'SLOWER' : 'YORKER';
+      if (adaptiveSignal.posture === 'defensive') {
+        // User is attacking: defend ropes with Yorkers, Slower Cutters & Wide containment
+        botBowlTactic = isSpinner
+          ? (botRand < 0.5 ? 'SLOWER' : 'DEFEND')
+          : (botRand < 0.5 ? 'YORKER' : botRand < 0.82 ? 'SLOWER' : 'DEFEND');
+      } else if (adaptiveSignal.posture === 'aggressive') {
+        // User is blocking/accumulating: hunt wickets aggressively with Bouncers & Stump Attack
+        botBowlTactic = isSpinner
+          ? (botRand < 0.6 ? 'ATTACK' : 'GOOD_LENGTH')
+          : (botRand < 0.5 ? 'BOUNCER' : botRand < 0.85 ? 'ATTACK' : 'GOOD_LENGTH');
       } else {
-        botBowlTactic = botRand < 0.35 ? 'GOOD_LENGTH' : botRand < 0.65 ? 'YORKER' : botRand < 0.85 ? 'SLOWER' : 'BOUNCER';
+        // Balanced phase
+        botBowlTactic = isSpinner
+          ? (botRand < 0.45 ? 'GOOD_LENGTH' : botRand < 0.8 ? 'SLOWER' : 'ATTACK')
+          : (botRand < 0.4 ? 'GOOD_LENGTH' : botRand < 0.68 ? 'YORKER' : botRand < 0.88 ? 'SLOWER' : 'BOUNCER');
       }
+      setBowlingTactic(botBowlTactic);
     }
 
     const activeBatTactic: BattingTactic = isUserBatting 
@@ -1000,14 +1115,25 @@ export default function BallByBallMatchSimulator({
       ? (customTactic as BowlingTactic) || bowlingTactic
       : botBowlTactic;
 
-    // Unified Coach/Umpire Ball Engine (includes bowling tactical counters, extras & Free Hit)
+    const liveAdaptive = isUserBatting
+      ? analyzeAdaptiveBowling(activeInn, activeBatTactic)
+      : { posture: 'normal' as AdaptiveBowlingPosture, hotZone: null, aggressionRatio: 0.45 };
+
+    // Unified Competitive Coach/Umpire Ball Engine
     const outcome = computeBallOutcome(
       activeBatTactic,
       activeBowlTactic,
       bowler.name,
       currentBowlSquad,
       striker,
-      isFreeHit
+      isFreeHit,
+      {
+        bowlerPower: Number(bowler?.Power_Index) || 82,
+        batterPower: Number(strikerObj?.Power_Index) || 82,
+        posture: liveAdaptive.posture,
+        hotZone: liveAdaptive.hotZone,
+        overNumber: currentOver + 1
+      }
     );
 
     const { runs, isWicket, isFour, isSix, dismissal, commentary, shotZone, isExtra, extraType, isRunOut } = outcome;
@@ -1378,11 +1504,15 @@ export default function BallByBallMatchSimulator({
   const handleInningsTransition = (lastUpdatedInn?: InningsState) => {
     setIsFreeHit(false);
     if (currentInnings === 1) {
+      const nextBowlSquad = bat1Squad; // team 1 bowled 2nd -> bowls in innings 2
+      const [open1, open2] = pickFrontlineOpeners(nextBowlSquad);
+      setOpeningBowler1Idx(open1);
+      setOpeningBowler2Idx(open2);
       setCurrentInnings(2);
       setStrikerIdx(0);
       setNonStrikerIdx(1);
       setNextBatterIdx(2);
-      setCurrentBowlerIdx(0);
+      setCurrentBowlerIdx(open1);
       setLastBowlerIdx(null);
       setOpeningBowlersConfirmed(false);
       setOpeningBattersConfirmed(false);
@@ -1535,20 +1665,27 @@ export default function BallByBallMatchSimulator({
     }
   };
 
-  // Unified ball outcome engine with bowling tactical counters, Umpire extras & Free Hit rules
+  // Unified Competitive Ball Outcome Engine (Player Ratings + Adaptive Field & Tactics + Umpire Extras)
   const computeBallOutcome = (
     batTactic: BattingTactic,
     bowlTactic: BowlingTactic,
     bowlerName: string,
     currentBowlSquad: any[],
     strikerName: string,
-    isFreeHitBall: boolean = false
+    isFreeHitBall: boolean = false,
+    ctx?: {
+      bowlerPower?: number;
+      batterPower?: number;
+      posture?: AdaptiveBowlingPosture;
+      hotZone?: string | null;
+      overNumber?: number;
+    }
   ) => {
     const shotZone = SHOT_ZONES[Math.floor(Math.random() * SHOT_ZONES.length)];
 
-    // Check rare Umpire Extras (~1.5% Wide, ~1.2% No-Ball)
+    // Check rare Umpire Extras (~1.6% Wide, ~1.2% No-Ball)
     const extraRoll = Math.random();
-    if (extraRoll < 0.015) {
+    if (extraRoll < 0.016) {
       return {
         runs: 1,
         isWicket: false,
@@ -1558,11 +1695,11 @@ export default function BallByBallMatchSimulator({
         isExtra: true,
         extraType: 'WD' as const,
         dismissal: '',
-        commentary: `WIDE! ${bowlerName} strays down the leg side. +1 extra, re-bowl.`,
+        commentary: `WIDE! ${bowlerName} fires outside the tramline. +1 extra, re-bowl.`,
         shotZone
       };
     }
-    if (extraRoll < 0.027) {
+    if (extraRoll < 0.028) {
       return {
         runs: 1,
         isWicket: false,
@@ -1572,7 +1709,7 @@ export default function BallByBallMatchSimulator({
         isExtra: true,
         extraType: 'NB' as const,
         dismissal: '',
-        commentary: `NO BALL! Overstepped by ${bowlerName}! +1 run & FREE HIT next ball!`,
+        commentary: `NO BALL! ${bowlerName} oversteps! +1 run & FREE HIT upcoming!`,
         shotZone
       };
     }
@@ -1586,125 +1723,155 @@ export default function BallByBallMatchSimulator({
     let dismissal = '';
     let commentary = '';
 
-    // Coach tactical interaction: Bowling tactic modifies wicket & boundary probabilities
+    // Skill Differential (Competitive edge: elite bowlers vs lower-rated batters genuinely dominate)
+    const skillEdge = ((ctx?.batterPower || 82) - (ctx?.bowlerPower || 82)) * 0.0025; // ~ -0.05 to +0.05
+    const posture = ctx?.posture || 'normal';
     const isAggBat = batTactic === '4' || batTactic === '6' || batTactic === 'ATTACK' || batTactic === 'ATTACK_OVER' || batTactic === 'MAXIMUM';
+    const isPassBat = batTactic === '0' || batTactic === '1' || batTactic === 'DEFEND' || batTactic === 'DEFEND_OVER';
+
     let wicketMod = 0;
-    let shift = 0; // positive shifts roll down toward dot/1, negative shifts toward 4/6
+    let shift = skillEdge; // positive shifts roll down toward safer/higher scoring; wait: lower rand = wicket, higher = 4/6 -> positive skillEdge increases scoring!
+
+    // Counter-tactics & Adaptive Field modifiers (note: subtracting positive difficulty compresses toward low/dot/wicket)
+    let difficulty = 0;
     if (bowlTactic === 'YORKER' && isAggBat) {
-      wicketMod = 0.025;
-      shift = 0.06;
-    } else if (bowlTactic === 'SLOWER' && (batTactic === '6' || batTactic === 'MAXIMUM')) {
-      wicketMod = 0.03;
-      shift = 0.05;
+      wicketMod += 0.045;
+      difficulty += 0.14;
+    } else if (bowlTactic === 'SLOWER' && (batTactic === '6' || batTactic === 'MAXIMUM' || batTactic === '4')) {
+      wicketMod += 0.05;
+      difficulty += 0.12;
     } else if (bowlTactic === 'BOUNCER') {
-      wicketMod = 0.015;
-      shift = -0.02; // higher risk/reward for pull shot or top edge
+      wicketMod += 0.035;
+      difficulty += 0.05;
+    } else if (bowlTactic === 'ATTACK' && isPassBat) {
+      wicketMod += 0.025;
+      difficulty += 0.06;
     } else if (bowlTactic === 'DEFEND') {
-      shift = 0.04;
+      difficulty += 0.09;
     }
 
-    const rAdj = Math.min(0.999, Math.max(0, rand - shift));
+    // Adaptive Posture Pressure:
+    // Defensive boundary spread cuts boundaries sharply when batter tries to slog;
+    // Aggressive infield squeezes easy singles & ramps catch threat when batter plays timidly!
+    if (posture === 'defensive' && isAggBat) {
+      wicketMod += 0.04;
+      difficulty += 0.11;
+    } else if (posture === 'aggressive' && isPassBat) {
+      wicketMod += 0.025;
+      difficulty += 0.09;
+    } else if (posture === 'defensive' && (batTactic === '1' || batTactic === '2')) {
+      // Smart coaching counter: rotating singles into empty ring against boundary spread!
+      shift += 0.06;
+    }
+
+    if (ctx?.hotZone && shotZone.name === ctx.hotZone && isAggBat) {
+      difficulty += 0.08; // Fielder placed right in batter's scoring arc
+      wicketMod += 0.025;
+    }
+
+    const rAdj = Math.min(0.999, Math.max(0, rand + shift - difficulty));
 
     if (batTactic === '0' || batTactic === 'DEFEND' || batTactic === 'DEFEND_OVER') {
-      if (rAdj < 0.015 + wicketMod * 0.4) {
+      if (rAdj < 0.025 + wicketMod * 0.4) {
         isWicket = true;
-      } else if (rAdj < 0.92) {
+      } else if (rAdj < 0.91) {
         runs = 0;
-        commentary = `Solid defensive block right into the turf by ${strikerName}. Dot ball.`;
+        commentary = `Pressed crisply back down the pitch. Dot ball.`;
       } else {
         runs = 1;
-        commentary = `Soft hands tap into mid-wicket, scampered through for a sensible single.`;
+        commentary = `Soft hands drop it into space for a quick single.`;
       }
     } else if (batTactic === '1' || batTactic === 'ROTATE' || batTactic === 'NORMAL_OVER') {
-      if (rAdj < 0.035 + wicketMod * 0.6) {
+      if (rAdj < 0.055 + wicketMod * 0.65) {
         isWicket = true;
-      } else if (rAdj < 0.19) {
+      } else if (rAdj < 0.34) {
         runs = 0;
-        commentary = `Defended towards point, fielder closes in sharply.`;
-      } else if (rAdj < 0.88) {
+        commentary = `Fired straight to the ring fielder inside the circle. Dot ball.`;
+      } else if (rAdj < 0.87) {
         runs = 1;
-        commentary = `Worked smoothly off the hips into square leg for an easy single.`;
-      } else if (rAdj < 0.96) {
+        commentary = `Worked off the pads into ${shotZone.name} for a single.`;
+      } else if (rAdj < 0.95) {
         runs = 2;
-        commentary = `Steered fine of third man, hurried back for a sharp couple!`;
+        commentary = `Placed into the gap, good running yields two!`;
       } else {
         runs = 4;
         isFour = true;
-        commentary = `FOUR! Beautifully timed push pierces the gap to the rope!`;
+        commentary = `FOUR! Timed cleanly past the infield to the fence!`;
       }
     } else if (batTactic === '2') {
-      if (rAdj < 0.055 + wicketMod * 0.7) {
+      if (rAdj < 0.075 + wicketMod * 0.75) {
         isWicket = true;
-        if (Math.random() < 0.35) isRunOut = true;
-      } else if (rAdj < 0.17) {
+        if (Math.random() < 0.42) isRunOut = true;
+      } else if (rAdj < 0.32) {
         runs = 0;
-        commentary = `Pushed firmly to cover, turned down for the second.`;
-      } else if (rAdj < 0.40) {
+        commentary = `Tight delivery — ring fielder cuts off even the single! Dot ball.`;
+      } else if (rAdj < 0.68) {
         runs = 1;
-        commentary = `Sweeper cuts off the boundary, held to a single.`;
+        commentary = `Sweeper charges in from the deep, held to a single.`;
       } else {
         runs = 2;
-        commentary = `Pierced into the deep sweeper gap, quick sprint back for two.`;
+        commentary = `Punched into vacant outfield, hurried back for two.`;
       }
     } else if (batTactic === '3') {
-      if (rAdj < 0.085 + wicketMod * 0.8) {
+      if (rAdj < 0.10 + wicketMod * 0.85) {
         isWicket = true;
-        if (Math.random() < 0.5) isRunOut = true;
-      } else if (rAdj < 0.22) {
+        if (Math.random() < 0.55) isRunOut = true;
+      } else if (rAdj < 0.36) {
         runs = 1;
-        commentary = `Tapped into the outfield, single taken.`;
-      } else if (rAdj < 0.56) {
+        commentary = `Fielder swoops quickly from the deep, restricted to one.`;
+      } else if (rAdj < 0.78) {
         runs = 2;
-        commentary = `Deep fielder slides to save the three, held to a double.`;
-      } else if (rAdj < 0.94) {
+        commentary = `Deep fielder slides neatly, kept down to two.`;
+      } else if (rAdj < 0.95) {
         runs = 3;
-        commentary = `Placed into the deep boundary pocket, hard running yields three.`;
+        commentary = `Placed wide of sweeper, hard sprint earns three.`;
       } else {
         runs = 4;
         isFour = true;
-        commentary = `FOUR! Boundary beats the slide right on the cushion!`;
+        commentary = `FOUR! Beats the diving rope fielder to the cushion!`;
       }
     } else if (batTactic === '4' || batTactic === 'ATTACK') {
-      if (rAdj < 0.12 + wicketMod) {
+      if (rAdj < 0.145 + wicketMod) {
         isWicket = true;
-      } else if (rAdj < 0.26) {
+      } else if (rAdj < 0.40) {
         runs = 0;
-        commentary = `Driven hard on the up, straight to extra cover. Dot ball.`;
-      } else if (rAdj < 0.45) {
+        commentary = `Cramped for room by ${bowlerName} — beaten or driven straight to cover! Dot ball.`;
+      } else if (rAdj < 0.61) {
         runs = 1;
-        commentary = `Lofted towards long-off on the bounce, single.`;
-      } else if (rAdj < 0.52) {
+        commentary = `Mistimed drive checked on the bounce, just a single.`;
+      } else if (rAdj < 0.67) {
         runs = 2;
-        commentary = `Slashed past point, deep sweeper saves the boundary, two taken.`;
-      } else if (rAdj < 0.92) {
+        commentary = `Squeezed past point, deep sweeper cuts it off for two.`;
+      } else if (rAdj < 0.94) {
         runs = 4;
         isFour = true;
-        commentary = `CRACKING 4! Pierces extra cover with clean timing to the fence!`;
+        commentary = `CRACKING 4! Pierces ${shotZone.name} cleanly to the boundary!`;
       } else {
         runs = 6;
         isSix = true;
-        commentary = `SIX! Clears the infield and carries all the way over long-off!`;
+        commentary = `SIX! Picked up cleanly and carried over ${shotZone.name}!`;
       }
     } else {
-      if (rAdj < 0.19 + wicketMod) {
+      // 6 / MAXIMUM: High-risk slog — strong risk when AI anticipates with Defensive Spread + Yorkers/Slower balls
+      if (rAdj < 0.21 + wicketMod) {
         isWicket = true;
-      } else if (rAdj < 0.30) {
+      } else if (rAdj < 0.44) {
         runs = 0;
-        commentary = `Huge swing across the line, beaten completely by change of pace!`;
-      } else if (rAdj < 0.45) {
+        commentary = `Deceived completely by variation! Swing & miss! Dot ball.`;
+      } else if (rAdj < 0.63) {
         runs = 1;
-        commentary = `Mistimed skier drops safely in vacant outfield, single taken.`;
-      } else if (rAdj < 0.54) {
+        commentary = `Top-edged skier lands just short of the deep rider — single only.`;
+      } else if (rAdj < 0.70) {
         runs = 2;
-        commentary = `Lofted high towards deep mid-wicket, fielder intercepts on the bounce.`;
-      } else if (rAdj < 0.71) {
+        commentary = `Caught off the toe of the bat, deep fielder cuts it off for two.`;
+      } else if (rAdj < 0.83) {
         runs = 4;
         isFour = true;
-        commentary = `FOUR! One bounce into the boundary boards!`;
+        commentary = `FOUR! Races across the turf into the boards!`;
       } else {
         runs = 6;
         isSix = true;
-        commentary = `MONSTER SIX! Dispatched 104m into the second tier!`;
+        commentary = `MONSTER SIX! Clean connection sails deep into ${shotZone.name}!`;
       }
     }
 
@@ -1843,18 +2010,35 @@ export default function BallByBallMatchSimulator({
       const overNum = Math.floor(curLegalBalls / 6);
       const ballInOverNum = (curLegalBalls % 6) + 1;
 
-      const strikerPlayer = currentBatSquad[curStrikerIdx]?.name || 'Batter';
+      const strikerObj = currentBatSquad[curStrikerIdx];
+      const strikerPlayer = strikerObj?.name || 'Batter';
       const nonStrikerPlayer = currentBatSquad[curNonStrikerIdx]?.name || 'Non-Striker';
 
       const effectiveBatTactic = customBatTactic || battingTactic;
-      const effectiveBowlTactic = customBowlTactic || bowlingTactic;
+      const liveAdaptive = isUserBatting
+        ? analyzeAdaptiveBowling({ ...activeInn, balls: curBalls }, effectiveBatTactic)
+        : { posture: 'normal' as AdaptiveBowlingPosture, hotZone: null, aggressionRatio: 0.45 };
+      const effectiveBowlTactic = customBowlTactic || (
+        isUserBatting
+          ? (liveAdaptive.posture === 'defensive' ? 'YORKER' : liveAdaptive.posture === 'aggressive' ? 'ATTACK' : 'GOOD_LENGTH')
+          : bowlingTactic
+      );
+      if (isUserBatting) setBowlingTactic(effectiveBowlTactic);
+
       const outcome = computeBallOutcome(
         effectiveBatTactic,
         effectiveBowlTactic,
         bowler.name,
         currentBowlSquad,
         strikerPlayer,
-        curFreeHit
+        curFreeHit,
+        {
+          bowlerPower: Number(bowler?.Power_Index) || 82,
+          batterPower: Number(strikerObj?.Power_Index) || 82,
+          posture: liveAdaptive.posture,
+          hotZone: liveAdaptive.hotZone,
+          overNumber: overNum + 1
+        }
       );
 
       const isLegal = !outcome.isExtra;
@@ -2313,12 +2497,22 @@ export default function BallByBallMatchSimulator({
     ['Rashid Khan', 'Ravi Bishnoi', 'Yuzvendra Chahal', 'Kuldeep Yadav', 'Varun Chakaravarthy', 'Axar Patel', 'Ravindra Jadeja', 'Sunil Narine', 'R. Ashwin', 'Krunal Pandya', 'Suyash Sharma', 'Rahul Chahar', 'Noor Ahmad', 'Maheesh Theekshana', 'Wanindu Hasaranga'].some(n => bowlerPlayer?.name?.includes(n))
   );
 
-  const { fielders: dynamicFielders, strategyLabel: fieldingStrategyLabel, deepCount } = getDynamicFieldPositions(
+  const adaptiveInfo = isUserBatting
+    ? analyzeAdaptiveBowling(activeInnings, battingTactic)
+    : { posture: 'normal' as AdaptiveBowlingPosture, hotZone: null, aggressionRatio: 0.45 };
+
+  const { fielders: dynamicFielders, strategyLabel: fieldingStrategyLabel, deepCount, posture: activeFieldPosture } = getDynamicFieldPositions(
     ballsBowled,
     isBowlerSpinner,
     bowlingTactic,
     isStrikerLeftHanded,
-    battingTactic
+    battingTactic,
+    adaptiveInfo.posture
+  );
+
+  // Filter Wagon Wheel strictly to Singles (1), Doubles (2), Fours (4), and Sixes (6) ONLY
+  const wagonWheelShots = activeInnings.balls.filter(
+    (b) => !b.isExtra && !b.isWicket && (b.runs === 1 || b.runs === 2 || b.runs === 4 || b.runs === 6)
   );
 
   return createPortal(
@@ -2755,22 +2949,6 @@ export default function BallByBallMatchSimulator({
                         >
                           Runner: {formatPlayerInitial(nonStrikerPlayer?.name) || 'Batter'}
                         </div>
-                        {isUserBatting && (
-                          <button
-                            onClick={() => {
-                              gameAudio.playUiTap('select');
-                              triggerGameHaptic('light');
-                              setShowBattingOrderModal(true);
-                            }}
-                            style={{
-                              borderColor: `${battingTheme.primary}60`,
-                            }}
-                            className="mt-1 px-2 py-0.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-white border text-[9px] font-black flex items-center gap-1 cursor-pointer w-fit"
-                          >
-                            <ListOrdered size={10} style={{ color: battingTheme.primary }} />
-                            <span>Batting Order</span>
-                          </button>
-                        )}
                       </div>
                       <div className="text-right shrink-0">
                         <span 
@@ -2913,12 +3091,27 @@ export default function BallByBallMatchSimulator({
                     </button>
                   </div>
 
-                  {/* Field Strategy & Deep Fielders Indicator (Top-Right) */}
-                  <div className="absolute top-2 right-3 z-10 flex items-center gap-1 bg-slate-950/90 px-2.5 py-0.5 rounded-full border border-white/10 text-[9px] font-mono backdrop-blur-md shadow-md">
+                  {/* Adaptive Field Strategy / Wagon Wheel Pill (Top-Right) */}
+                  <div className="absolute top-2 right-3 z-10 flex items-center gap-1.5 bg-slate-950/90 px-2.5 py-0.5 rounded-full border border-white/10 text-[9px] font-mono backdrop-blur-md shadow-md">
                     {radarViewMode === 'wagon' ? (
-                      <span className="text-amber-300 font-bold">{activeInnings.balls.length} Shots Mapped</span>
+                      <span className="text-amber-300 font-bold">{wagonWheelShots.length} Scoring Shots</span>
                     ) : (
-                      <span className="text-emerald-300 font-bold">{deepCount} Deep Fielders</span>
+                      <span className={`font-bold flex items-center gap-1 ${
+                        activeFieldPosture === 'aggressive'
+                          ? 'text-rose-300'
+                          : activeFieldPosture === 'defensive'
+                          ? 'text-sky-300'
+                          : 'text-emerald-300'
+                      }`}>
+                        <span>
+                          {activeFieldPosture === 'aggressive'
+                            ? 'Aggressive Field'
+                            : activeFieldPosture === 'defensive'
+                            ? 'Defensive Spread'
+                            : 'Balanced Field'}
+                        </span>
+                        <span className="text-gray-400">• {deepCount} Deep</span>
+                      </span>
                     )}
                   </div>
                   
@@ -3123,14 +3316,15 @@ export default function BallByBallMatchSimulator({
                         <rect x="765" y="538" width="75" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
                         <text x="802" y="551" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">FINE LEG</text>
 
-                        {/* Distinct, High-Visibility Trajectory Lines */}
-                        {activeInnings.balls.map((b, bIdx) => {
+                        {/* Wagon Wheel Rays: Strictly Singles (1), Doubles (2), Fours (4), Sixes (6) */}
+                        {wagonWheelShots.map((b, bIdx) => {
                           const dir = b.shotDirection || SHOT_ZONES[bIdx % SHOT_ZONES.length];
                           const targetX = (dir.x / 100) * 1000;
                           const targetY = (dir.y / 100) * 600;
-                          const isBoundary = b.isFour || b.isSix;
-                          const strokeColor = b.isSix ? '#c084fc' : b.isFour ? '#facc15' : b.isWicket ? '#f87171' : '#34d399';
-                          const strokeW = b.isSix ? 3.5 : b.isFour ? 2.8 : b.isWicket ? 2.0 : 1.5;
+                          const isBoundary = b.runs === 4 || b.runs === 6;
+                          const strokeColor =
+                            b.runs === 6 ? '#f59e0b' : b.runs === 4 ? '#38bdf8' : b.runs === 2 ? '#a855f7' : '#34d399';
+                          const strokeW = b.runs === 6 ? 3.4 : b.runs === 4 ? 2.6 : b.runs === 2 ? 2.0 : 1.5;
                           return (
                             <g key={bIdx}>
                               <line
@@ -3140,54 +3334,121 @@ export default function BallByBallMatchSimulator({
                                 y2={targetY}
                                 stroke={strokeColor}
                                 strokeWidth={strokeW}
-                                strokeDasharray={b.isSix ? 'none' : b.isFour ? 'none' : '4 3'}
-                                strokeOpacity={isBoundary ? 1 : b.isWicket ? 0.95 : 0.6}
+                                strokeOpacity={isBoundary ? 0.95 : 0.7}
                               />
-                              {b.isSix && (
+                              {b.runs === 6 && (
                                 <g>
-                                  <circle cx={targetX} cy={targetY} r="7" fill="#c084fc" stroke="#581c87" strokeWidth="1" />
-                                  <text x={targetX} y={targetY + 3.5} fill="#0f172a" fontSize="9" fontWeight="900" textAnchor="middle">6</text>
+                                  <circle cx={targetX} cy={targetY} r="7" fill="#f59e0b" stroke="#78350f" strokeWidth="1" />
+                                  <text x={targetX} y={targetY + 3} fill="#090a0e" fontSize="8.5" fontWeight="900" textAnchor="middle">6</text>
                                 </g>
                               )}
-                              {b.isFour && (
+                              {b.runs === 4 && (
                                 <g>
-                                  <circle cx={targetX} cy={targetY} r="6" fill="#facc15" stroke="#713f12" strokeWidth="1" />
-                                  <text x={targetX} y={targetY + 3} fill="#0f172a" fontSize="8" fontWeight="900" textAnchor="middle">4</text>
+                                  <circle cx={targetX} cy={targetY} r="6.5" fill="#38bdf8" stroke="#0c4a6e" strokeWidth="1" />
+                                  <text x={targetX} y={targetY + 3} fill="#090a0e" fontSize="8" fontWeight="900" textAnchor="middle">4</text>
                                 </g>
                               )}
-                              {b.isWicket && (
-                                <text x={targetX} y={targetY + 4} fill="#ef4444" fontSize="13" fontWeight="900" textAnchor="middle">✕</text>
+                              {b.runs === 2 && (
+                                <circle cx={targetX} cy={targetY} r="3.5" fill="#a855f7" stroke="#0f172a" strokeWidth="0.6" />
+                              )}
+                              {b.runs === 1 && (
+                                <circle cx={targetX} cy={targetY} r="3" fill="#34d399" stroke="#0f172a" strokeWidth="0.6" />
                               )}
                             </g>
                           );
                         })}
                       </g>
                     ) : (
-                      lastShotTraj && (
-                        <g>
-                          <line 
-                            x1="500" 
-                            y1="450" 
-                            x2={lastShotTraj.x * 10} 
-                            y2={lastShotTraj.y * 6} 
-                            stroke={lastBall?.isSix ? '#c084fc' : lastBall?.isFour ? '#facc15' : lastBall?.isWicket ? '#ef4444' : '#34d399'} 
-                            strokeWidth={isBallAnimating ? 4 : 2.5} 
-                            strokeDasharray={isBallAnimating ? 'none' : '4 4'}
-                            strokeOpacity={0.9}
-                            className={isBallAnimating ? 'animate-pulse' : ''}
-                          />
-                          {(lastBall?.isFour || lastBall?.isSix) && (
-                            <circle 
-                              cx={lastShotTraj.x * 10} 
-                              cy={lastShotTraj.y * 6} 
-                              r="18" 
-                              fill="none" 
-                              stroke={lastBall?.isSix ? '#c084fc' : '#facc15'} 
-                              strokeWidth="2.5" 
-                              className="animate-ping" 
-                            />
-                          )}
-                        </g>
+                      lastShotTraj && !lastBall?.isExtra && (
+                        (() => {
+                          const endX = lastShotTraj.x * 10;
+                          const endY = lastShotTraj.y * 6;
+                          const midX = (500 + endX) / 2;
+                          const loftPull = lastBall?.isSix ? 115 : lastBall?.isFour ? 52 : 24;
+                          const ctrlX = midX + (endX >= 500 ? -24 : 24);
+                          const ctrlY = Math.max(25, (450 + endY) / 2 - loftPull);
+                          const arcPath = `M 500 450 Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+                          const shotColor = lastBall?.isSix
+                            ? '#f59e0b'
+                            : lastBall?.isFour
+                            ? '#38bdf8'
+                            : lastBall?.isWicket
+                            ? '#f43f5e'
+                            : '#34d399';
+                          const shotTag = lastBall?.isSix
+                            ? `6 • ${lastShotTraj.name.toUpperCase()}`
+                            : lastBall?.isFour
+                            ? `4 • ${lastShotTraj.name.toUpperCase()}`
+                            : lastBall?.isWicket
+                            ? `OUT • ${lastShotTraj.name.toUpperCase()}`
+                            : `${lastBall?.runs || 0}R • ${lastShotTraj.name.toUpperCase()}`;
+
+                          return (
+                            <g key={`${ballsBowled}_${lastBall?.runs || 0}_${lastShotTraj.name}`}>
+                              <defs>
+                                <linearGradient id="broadcastShotBeam" x1="500" y1="450" x2={endX} y2={endY} gradientUnits="userSpaceOnUse">
+                                  <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                                  <stop offset="35%" stopColor={shotColor} stopOpacity="0.9" />
+                                  <stop offset="100%" stopColor={shotColor} stopOpacity="1" />
+                                </linearGradient>
+                              </defs>
+
+                              {/* Subtle turf ground shadow for 3D depth */}
+                              <path
+                                d={`M 500 450 L ${endX} ${endY}`}
+                                stroke="rgba(0,0,0,0.38)"
+                                strokeWidth="3"
+                                fill="none"
+                              />
+
+                              {/* Outer Broadcast Tracer Glow */}
+                              <path
+                                d={arcPath}
+                                fill="none"
+                                stroke={shotColor}
+                                strokeWidth={lastBall?.isSix ? 7 : 5}
+                                strokeOpacity={0.28}
+                                strokeLinecap="round"
+                                className="animate-shot-trace"
+                              />
+
+                              {/* Main Crisp Curved Shot Beam */}
+                              <path
+                                d={arcPath}
+                                fill="none"
+                                stroke="url(#broadcastShotBeam)"
+                                strokeWidth={lastBall?.isSix ? 3.5 : lastBall?.isFour ? 3 : 2.2}
+                                strokeLinecap="round"
+                                className="animate-shot-trace"
+                              />
+
+                              {/* Animated Cricket Ball Projectile along the Curved Arc */}
+                              <circle r={lastBall?.isSix ? 5.5 : 4.5} fill="#ffffff" stroke={shotColor} strokeWidth="1.8">
+                                <animateMotion dur="0.45s" repeatCount="1" fill="freeze" path={arcPath} />
+                              </circle>
+
+                              {/* Landing Zone Pulse Ring */}
+                              <circle
+                                cx={endX}
+                                cy={endY}
+                                r={lastBall?.isSix ? 16 : lastBall?.isFour ? 13 : 8}
+                                fill={shotColor}
+                                fillOpacity="0.16"
+                                stroke={shotColor}
+                                strokeWidth="1.8"
+                                className={isBallAnimating ? 'animate-ping' : ''}
+                              />
+
+                              {/* Polished Broadcast Zone Callout Pill */}
+                              <g transform={`translate(${Math.min(895, Math.max(105, endX))}, ${Math.min(565, Math.max(40, endY - 16))})`}>
+                                <rect x="-66" y="-11" width="132" height="17" rx="8.5" fill="#090a0e" fillOpacity="0.9" stroke={shotColor} strokeWidth="1" />
+                                <text x="0" y="1" fill="#ffffff" fontSize="8.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                                  {shotTag}
+                                </text>
+                              </g>
+                            </g>
+                          );
+                        })()
                       )
                     )}
                   </svg>
@@ -3251,39 +3512,38 @@ export default function BallByBallMatchSimulator({
                         <span className="text-[7px] font-mono text-gray-300">Slip</span>
                       </div>
 
-                      {/* 4. BOWLER (At Bowling Crease - Offset Left to prevent overlap) */}
+                      {/* 4. BOWLER (Next to Runner at Top Bowling Crease - Inside Pitch Strip Side) */}
                       <div 
                         className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-300"
-                        style={{ left: '36%', top: '12%', transform: 'translate(-50%, -50%)' }}
+                        style={{ left: '42%', top: '23%', transform: 'translate(-50%, -50%)' }}
                       >
                         <div className="mb-0.5 px-1.5 py-0.2 rounded-full bg-slate-950/90 border border-rose-500 text-[8px] font-mono font-bold text-rose-300 whitespace-nowrap shadow-md flex items-center gap-0.5 backdrop-blur-md">
-                          <span>🎯</span>
                           <span>{formatPlayerInitial(bowlerPlayer?.name) || 'Bowler'}</span>
                         </div>
-                        <div className={`relative flex items-center justify-center transition-transform duration-300 ${isBallAnimating ? 'scale-125 translate-y-1' : ''}`}>
+                        <div className={`relative flex items-center justify-center transition-transform duration-300 ${isBallAnimating ? 'scale-125 translate-y-1.5' : ''}`}>
                           <div className="absolute -inset-1 rounded-full bg-rose-500/30 blur-xs animate-pulse" />
                           <div 
-                            className="w-5.5 h-5.5 rounded-full border border-white flex items-center justify-center text-[10px] shadow-lg font-bold"
+                            className="w-5.5 h-5.5 rounded-full border border-white flex items-center justify-center text-[9px] shadow-lg font-black text-white"
                             style={{ backgroundColor: bowlingTeamColor }}
                           >
-                            🔴
+                            B
                           </div>
                         </div>
                       </div>
 
-                      {/* 5. NON-STRIKER (Backing Up - Offset Right Safely Clear of Crease) */}
+                      {/* 5. NON-STRIKER / RUNNER (Next to Bowler on Opposite Side of Top Crease) */}
                       <div 
-                        className="absolute z-10 flex flex-col items-center pointer-events-none"
-                        style={{ left: '68%', top: '24%', transform: 'translate(-50%, -50%)' }}
+                        className="absolute z-20 flex flex-col items-center pointer-events-none"
+                        style={{ left: '58%', top: '24%', transform: 'translate(-50%, -50%)' }}
                       >
+                        <div className="mb-0.5 text-[7.5px] font-mono font-bold text-amber-200 bg-slate-950/90 px-1.5 py-0.2 rounded-full border border-amber-400/50 whitespace-nowrap shadow-sm">
+                          {formatPlayerInitial(nonStrikerPlayer?.name) || 'Runner'}
+                        </div>
                         <div 
-                          className="w-4.5 h-4.5 rounded-full border border-amber-400/70 flex items-center justify-center text-[9px] shadow-xs"
+                          className="w-4.5 h-4.5 rounded-full border border-amber-400/80 flex items-center justify-center text-[8px] shadow-xs font-black text-white"
                           style={{ backgroundColor: battingTeamColor }}
                         >
-                          🏃
-                        </div>
-                        <div className="text-[7.5px] font-mono font-bold text-amber-200 bg-slate-950/90 px-1.5 py-0.2 rounded-full border border-white/20 mt-0.5 whitespace-nowrap shadow-sm">
-                          {formatPlayerInitial(nonStrikerPlayer?.name) || 'Runner'}
+                          R
                         </div>
                       </div>
 
@@ -3317,23 +3577,23 @@ export default function BallByBallMatchSimulator({
                     </>
                   )}
 
-                  {/* Wagon Wheel Broadcast HUD & Legend (Bottom of Radar) */}
+                  {/* Wagon Wheel Broadcast Legend (Strictly 1s, 2s, 4s, 6s) */}
                   {radarViewMode === 'wagon' && (
-                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-slate-950/95 px-3 py-1 rounded-full border border-amber-500/40 text-[9px] font-mono text-white shadow-xl backdrop-blur-md whitespace-nowrap">
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 bg-slate-950/95 px-3 py-1 rounded-full border border-amber-500/40 text-[9px] font-mono text-white shadow-xl backdrop-blur-md whitespace-nowrap">
+                      <span className="flex items-center gap-1 text-emerald-300 font-bold">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" /> 1s ({wagonWheelShots.filter(b => b.runs === 1).length})
+                      </span>
+                      <span className="text-gray-600">•</span>
                       <span className="flex items-center gap-1 text-purple-300 font-bold">
-                        <span className="w-2 h-2 rounded-full bg-purple-400 inline-block" /> 6s ({activeInnings.balls.filter(b => b.isSix).length})
+                        <span className="w-2 h-2 rounded-full bg-purple-400 inline-block" /> 2s ({wagonWheelShots.filter(b => b.runs === 2).length})
+                      </span>
+                      <span className="text-gray-600">•</span>
+                      <span className="flex items-center gap-1 text-sky-300 font-bold">
+                        <span className="w-2 h-2 rounded-full bg-sky-400 inline-block" /> 4s ({wagonWheelShots.filter(b => b.runs === 4).length})
                       </span>
                       <span className="text-gray-600">•</span>
                       <span className="flex items-center gap-1 text-amber-300 font-bold">
-                        <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" /> 4s ({activeInnings.balls.filter(b => b.isFour).length})
-                      </span>
-                      <span className="text-gray-600">•</span>
-                      <span className="flex items-center gap-1 text-emerald-300 font-bold">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" /> Runs ({activeInnings.balls.filter(b => b.runs > 0 && !b.isFour && !b.isSix).length})
-                      </span>
-                      <span className="text-gray-600">•</span>
-                      <span className="flex items-center gap-1 text-rose-300 font-bold">
-                        <span className="w-2 h-2 rounded-full bg-rose-500 inline-block" /> Wkts ({activeInnings.balls.filter(b => b.isWicket).length})
+                        <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" /> 6s ({wagonWheelShots.filter(b => b.runs === 6).length})
                       </span>
                     </div>
                   )}
