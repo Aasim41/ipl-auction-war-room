@@ -165,37 +165,59 @@ export default function StatsHub() {
 
       {/* ─── PLAYER ANALYTICS MODAL ───────────────────────────── */}
       {selectedPlayer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-up">
-          <div className="card-profile animate-fade-up">
-            <div className="prof-photo" style={{ background: getRoleColorHex(selectedPlayer.role) }}>
-              <div className="prof-avatar" style={{ color: getRoleColorHex(selectedPlayer.role) }}>{selectedPlayer.role}</div>
-              <div className="prof-status-badge">₹{selectedPlayer.base_price} Cr</div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="w-full max-w-md p-5 sm:p-6 rounded-2xl bg-slate-900 border border-white/15 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-11 h-11 rounded-xl flex items-center justify-center font-black text-xs text-slate-950 shrink-0"
+                  style={{ background: getRoleColorHex(selectedPlayer.role) }}
+                >
+                  {selectedPlayer.role}
+                </div>
+                <div>
+                  <div className="text-xs font-mono text-gray-400">
+                    {selectedPlayer.team_name || 'IPL'} • {selectedPlayer.nationality}
+                  </div>
+                  <h2 className="text-lg font-black text-white">{selectedPlayer.name}</h2>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono text-xs font-black">
+                ₹{selectedPlayer.base_price} Cr
+              </span>
             </div>
-            <div className="prof-body">
-              <div className="prof-handle">{selectedPlayer.team_name} • {selectedPlayer.nationality}</div>
-              <h2 className="prof-name">{selectedPlayer.name}</h2>
-              <div className="prof-bio" style={{ borderLeftColor: getRoleColorHex(selectedPlayer.role) }}>
-                {selectedPlayer.capped_status} | {selectedPlayer.seasons_played} Seasons
-                <br/>
-                {selectedPlayer.is_overseas ? 'Overseas' : 'Domestic Player'} {selectedPlayer.specific_role ? `| ${selectedPlayer.specific_role}` : ''}
+
+            <div className="p-3 rounded-xl bg-slate-950/80 border border-white/10 text-xs text-gray-300">
+              {selectedPlayer.capped_status} • {selectedPlayer.seasons_played} Seasons •{' '}
+              {selectedPlayer.is_overseas ? 'Overseas' : 'Domestic Player'}
+              {selectedPlayer.specific_role ? ` • ${selectedPlayer.specific_role}` : ''}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="p-2.5 rounded-xl bg-slate-950/80 border border-white/5">
+                <span className="text-base font-black text-white font-mono block">{selectedPlayer.role}</span>
+                <span className="text-[10px] text-gray-400 uppercase font-bold">Discipline</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-950/80 border border-white/5">
+                <span className="text-base font-black text-amber-400 font-mono block">
+                  {selectedPlayer.batting_sr ? selectedPlayer.batting_sr.toFixed(0) : '-'}
+                </span>
+                <span className="text-[10px] text-gray-400 uppercase font-bold">Bat SR</span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-950/80 border border-white/5">
+                <span className="text-base font-black text-emerald-400 font-mono block">
+                  {selectedPlayer.bowling_wpm ? selectedPlayer.bowling_wpm.toFixed(1) : '-'}
+                </span>
+                <span className="text-[10px] text-gray-400 uppercase font-bold">Wkts / M</span>
               </div>
             </div>
-            <div className="prof-stats">
-              <div className="pstat">
-                <span className="psv">{selectedPlayer.role}</span>
-                <span className="psl">Discipline</span>
-              </div>
-              <div className="pstat">
-                <span className="psv">{selectedPlayer.batting_sr ? selectedPlayer.batting_sr.toFixed(0) : '-'}</span>
-                <span className="psl">Bat SR</span>
-              </div>
-              <div className="pstat">
-                <span className="psv">{selectedPlayer.bowling_wpm ? selectedPlayer.bowling_wpm.toFixed(1) : '-'}</span>
-                <span className="psl">Wkts / M</span>
-              </div>
-            </div>
-            <button className="prof-btn" onClick={() => setSelectedPlayer(null)}>
-              CLOSE PROFILE
+
+            <button
+              type="button"
+              className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer transition-colors"
+              onClick={() => setSelectedPlayer(null)}
+            >
+              Close Profile
             </button>
           </div>
         </div>

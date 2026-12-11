@@ -893,11 +893,10 @@ export default function MiniAuctionPage() {
         {/* Minimal Tactical HUD Strip */}
         <div 
           style={{
-            background: myTheme.cardBg,
-            borderColor: myTheme.cardBorder,
-            boxShadow: myTheme.cardGlow,
+            borderLeftColor: myTheme.primary,
+            borderLeftWidth: '3px',
           }}
-          className="p-2.5 sm:p-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 shadow-md"
+          className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/95 border border-white/10 flex flex-wrap items-center justify-between gap-2 shadow-md"
         >
           <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
             <div className="flex items-center gap-1 text-white font-black">
@@ -1356,11 +1355,10 @@ export default function MiniAuctionPage() {
           {/* Column 2 (Right 5 cols): Multi-Tab Live War Room (Pool | Squads & Purses | Feed | Sold) */}
           <div 
             style={{
-              background: myTheme.cardBg,
-              borderColor: myTheme.cardBorder,
-              boxShadow: myTheme.cardGlow,
+              borderTopColor: myTheme.primary,
+              borderTopWidth: '2px',
             }}
-            className={`lg:col-span-5 flex flex-col gap-2 rounded-2xl border p-3 shadow-xl flex-1 min-h-[500px] lg:h-[540px] max-h-[85vh] overflow-hidden select-none ${auctionView !== 'stage' ? 'flex' : 'hidden lg:flex'}`}
+            className={`lg:col-span-5 flex flex-col gap-2 rounded-2xl bg-slate-900/95 border border-white/10 p-3 shadow-xl flex-1 min-h-[500px] lg:h-[540px] max-h-[85vh] overflow-hidden select-none ${auctionView !== 'stage' ? 'flex' : 'hidden lg:flex'}`}
           >
             
             {/* Tab Navigation: 4 Tabs - HIDE ON MOBILE TO PREVENT REPEATED NAVBARS */}

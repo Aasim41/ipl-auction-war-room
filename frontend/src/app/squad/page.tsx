@@ -257,17 +257,12 @@ export default function SquadRetainReleasePage() {
               return (
                 <div
                   key={player.player_id}
-                  style={isReleased ? {
-                    background: 'linear-gradient(145deg, #080d1a 0%, #171f33 100%)',
-                    borderColor: 'rgba(244, 63, 94, 0.7)',
-                    boxShadow: '0 6px 20px rgba(0, 0, 0, 0.6)',
-                  } : {
-                    background: 'linear-gradient(145deg, #0b1329 0%, #1e293b 100%)',
-                    borderColor: `${myTheme.primary}80`,
-                    boxShadow: `0 6px 20px rgba(0, 0, 0, 0.6), 0 0 16px ${myTheme.primary}25`,
+                  style={{
+                    borderLeftColor: isReleased ? '#f43f5e' : myTheme.primary,
+                    borderLeftWidth: '3px',
                   }}
-                  className={`p-3 rounded-2xl border transition-all flex flex-col justify-between overflow-hidden shadow-xl ${
-                    isReleased ? 'opacity-75 ring-1 ring-rose-500/30' : 'hover:scale-[1.01]'
+                  className={`p-3 rounded-2xl bg-slate-900/95 border border-white/10 transition-all flex flex-col justify-between overflow-hidden shadow-md ${
+                    isReleased ? 'opacity-70' : 'hover:border-white/20'
                   }`}
                 >
                   {/* Top: Name, Role, Rating */}

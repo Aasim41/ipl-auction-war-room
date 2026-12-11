@@ -510,12 +510,8 @@ export default function PlayingXIPage() {
 
             {/* ─── COMPACT ALL-IN-ONE MATCH CONTROL STRIP ─── */}
             <div 
-              style={{
-                background: `${myTheme.bgDeep}fa`,
-                borderColor: myTheme.cardBorder,
-                boxShadow: myTheme.cardGlow,
-              }}
-              className="p-2 sm:p-2.5 rounded-2xl border-2 flex flex-col gap-1.5 shadow-xl"
+              style={{ borderTopColor: myTheme.primary, borderTopWidth: '2px' }}
+              className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/95 border border-white/10 flex flex-col gap-2 shadow-lg"
             >
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 {/* Tactic Toggle: Bat-First vs Bowl-First */}
@@ -623,14 +619,10 @@ export default function PlayingXIPage() {
 
             {/* ─── Matchday 11 (Batting Order 1 to 11) ─── */}
             <div 
-              style={{
-                background: `${myTheme.bgDeep}fa`,
-                borderColor: myTheme.cardBorder,
-                boxShadow: myTheme.cardGlow,
-              }}
-              className="p-3.5 sm:p-4 rounded-3xl border-2 shadow-2xl flex flex-col gap-2.5"
+              style={{ borderTopColor: myTheme.primary, borderTopWidth: '2px' }}
+              className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/95 border border-white/10 shadow-lg flex flex-col gap-2.5"
             >
-              <div className="flex items-center justify-between pb-1.5 border-b border-white/20">
+              <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
                 <span 
                   style={{ color: myTheme.primary }}
                   className="text-xs font-black uppercase font-mono tracking-wider"
@@ -641,9 +633,8 @@ export default function PlayingXIPage() {
                   style={{
                     backgroundColor: myTheme.pillBg,
                     color: myTheme.pillText,
-                    borderColor: myTheme.cardBorder,
                   }}
-                  className="text-[11px] font-mono font-black px-2 py-0.5 rounded-lg border flex items-center gap-1 shadow-sm"
+                  className="text-[11px] font-mono font-black px-2 py-0.5 rounded-lg flex items-center gap-1 shadow-sm"
                 >
                   <CheckCircle2 size={12} />
                   <span>11 Set</span>
@@ -661,11 +652,10 @@ export default function PlayingXIPage() {
                     <div
                       key={player.player_id}
                       style={{
-                        background: myTheme.cardBg,
-                        borderColor: myTheme.cardBorder,
-                        boxShadow: myTheme.cardGlow,
+                        borderLeftColor: myTheme.primary,
+                        borderLeftWidth: '3px',
                       }}
-                      className="rounded-xl border-2 transition-all overflow-hidden hover:scale-[1.01]"
+                      className="rounded-xl bg-slate-950/85 border border-white/10 hover:border-white/20 transition-all overflow-hidden"
                     >
                       {/* Card Header Strip */}
                       <div 
@@ -673,15 +663,14 @@ export default function PlayingXIPage() {
                           setExpandedPlayerId(isExpanded ? null : player.player_id);
                           gameAudio.playUiTap('light');
                         }}
-                        className="py-2 px-2.5 flex items-center justify-between gap-2 cursor-pointer hover:brightness-105"
+                        className="py-2 px-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-white/[0.03]"
                       >
                         {/* Left: Batting Order & Identity */}
                         <div className="flex items-center gap-2 min-w-0">
                           <div 
                             style={{
-                              backgroundColor: '#000000',
-                              color: '#ffffff',
-                              border: '1px solid rgba(255,255,255,0.4)',
+                              backgroundColor: myTheme.pillBg,
+                              color: myTheme.pillText,
                             }}
                             className="w-6 h-6 rounded-md font-mono font-black text-xs flex items-center justify-center shrink-0 shadow-sm"
                           >
@@ -689,8 +678,7 @@ export default function PlayingXIPage() {
                           </div>
                           <div className="min-w-0">
                             <div 
-                              style={{ color: myTheme.contrastText }}
-                              className="font-black text-xs sm:text-sm flex items-center gap-1.5 truncate drop-shadow-sm"
+                              className="font-black text-xs sm:text-sm text-white flex items-center gap-1.5 truncate"
                             >
                               <span className="truncate">{formatPlayerInitial(player.name)}</span>
                               {player.is_overseas && (
@@ -743,8 +731,7 @@ export default function PlayingXIPage() {
                               )}
                             </div>
                             <div 
-                              style={{ color: myTheme.contrastText }}
-                              className="text-[10px] font-mono truncate font-bold opacity-90 mt-0.5"
+                              className="text-[10px] font-mono truncate font-bold text-gray-400 mt-0.5"
                             >
                               <span>#{index + 1} {getPlayerTacticalBadge(player, index)}</span> • <span>{getDetailedPlayerRole(player)}</span>
                             </div>

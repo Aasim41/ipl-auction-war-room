@@ -29,7 +29,10 @@ import {
   ListOrdered,
   Users,
   Info,
-  AlertCircle
+  AlertCircle,
+  Coins,
+  Check,
+  Lock
 } from 'lucide-react';
 import { FranchiseData } from '../data/franchises';
 import { TournamentFixture, MatchScorecard } from '../data/scheduleGenerator';
@@ -653,7 +656,7 @@ export default function BallByBallMatchSimulator({
 
         const activeInn = (savedSim.currentInnings === 2 ? savedSim.inn2 : savedSim.inn1) || savedSim.inn1;
         const bCount = activeInn?.balls?.length || 0;
-        setResumedBanner(`⚡ Resumed Match: Over ${Math.floor(bCount / 6)}.${bCount % 6} (${activeInn?.totalRuns || 0}/${activeInn?.totalWickets || 0})`);
+        setResumedBanner(`Resumed Match: Over ${Math.floor(bCount / 6)}.${bCount % 6} (${activeInn?.totalRuns || 0}/${activeInn?.totalWickets || 0})`);
         setTimeout(() => setResumedBanner(null), 4000);
         return;
       }
@@ -1021,7 +1024,7 @@ export default function BallByBallMatchSimulator({
         commentary = `Sweeper cuts off the boundary, held to a single.`;
       } else {
         runs = 2;
-        commentary = `⚡ Pierced into the deep sweeper gap, electric sprint back for two!`;
+        commentary = `Pierced into the deep sweeper gap, quick sprint back for two.`;
       }
     } else if (activeBatTactic === '3') {
       if (rand < 0.09) {
@@ -1034,7 +1037,7 @@ export default function BallByBallMatchSimulator({
         commentary = `Deep fielder slides to save the three, held to a double.`;
       } else if (rand < 0.94) {
         runs = 3;
-        commentary = `🏃 Superb placement into the deep boundary pocket, hard running yields three!`;
+        commentary = `Placed into the deep boundary pocket, hard running yields three.`;
       } else {
         runs = 4;
         isFour = true;
@@ -1056,11 +1059,11 @@ export default function BallByBallMatchSimulator({
       } else if (rand < 0.92) {
         runs = 4;
         isFour = true;
-        commentary = `⚡ CRACKING 4! Pierces extra cover with blistering timing to the fence!`;
+        commentary = `CRACKING 4! Pierces extra cover with clean timing to the fence!`;
       } else {
         runs = 6;
         isSix = true;
-        commentary = `🚀 SIX! Clears the infield and carries all the way over long-off!`;
+        commentary = `SIX! Clears the infield and carries all the way over long-off!`;
       }
     } else {
       // 6 intent: MAXIMUM carnage, high risk of getting caught in deep / bowled
@@ -1078,11 +1081,11 @@ export default function BallByBallMatchSimulator({
       } else if (rand < 0.70) {
         runs = 4;
         isFour = true;
-        commentary = `⚡ FOUR! One bounce into the LED boundary advertising boards!`;
+        commentary = `FOUR! One bounce into the boundary boards!`;
       } else {
         runs = 6;
         isSix = true;
-        commentary = `🚀 MONSTER MAXIMUM! Dispatched 104m into the second tier! Unreal power!`;
+        commentary = `MONSTER SIX! Dispatched 104m into the second tier!`;
       }
     }
 
@@ -1090,31 +1093,31 @@ export default function BallByBallMatchSimulator({
     if (activeBowlTactic === 'DEFEND') {
       if (isWicket) {
         dismissal = `b ${bowler.name}`;
-        commentary = `🔥 CLEAN BOWLED! Defensive off-cutter deceives the swing and crashes into off stump!`;
+        commentary = `CLEAN BOWLED! Off-cutter deceives the swing and crashes into off stump!`;
       }
     } else if (activeBowlTactic === 'ATTACK' || activeBowlTactic === 'BOUNCER') {
       if (isWicket) {
         const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)].name;
         dismissal = `c ${fielder} b ${bowler.name}`;
-        commentary = `🎯 TOP EDGE! Hurried by a fiery 145km/h bouncer, skied high and held by ${fielder}!`;
+        commentary = `TOP EDGE! Hurried by a 145km/h bouncer, skied high and held by ${fielder}!`;
       }
     } else if (activeBowlTactic === 'YORKER') {
       if (isWicket) {
         dismissal = `b ${bowler.name}`;
-        commentary = `🔥 CLEAN BOWLED! Pinpoint yorker crushes the base of leg stump!`;
+        commentary = `CLEAN BOWLED! Pinpoint yorker crushes the base of leg stump!`;
       }
     } else if (activeBowlTactic === 'SLOWER') {
       if (isWicket) {
         const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)].name;
         dismissal = `c ${fielder} b ${bowler.name}`;
-        commentary = `🎯 CAUGHT! Deceptive knuckle ball induces an early loft, pouched by ${fielder}!`;
+        commentary = `CAUGHT! Deceptive knuckle ball induces an early loft, held by ${fielder}!`;
       }
     } else {
       // NORMAL / GOOD_LENGTH
       if (isWicket) {
         const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Keeper';
         dismissal = `c ${fielder} b ${bowler.name}`;
-        commentary = `🎯 EDGED & TAKEN! Probing corridor delivery takes the outside nick to ${fielder}!`;
+        commentary = `EDGED & TAKEN! Corridor delivery takes the outside nick to ${fielder}!`;
       }
     }
 
@@ -1139,9 +1142,9 @@ export default function BallByBallMatchSimulator({
       gameAudio.playBoundaryHorn();
       triggerGameHaptic('six');
       setEventBanner({
-        text: '🚀 MAXIMUM! 6 RUNS!',
-        subtext: `${striker} hammers ${bowler.name} into the crowd!`,
-        color: 'from-amber-500 to-yellow-600'
+        text: 'MAXIMUM! 6 RUNS',
+        subtext: `${striker} hammers ${bowler.name} into the crowd`,
+        color: 'from-amber-500 to-amber-600'
       });
       setTimeout(() => setEventBanner(null), 1400);
     } else if (isFour) {
@@ -1150,9 +1153,9 @@ export default function BallByBallMatchSimulator({
       gameAudio.playBoundaryHorn();
       triggerGameHaptic('four');
       setEventBanner({
-        text: '⚡ CRACKING 4! BOUNDARY!',
-        subtext: `${striker} pierces ${shotZone.name} to the rope!`,
-        color: 'from-sky-500 to-blue-600'
+        text: 'BOUNDARY! 4 RUNS',
+        subtext: `${striker} pierces ${shotZone.name} to the rope`,
+        color: 'from-sky-500 to-sky-600'
       });
       setTimeout(() => setEventBanner(null), 1200);
     } else if (isWicket) {
@@ -1161,8 +1164,8 @@ export default function BallByBallMatchSimulator({
       gameAudio.playCrowdRoar('wicket');
       triggerGameHaptic('wicket');
       setEventBanner({
-        text: '🎯 WICKET! OUT!',
-        subtext: `${striker} ${dismissal}!`,
+        text: 'WICKET! OUT',
+        subtext: `${striker} ${dismissal}`,
         color: 'from-rose-600 to-red-700'
       });
       setTimeout(() => setEventBanner(null), 1600);
@@ -1171,8 +1174,8 @@ export default function BallByBallMatchSimulator({
       gameAudio.playCrowdRoar('cheer');
       triggerGameHaptic('light');
       setEventBanner({
-        text: '⚡ 2 RUNS! Sharp Double!',
-        subtext: `${striker} & ${nonStriker} hurry back for a quick couple!`,
+        text: '2 RUNS • Sharp Double',
+        subtext: `${striker} & ${nonStriker} hurry back for a couple`,
         color: 'from-emerald-500 to-teal-600'
       });
       setTimeout(() => setEventBanner(null), 1000);
@@ -1180,7 +1183,7 @@ export default function BallByBallMatchSimulator({
       gameAudio.playWillowCrack('single');
       triggerGameHaptic('light');
       setEventBanner({
-        text: '✓ 1 RUN • Strike Rotated',
+        text: '1 RUN • Strike Rotated',
         subtext: `${striker} works it into ${shotZone.name} for a single`,
         color: 'from-slate-700 to-slate-800'
       });
@@ -1190,7 +1193,7 @@ export default function BallByBallMatchSimulator({
       gameAudio.playBallWhoosh();
       gameAudio.playCrowdGasp();
       setEventBanner({
-        text: '🛑 DOT BALL • Defended',
+        text: 'DOT BALL • Defended',
         subtext: `Good ball from ${bowler.name}, no run`,
         color: 'from-slate-800 to-slate-900'
       });
@@ -1478,7 +1481,7 @@ export default function BallByBallMatchSimulator({
       setOpeningBattersConfirmed(false);
       setIsPlaying(false);
       setEventBanner({
-        text: '🏁 INNINGS BREAK',
+        text: 'INNINGS BREAK',
         subtext: `Target: ${(lastUpdatedInn || inn1!).totalRuns + 1} runs in 20 overs`,
         color: 'from-amber-500 to-emerald-600'
       });
@@ -1648,7 +1651,7 @@ export default function BallByBallMatchSimulator({
         commentary = `Sweeper cuts off the boundary, held to a single.`;
       } else {
         runs = 2;
-        commentary = `⚡ Pierced into the deep sweeper gap, electric sprint back for two!`;
+        commentary = `Pierced into the deep sweeper gap, quick sprint back for two.`;
       }
     } else if (batTactic === '3') {
       if (rand < 0.09) {
@@ -1661,7 +1664,7 @@ export default function BallByBallMatchSimulator({
         commentary = `Deep fielder slides to save the three, held to a double.`;
       } else if (rand < 0.94) {
         runs = 3;
-        commentary = `🏃 Superb placement into the deep boundary pocket, hard running yields three!`;
+        commentary = `Placed into the deep boundary pocket, hard running yields three.`;
       } else {
         runs = 4;
         isFour = true;
@@ -1683,11 +1686,11 @@ export default function BallByBallMatchSimulator({
       } else if (rand < 0.92) {
         runs = 4;
         isFour = true;
-        commentary = `⚡ CRACKING 4! Pierces extra cover with blistering timing to the fence!`;
+        commentary = `CRACKING 4! Pierces extra cover with clean timing to the fence!`;
       } else {
         runs = 6;
         isSix = true;
-        commentary = `🚀 SIX! Clears the infield and carries all the way over long-off!`;
+        commentary = `SIX! Clears the infield and carries all the way over long-off!`;
       }
     } else {
       // 6 or ATTACK_OVER or MAXIMUM
@@ -1705,11 +1708,11 @@ export default function BallByBallMatchSimulator({
       } else if (rand < 0.70) {
         runs = 4;
         isFour = true;
-        commentary = `⚡ FOUR! One bounce into the LED boundary advertising boards!`;
+        commentary = `FOUR! One bounce into the boundary boards!`;
       } else {
         runs = 6;
         isSix = true;
-        commentary = `🚀 MONSTER MAXIMUM! Dispatched 104m into the second tier! Unreal power!`;
+        commentary = `MONSTER SIX! Dispatched 104m into the second tier!`;
       }
     }
 
@@ -1717,31 +1720,31 @@ export default function BallByBallMatchSimulator({
     if (bowlTactic === 'DEFEND') {
       if (isWicket) {
         dismissal = `b ${bowlerName}`;
-        commentary = `🔥 CLEAN BOWLED! Defensive off-cutter deceives the swing and crashes into off stump!`;
+        commentary = `CLEAN BOWLED! Off-cutter deceives the swing and crashes into off stump!`;
       }
     } else if (bowlTactic === 'ATTACK' || bowlTactic === 'BOUNCER') {
       if (isWicket) {
         const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Fielder';
         dismissal = `c ${fielder} b ${bowlerName}`;
-        commentary = `🎯 TOP EDGE! Hurried by a fiery 145km/h delivery, skied high and held by ${fielder}!`;
+        commentary = `TOP EDGE! Hurried by a 145km/h delivery, skied high and held by ${fielder}!`;
       }
     } else if (bowlTactic === 'YORKER') {
       if (isWicket) {
         dismissal = `b ${bowlerName}`;
-        commentary = `🔥 CLEAN BOWLED! Pinpoint yorker crushes base of off stump!`;
+        commentary = `CLEAN BOWLED! Pinpoint yorker crushes base of off stump!`;
       }
     } else if (bowlTactic === 'SLOWER') {
       const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Fielder';
       if (isWicket) {
         dismissal = `c ${fielder} b ${bowlerName}`;
-        commentary = `🎯 CAUGHT! Deceptive cutter induces an early loft, caught by ${fielder}!`;
+        commentary = `CAUGHT! Deceptive cutter induces an early loft, caught by ${fielder}!`;
       }
     } else {
       // NORMAL / GOOD_LENGTH
       if (isWicket) {
         const fielder = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Keeper';
         dismissal = `c ${fielder} b ${bowlerName}`;
-        commentary = `🎯 EDGED & TAKEN! Probing corridor delivery takes the outside nick to ${fielder}!`;
+        commentary = `EDGED & TAKEN! Corridor delivery takes the outside nick to ${fielder}!`;
       }
     }
 
@@ -2239,14 +2242,14 @@ export default function BallByBallMatchSimulator({
               <TeamLogo teamId={rivalFranchise.short} size={20} />
             </div>
             {tossPhase === 'ceremony' ? (
-              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse">
-                🪙 TOSS
+              <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                TOSS
               </span>
             ) : (
               <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
                 isUserBatting ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
               }`}>
-                {isUserBatting ? '🏏 BATTING' : '🎯 BOWLING'}
+                {isUserBatting ? 'BATTING' : 'BOWLING'}
               </span>
             )}
           </div>
@@ -2354,7 +2357,7 @@ export default function BallByBallMatchSimulator({
                     {mySquad[0]?.name || myFranchise.captain || 'Captain'} (C)
                   </div>
                   <div className="text-[8px] text-emerald-400 font-mono mt-0.5 truncate">
-                    ✓ Dual Lineups Ready
+                    Dual Lineups Ready
                   </div>
                 </div>
               </div>
@@ -2387,7 +2390,7 @@ export default function BallByBallMatchSimulator({
                   isFlippingCoin ? 'animate-[spin_0.35s_linear_infinite] scale-110' : 'hover:scale-105'
                 }`}>
                   <div className="w-22 h-22 sm:w-26 sm:h-26 rounded-full border border-amber-700/60 bg-gradient-to-br from-amber-500 to-amber-700 flex flex-col items-center justify-center text-slate-950 font-black shadow-inner">
-                    <span className="text-2xl sm:text-3xl">🪙</span>
+                    <Coins size={24} className="text-slate-950" />
                     <span className="text-xs sm:text-sm font-black tracking-widest uppercase mt-0.5">
                       {isFlippingCoin ? 'FLIPPING' : coinResult ? coinResult.toUpperCase() : userCoinCall.toUpperCase()}
                     </span>
@@ -2411,11 +2414,10 @@ export default function BallByBallMatchSimulator({
                       }}
                       className={`flex-1 max-w-[140px] py-2.5 px-4 rounded-xl border font-black text-xs uppercase flex items-center justify-center gap-2 cursor-pointer transition-all ${
                         userCoinCall === 'heads'
-                          ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.4)] scale-105'
+                          ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md scale-105'
                           : 'bg-slate-900 text-gray-300 border-white/10 hover:border-white/30'
                       }`}
                     >
-                      <span>🟡</span>
                       <span>HEADS</span>
                     </button>
                     <button
@@ -2426,20 +2428,19 @@ export default function BallByBallMatchSimulator({
                       }}
                       className={`flex-1 max-w-[140px] py-2.5 px-4 rounded-xl border font-black text-xs uppercase flex items-center justify-center gap-2 cursor-pointer transition-all ${
                         userCoinCall === 'tails'
-                          ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.4)] scale-105'
+                          ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md scale-105'
                           : 'bg-slate-900 text-gray-300 border-white/10 hover:border-white/30'
                       }`}
                     >
-                      <span>⚪</span>
                       <span>TAILS</span>
                     </button>
                   </div>
 
                   <button
                     onClick={handleSpinCoin}
-                    className="w-full max-w-sm mt-1 py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(245,158,11,0.4)] cursor-pointer hover:scale-[1.02] active:scale-95 transition-all"
+                    className="w-full max-w-sm mt-1 py-3 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer active:scale-95 transition-all"
                   >
-                    <span>🪙</span>
+                    <Coins size={16} />
                     <span>Spin Coin for Toss</span>
                   </button>
                 </div>
@@ -2469,37 +2470,40 @@ export default function BallByBallMatchSimulator({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
                     <button
                       onClick={() => handleApplyTossDecision(true, `${myFranchise.short} won toss, elected to bat`)}
-                      className="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/40 hover:border-amber-400 hover:bg-amber-500/10 text-left cursor-pointer transition-all hover:scale-[1.02] active:scale-95 flex flex-col justify-between"
+                      className="p-3.5 rounded-2xl bg-slate-900 border border-amber-500/40 hover:border-amber-400 hover:bg-amber-500/10 text-left cursor-pointer transition-all active:scale-95 flex flex-col justify-between"
                     >
                       <div>
                         <div className="text-xs font-black uppercase text-amber-400 flex items-center gap-1.5">
-                          <span>🏏 Elect to Bat First</span>
+                          <span>Elect to Bat First</span>
                         </div>
                         <div className="text-xs font-bold text-white mt-1">Deploy Bat-First XI</div>
                         <div className="text-[11px] text-gray-400 mt-1">
-                          Sets target with powerhitters & deep batting order.
+                          Sets target with powerhitters &amp; deep batting order.
                         </div>
                       </div>
                       <div className="mt-3 text-xs font-black text-amber-300 flex items-center gap-1">
-                        <span>Confirm & Bat ➔</span>
+                        <span>Confirm &amp; Bat</span>
+                        <ArrowRight size={13} />
                       </div>
                     </button>
 
                     <button
                       onClick={() => handleApplyTossDecision(false, `${myFranchise.short} won toss, elected to bowl`)}
-                      className="p-3.5 rounded-2xl bg-slate-900 border border-sky-500/40 hover:border-sky-400 hover:bg-sky-500/10 text-left cursor-pointer transition-all hover:scale-[1.02] active:scale-95 flex flex-col justify-between"
+                      className="p-3.5 rounded-2xl bg-slate-900 border border-sky-500/40 hover:border-sky-400 hover:bg-sky-500/10 text-left cursor-pointer transition-all active:scale-95 flex flex-col justify-between"
                     >
                       <div>
                         <div className="text-xs font-black uppercase text-sky-400 flex items-center gap-1.5">
-                          <span>🎯 Elect to Bowl First</span>
+                          <Target size={13} />
+                          <span>Elect to Bowl First</span>
                         </div>
                         <div className="text-xs font-bold text-white mt-1">Deploy Bowl-First XI</div>
                         <div className="text-[11px] text-gray-400 mt-1">
-                          Restricts opposition with 5 frontline bowlers & death seamers.
+                          Restricts opposition with 5 frontline bowlers &amp; death seamers.
                         </div>
                       </div>
                       <div className="mt-3 text-xs font-black text-sky-300 flex items-center gap-1">
-                        <span>Confirm & Bowl ➔</span>
+                        <span>Confirm &amp; Bowl</span>
+                        <ArrowRight size={13} />
                       </div>
                     </button>
                   </div>
@@ -2531,10 +2535,11 @@ export default function BallByBallMatchSimulator({
                       const userBats = tossDecision === 'bowl';
                       handleApplyTossDecision(userBats, `${rivalFranchise.short} won toss, elected to ${tossDecision === 'bat' ? 'bat' : 'bowl'}`);
                     }}
-                    className="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer hover:scale-[1.02] active:scale-95 transition-all"
+                    className="w-full py-3 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer active:scale-95 transition-all"
                   >
                     <Swords size={15} />
-                    <span>Enter Match Arena (Counter with {tossDecision === 'bat' ? 'Bowl-First' : 'Bat-First'} XI) ➔</span>
+                    <span>Enter Match Arena ({tossDecision === 'bat' ? 'Bowl-First' : 'Bat-First'} XI)</span>
+                    <ArrowRight size={15} />
                   </button>
                 </div>
               )}
@@ -2637,23 +2642,20 @@ export default function BallByBallMatchSimulator({
                     {/* Batter On Strike */}
                     <div 
                       style={{
-                        background: battingTheme.cardBg,
-                        borderColor: battingTheme.cardBorder,
-                        boxShadow: battingTheme.cardGlow,
+                        borderLeftColor: battingTheme.primary,
+                        borderLeftWidth: '3px',
                       }}
-                      className="px-2.5 py-1.5 rounded-xl border-2 flex items-center justify-between text-xs font-mono shadow-md min-w-0"
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-white/10 flex items-center justify-between text-xs font-mono shadow-sm min-w-0"
                     >
                       <div className="truncate mr-1 min-w-0">
                         <div 
-                          style={{ color: battingTheme.contrastText }}
-                          className="font-black truncate flex items-center gap-1 text-[11px] sm:text-xs drop-shadow-sm"
+                          className="font-black text-white truncate flex items-center gap-1.5 text-[11px] sm:text-xs"
                         >
-                          <span>🏏</span>
+                          <span className="text-[9px] font-mono px-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">BAT</span>
                           <span className="truncate">{formatPlayerInitial(strikerPlayer?.name) || 'Striker'}*</span>
                         </div>
                         <div 
-                          style={{ color: battingTheme.contrastText }}
-                          className="text-[9px] opacity-90 truncate mt-0.5"
+                          className="text-[9px] text-gray-400 truncate mt-0.5"
                         >
                           Runner: {formatPlayerInitial(nonStrikerPlayer?.name) || 'Batter'}
                         </div>
@@ -2665,27 +2667,23 @@ export default function BallByBallMatchSimulator({
                               setShowBattingOrderModal(true);
                             }}
                             style={{
-                              backgroundColor: battingTheme.bgDeep,
-                              color: battingTheme.contrastText,
-                              borderColor: battingTheme.cardBorder,
+                              borderColor: `${battingTheme.primary}60`,
                             }}
-                            className="mt-1 px-2 py-0.5 rounded-lg border text-[9px] font-black flex items-center gap-1 cursor-pointer w-fit shadow-xs"
+                            className="mt-1 px-2 py-0.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-white border text-[9px] font-black flex items-center gap-1 cursor-pointer w-fit"
                           >
-                            <ListOrdered size={10} />
+                            <ListOrdered size={10} style={{ color: battingTheme.primary }} />
                             <span>Batting Order</span>
                           </button>
                         )}
                       </div>
                       <div className="text-right shrink-0">
                         <span 
-                          style={{ color: battingTheme.contrastText }}
-                          className="font-black text-xs sm:text-sm drop-shadow-sm"
+                          className="font-black text-white text-xs sm:text-sm"
                         >
                           {activeInnings.battingScorecard.find(b => b.name === strikerPlayer?.name)?.runs || 0}
                         </span>
                         <span 
-                          style={{ color: battingTheme.contrastText }}
-                          className="text-[10px] ml-0.5 opacity-90"
+                          className="text-[10px] text-gray-400 ml-0.5"
                         >
                           ({activeInnings.battingScorecard.find(b => b.name === strikerPlayer?.name)?.balls || 0})
                         </span>
@@ -2695,25 +2693,22 @@ export default function BallByBallMatchSimulator({
                     {/* Current Bowler */}
                     <div 
                       style={{
-                        background: bowlingTheme.cardBg,
-                        borderColor: bowlingTheme.cardBorder,
-                        boxShadow: bowlingTheme.cardGlow,
+                        borderLeftColor: bowlingTheme.primary,
+                        borderLeftWidth: '3px',
                       }}
-                      className="px-2.5 py-1.5 rounded-xl border-2 flex items-center justify-between text-xs font-mono shadow-md min-w-0"
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-900/95 border border-white/10 flex items-center justify-between text-xs font-mono shadow-sm min-w-0"
                     >
                       <div className="truncate mr-1 min-w-0">
                         <div 
-                          style={{ color: bowlingTheme.contrastText }}
-                          className="font-black truncate flex items-center gap-1.5 text-[11px] sm:text-xs drop-shadow-sm"
+                          className="font-black text-white truncate flex items-center gap-1.5 text-[11px] sm:text-xs"
                         >
-                          <span>🎯</span>
+                          <span className="text-[9px] font-mono px-1 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">BOWL</span>
                           <span className="truncate">{formatPlayerInitial(bowlerPlayer?.name) || 'Bowler'}</span>
                         </div>
                         <div 
-                          style={{ color: bowlingTheme.contrastText }}
-                          className="text-[9px] opacity-90 truncate flex items-center gap-1 mt-0.5"
+                          className="text-[9px] text-gray-400 truncate flex items-center gap-1 mt-0.5"
                         >
-                          <span className="font-bold">
+                          <span className="font-bold text-gray-300">
                             {getDetailedPlayerRole(bowlerPlayer)}
                           </span>
                           <span>•</span>
@@ -2727,21 +2722,18 @@ export default function BallByBallMatchSimulator({
                               setShowBowlerModal(true);
                             }}
                             style={{
-                              backgroundColor: bowlingTheme.bgDeep,
-                              color: bowlingTheme.contrastText,
-                              borderColor: bowlingTheme.cardBorder,
+                              borderColor: `${bowlingTheme.primary}60`,
                             }}
-                            className="mt-1 px-2 py-0.5 rounded-lg border text-[9px] font-black flex items-center gap-1 cursor-pointer w-fit shadow-xs"
+                            className="mt-1 px-2 py-0.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-white border text-[9px] font-black flex items-center gap-1 cursor-pointer w-fit"
                           >
-                            <Target size={10} />
+                            <Target size={10} style={{ color: bowlingTheme.primary }} />
                             <span>Change Bowler</span>
                           </button>
                         )}
                       </div>
                       <div className="text-right shrink-0">
                         <span 
-                          style={{ color: bowlingTheme.contrastText }}
-                          className="font-black text-xs sm:text-sm drop-shadow-sm"
+                          className="font-black text-white text-xs sm:text-sm"
                         >
                           {activeInnings.bowlingFigures.find(bw => bw.name === bowlerPlayer?.name)?.wickets || 0}/
                           {activeInnings.bowlingFigures.find(bw => bw.name === bowlerPlayer?.name)?.runs || 0}
@@ -2783,7 +2775,7 @@ export default function BallByBallMatchSimulator({
                   <div className="shrink-0 my-0.5 animate-fadeIn z-20">
                     <div className={`px-3 py-1.5 rounded-xl bg-gradient-to-r ${eventBanner.color} text-white font-black shadow-lg border border-white/40 flex items-center justify-between gap-2`}>
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className="text-sm">⚡</span>
+                        <Zap size={14} className="shrink-0" />
                         <div className="truncate">
                           <span className="text-xs sm:text-sm font-black tracking-wide drop-shadow block truncate">{eventBanner.text}</span>
                           <span className="text-[10px] text-white/90 drop-shadow truncate block">{eventBanner.subtext}</span>
@@ -2806,31 +2798,31 @@ export default function BallByBallMatchSimulator({
                         setRadarViewMode('field');
                         gameAudio.playUiTap('light');
                       }}
-                      className={`px-2 py-0.5 rounded-md font-bold transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
                         radarViewMode === 'field' ? 'bg-emerald-500 text-slate-950 shadow-sm' : 'text-gray-400 hover:text-white'
                       }`}
                     >
-                      🏟️ Field
+                      <Compass size={10} /> Field
                     </button>
                     <button
                       onClick={() => {
                         setRadarViewMode('wagon');
                         gameAudio.playUiTap('light');
                       }}
-                      className={`px-2 py-0.5 rounded-md font-bold transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
                         radarViewMode === 'wagon' ? 'bg-amber-400 text-slate-950 shadow-sm' : 'text-gray-400 hover:text-white'
                       }`}
                     >
-                      🎯 Wagon Wheel
+                      <Target size={10} /> Wagon Wheel
                     </button>
                   </div>
 
                   {/* Field Strategy & Deep Fielders Indicator (Top-Right) */}
                   <div className="absolute top-2 right-3 z-10 flex items-center gap-1 bg-slate-950/90 px-2.5 py-0.5 rounded-full border border-white/10 text-[9px] font-mono backdrop-blur-md shadow-md">
                     {radarViewMode === 'wagon' ? (
-                      <span className="text-amber-300 font-bold">🎯 {activeInnings.balls.length} Shots Mapped</span>
+                      <span className="text-amber-300 font-bold">{activeInnings.balls.length} Shots Mapped</span>
                     ) : (
-                      <span className="text-emerald-300 font-bold">🛡️ {deepCount} Deep Fielders</span>
+                      <span className="text-emerald-300 font-bold">{deepCount} Deep Fielders</span>
                     )}
                   </div>
                   
@@ -3272,7 +3264,8 @@ export default function BallByBallMatchSimulator({
                     : 'text-gray-400 hover:text-white border border-transparent'
                 }`}
               >
-                <span>🏏 Ball-by-Ball</span>
+                <Activity size={12} />
+                <span>Ball-by-Ball</span>
               </button>
 
               <button
@@ -3293,18 +3286,17 @@ export default function BallByBallMatchSimulator({
                 }`}
               >
                 <FastForward size={12} />
-                <span>⚡ Full Over</span>
+                <span>Full Over</span>
               </button>
             </div>
 
             {/* ─── USER TACTICAL COMMAND DECK ─── */}
             <div 
               style={{
-                background: isUserBatting ? `${battingTheme.bgDeep}fa` : `${bowlingTheme.bgDeep}fa`,
-                borderColor: isUserBatting ? battingTheme.cardBorder : bowlingTheme.cardBorder,
-                boxShadow: isUserBatting ? battingTheme.cardGlow : bowlingTheme.cardGlow,
+                borderTopColor: isUserBatting ? battingTheme.primary : bowlingTheme.primary,
+                borderTopWidth: '2px',
               }}
-              className="p-2 sm:p-2.5 rounded-2xl border-2 shadow-xl shrink-0 flex flex-col gap-1.5"
+              className="p-2 sm:p-2.5 rounded-2xl bg-slate-900/95 border border-white/10 shadow-lg shrink-0 flex flex-col gap-1.5"
             >
               
               <div className="flex items-center justify-between">
@@ -3358,16 +3350,16 @@ export default function BallByBallMatchSimulator({
                       disabled={matchDone}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-bold text-gray-200">🛡️ Defend Over</div>
-                      <div className="text-[9px] text-gray-400 mt-0.5">Anchor & preserve wickets</div>
+                      <div className="text-xs font-bold text-gray-200">Defend Over</div>
+                      <div className="text-[9px] text-gray-400 mt-0.5">Anchor &amp; preserve wickets</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver('NORMAL_OVER', undefined)}
                       disabled={matchDone}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-bold text-emerald-300">⚖️ Normal Over</div>
-                      <div className="text-[9px] text-gray-400 mt-0.5">Rotate strike & punish bad balls</div>
+                      <div className="text-xs font-bold text-emerald-300">Normal Over</div>
+                      <div className="text-[9px] text-gray-400 mt-0.5">Rotate strike &amp; punish bad balls</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver('ATTACK_OVER', undefined)}
@@ -3375,13 +3367,11 @@ export default function BallByBallMatchSimulator({
                       style={{
                         backgroundColor: battingTheme.pillBg,
                         color: battingTheme.pillText,
-                        borderColor: battingTheme.cardBorder,
-                        boxShadow: `0 0 12px ${battingTheme.primary}`,
                       }}
-                      className="py-2.5 px-2 rounded-xl border text-center font-black transition-all active:scale-95 cursor-pointer shadow-sm"
+                      className="py-2.5 px-2 rounded-xl border border-white/20 text-center font-black transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-black">⚡ Attack Over</div>
-                      <div className="text-[9px] opacity-90 mt-0.5">Max aggression & boundary hunt</div>
+                      <div className="text-xs font-black">Attack Over</div>
+                      <div className="text-[9px] opacity-90 mt-0.5">Max aggression &amp; boundary hunt</div>
                     </button>
                   </div>
                 )
@@ -3396,10 +3386,10 @@ export default function BallByBallMatchSimulator({
                         executeBall('DEFEND');
                       }}
                       disabled={matchDone}
-                      className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-sky-500/50 text-center text-white transition-all active:scale-95 cursor-pointer shadow-md"
+                      className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-sky-500/40 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-bold text-sky-300">🛡️ Defensive Line</div>
-                      <div className="text-[9px] text-gray-400 mt-0.5">Wide of off & defensive field</div>
+                      <div className="text-xs font-bold text-sky-300">Defensive Line</div>
+                      <div className="text-[9px] text-gray-400 mt-0.5">Wide of off &amp; defensive field</div>
                     </button>
                     <button
                       onClick={() => {
@@ -3408,9 +3398,9 @@ export default function BallByBallMatchSimulator({
                         executeBall('NORMAL');
                       }}
                       disabled={matchDone}
-                      className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-emerald-500/50 text-center text-white transition-all active:scale-95 cursor-pointer shadow-md"
+                      className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-emerald-500/40 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-bold text-emerald-300">⚖️ Good Length</div>
+                      <div className="text-xs font-bold text-emerald-300">Good Length</div>
                       <div className="text-[9px] text-gray-400 mt-0.5">Top of off stump corridor</div>
                     </button>
                     <button
@@ -3423,13 +3413,11 @@ export default function BallByBallMatchSimulator({
                       style={{
                         backgroundColor: bowlingTheme.pillBg,
                         color: bowlingTheme.pillText,
-                        borderColor: bowlingTheme.cardBorder,
-                        boxShadow: `0 0 12px ${bowlingTheme.primary}`,
                       }}
-                      className="py-2.5 px-2 rounded-xl border text-center font-black transition-all active:scale-95 cursor-pointer shadow-md"
+                      className="py-2.5 px-2 rounded-xl border border-white/20 text-center font-black transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-black">⚡ Yorker / Bouncer</div>
-                      <div className="text-[9px] opacity-90 mt-0.5">Wicket-taking lethal delivery</div>
+                      <div className="text-xs font-black">Yorker / Bouncer</div>
+                      <div className="text-[9px] opacity-90 mt-0.5">Wicket-taking delivery</div>
                     </button>
                   </div>
                 ) : (
@@ -3440,16 +3428,16 @@ export default function BallByBallMatchSimulator({
                       disabled={matchDone}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-bold text-sky-300">🛡️ Defend Over</div>
-                      <div className="text-[9px] text-gray-400 mt-0.5">Choke runs & bowl to sweepers</div>
+                      <div className="text-xs font-bold text-sky-300">Defend Over</div>
+                      <div className="text-[9px] text-gray-400 mt-0.5">Choke runs &amp; bowl to sweepers</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver(undefined, 'NORMAL')}
                       disabled={matchDone}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-bold text-emerald-300">⚖️ Normal Over</div>
-                      <div className="text-[9px] text-gray-400 mt-0.5">Disciplined seam & spin control</div>
+                      <div className="text-xs font-bold text-emerald-300">Normal Over</div>
+                      <div className="text-[9px] text-gray-400 mt-0.5">Disciplined seam &amp; spin control</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver(undefined, 'ATTACK')}
@@ -3457,13 +3445,11 @@ export default function BallByBallMatchSimulator({
                       style={{
                         backgroundColor: bowlingTheme.pillBg,
                         color: bowlingTheme.pillText,
-                        borderColor: bowlingTheme.cardBorder,
-                        boxShadow: `0 0 12px ${bowlingTheme.primary}`,
                       }}
-                      className="py-2.5 px-2 rounded-xl border text-center font-black transition-all active:scale-95 cursor-pointer shadow-sm"
+                      className="py-2.5 px-2 rounded-xl border border-white/20 text-center font-black transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-black">⚡ Attack Over</div>
-                      <div className="text-[9px] opacity-90 mt-0.5">All-out attacking field & bouncers</div>
+                      <div className="text-xs font-black">Attack Over</div>
+                      <div className="text-[9px] opacity-90 mt-0.5">Attacking field &amp; bouncers</div>
                     </button>
                   </div>
                 )
@@ -3477,9 +3463,9 @@ export default function BallByBallMatchSimulator({
                       gameAudio.playUiTap('select');
                       setShowImpactSubModal(true);
                     }}
-                    className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500/30 via-amber-400/20 to-amber-500/30 hover:from-amber-500/40 hover:to-amber-500/40 text-amber-300 border border-amber-400/50 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-md"
+                    className="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-sm"
                   >
-                    <Zap size={14} className="text-amber-400 animate-bounce" />
+                    <Zap size={14} className="text-amber-400" />
                     <span>Call Strategic Impact Player Sub (12th Man)</span>
                   </button>
                 </div>
@@ -3487,9 +3473,9 @@ export default function BallByBallMatchSimulator({
 
               {/* Impact Player Active Banner */}
               {impactNotification && (
-                <div className="p-2.5 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs text-center shadow-2xl flex items-center justify-center gap-2 animate-bounce">
+                <div className="p-2.5 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs text-center shadow-lg flex items-center justify-center gap-2">
                   <Zap size={15} />
-                  <span>🚨 STRATEGIC IMPACT SUB: {impactNotification}!</span>
+                  <span>STRATEGIC IMPACT SUB: {impactNotification}</span>
                 </div>
               )}
 
@@ -3536,7 +3522,7 @@ export default function BallByBallMatchSimulator({
                     <div>
                       <span className="text-[9.5px] text-gray-400 uppercase font-bold block">Tournament Cap Alert</span>
                       <strong className="text-amber-300 font-bold text-xs truncate block">
-                        🧢 {formatPlayerInitial(potm.player)} climbs leaderboard!
+                        {formatPlayerInitial(potm.player)} climbs leaderboard!
                       </strong>
                     </div>
                     <Flame size={20} className="text-amber-400" />
@@ -3559,7 +3545,7 @@ export default function BallByBallMatchSimulator({
                     : 'bg-slate-900 text-gray-400 hover:text-white border border-white/10'
                 }`}
               >
-                <span>🏏 1st Innings:</span>
+                <span>1st Innings:</span>
                 <span className="font-mono font-bold">{inn1.teamShort} ({inn1.totalRuns}/{inn1.totalWickets})</span>
               </button>
 
@@ -3575,7 +3561,7 @@ export default function BallByBallMatchSimulator({
                     : 'bg-slate-900 text-gray-400 hover:text-white border border-white/10'
                 }`}
               >
-                <span>🎯 2nd Innings:</span>
+                <span>2nd Innings:</span>
                 <span className="font-mono font-bold">{inn2.teamShort} ({inn2.totalRuns}/{inn2.totalWickets})</span>
               </button>
             </div>
@@ -3753,9 +3739,9 @@ export default function BallByBallMatchSimulator({
               </div>
               <button
                 onClick={() => setShowBattingOrderModal(false)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center text-xs cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <X size={15} />
               </button>
             </div>
 
@@ -3767,7 +3753,7 @@ export default function BallByBallMatchSimulator({
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="p-2.5 rounded-xl bg-slate-950/80 border border-amber-500/40 text-xs">
-                    <span className="text-[9px] text-amber-300 font-bold block">🏏 STRIKER</span>
+                    <span className="text-[9px] text-amber-300 font-bold block">STRIKER</span>
                     <strong className="text-white text-xs sm:text-sm truncate block mt-0.5">
                       {formatPlayerInitial(strikerPlayer?.name)}
                     </strong>
@@ -3777,7 +3763,7 @@ export default function BallByBallMatchSimulator({
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs">
-                    <span className="text-[9px] text-gray-400 font-bold block">🏃 RUNNER</span>
+                    <span className="text-[9px] text-gray-400 font-bold block">RUNNER</span>
                     <strong className="text-white text-xs sm:text-sm truncate block mt-0.5">
                       {formatPlayerInitial(nonStrikerPlayer?.name)}
                     </strong>
@@ -3874,9 +3860,9 @@ export default function BallByBallMatchSimulator({
               </div>
               <button
                 onClick={() => setShowBowlerModal(false)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center text-xs cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <X size={15} />
               </button>
             </div>
 
@@ -3934,7 +3920,7 @@ export default function BallByBallMatchSimulator({
                     <button
                       onClick={() => handleSelectBowler(bIdx)}
                       disabled={isDisabled}
-                      className={`px-3 py-1.5 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider shrink-0 cursor-pointer transition-all ${
+                      className={`px-3 py-1.5 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider shrink-0 cursor-pointer transition-all inline-flex items-center gap-1 ${
                         isCurrent
                           ? 'bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-md ring-1 ring-amber-300'
                           : isQuotaFull
@@ -3944,7 +3930,15 @@ export default function BallByBallMatchSimulator({
                           : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md active:scale-95'
                       }`}
                     >
-                      {isCurrent ? 'Selected ✓' : isQuotaFull ? 'Quota Full 🔒' : isLastBowler ? 'Prev Over 🚫' : 'Allot Spell ➔'}
+                      {isCurrent ? (
+                        <><Check size={12} /> Selected</>
+                      ) : isQuotaFull ? (
+                        <><Lock size={11} /> Quota Full</>
+                      ) : isLastBowler ? (
+                        'Prev Over'
+                      ) : (
+                        <>Allot Spell <ArrowRight size={12} /></>
+                      )}
                     </button>
                   </div>
                 );
@@ -3983,15 +3977,15 @@ export default function BallByBallMatchSimulator({
                   setOpeningBowlersConfirmed(true);
                   setShowOpeningBowlersModal(false);
                 }}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center text-xs cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <X size={15} />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-3 py-3 pr-1">
               <div>
-                <label className="text-xs font-bold text-sky-300 mb-1.5 block">⚡ Opening Bowler 1 (Over 1):</label>
+                <label className="text-xs font-bold text-sky-300 mb-1.5 block">Opening Bowler 1 (Over 1):</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {bowlingSquad.slice(0, 11).map((b, bIdx) => (
                     <button
@@ -4017,7 +4011,7 @@ export default function BallByBallMatchSimulator({
               </div>
 
               <div>
-                <label className="text-xs font-bold text-emerald-300 mb-1.5 block">🎯 Opening Bowler 2 (Over 2):</label>
+                <label className="text-xs font-bold text-emerald-300 mb-1.5 block">Opening Bowler 2 (Over 2):</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {bowlingSquad.slice(0, 11).map((b, bIdx) => (
                     <button
@@ -4052,9 +4046,10 @@ export default function BallByBallMatchSimulator({
                   gameAudio.playUiTap('select');
                   triggerGameHaptic('medium');
                 }}
-                className="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg"
+                className="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg inline-flex items-center gap-1.5"
               >
-                Confirm Opening Attack ➔
+                <span>Confirm Opening Attack</span>
+                <ArrowRight size={13} />
               </button>
             </div>
           </div>
@@ -4125,7 +4120,7 @@ export default function BallByBallMatchSimulator({
                         )}
                         {isOut && (
                           <span className="text-[8px] px-1.5 py-0.2 rounded bg-rose-500/40 text-rose-300 font-black font-mono">
-                            OUT (DISMISSED) 🚫
+                            OUT (DISMISSED)
                           </span>
                         )}
                       </div>
@@ -4135,8 +4130,9 @@ export default function BallByBallMatchSimulator({
                     </div>
 
                     {isAvailable && (
-                      <span className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-black text-[10px] uppercase tracking-wider shrink-0">
-                        Send In ➔
+                      <span className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-black text-[10px] uppercase tracking-wider shrink-0 inline-flex items-center gap-1">
+                        <span>Send In</span>
+                        <ArrowRight size={11} />
                       </span>
                     )}
                   </button>
@@ -4190,15 +4186,15 @@ export default function BallByBallMatchSimulator({
                   setOpeningBattersConfirmed(true);
                   setShowOpeningPairModal(false);
                 }}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center text-xs cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <X size={15} />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-3 py-3 pr-1">
               <div>
-                <label className="text-xs font-bold text-amber-300 mb-1.5 block">🏏 Striker (Takes strike for Ball 1):</label>
+                <label className="text-xs font-bold text-amber-300 mb-1.5 block">Striker (Takes strike for Ball 1):</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {currentBatSquad.slice(0, 11).map((p, pIdx) => (
                     <button
@@ -4227,7 +4223,7 @@ export default function BallByBallMatchSimulator({
               </div>
 
               <div>
-                <label className="text-xs font-bold text-sky-300 mb-1.5 block">🏃 Non-Striker (Runner at bowling end):</label>
+                <label className="text-xs font-bold text-sky-300 mb-1.5 block">Non-Striker (Runner at bowling end):</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {currentBatSquad.slice(0, 11).map((p, pIdx) => (
                     <button
@@ -4264,9 +4260,10 @@ export default function BallByBallMatchSimulator({
                   gameAudio.playWillowCrack('four');
                   triggerGameHaptic('medium');
                 }}
-                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg"
+                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg inline-flex items-center gap-1.5"
               >
-                Confirm Openers ➔
+                <span>Confirm Openers</span>
+                <ArrowRight size={13} />
               </button>
             </div>
           </div>
@@ -4289,9 +4286,9 @@ export default function BallByBallMatchSimulator({
               </div>
               <button
                 onClick={() => setShowPastOversModal(false)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center text-xs cursor-pointer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <X size={15} />
               </button>
             </div>
 

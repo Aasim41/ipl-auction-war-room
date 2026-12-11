@@ -467,14 +467,13 @@ export default function TradeWindowPage() {
           {/* Column 1 (Left): Your Franchise Squad */}
           <div 
             style={{
-              background: `${myTheme.bgDeep}fa`,
-              borderColor: myTheme.cardBorder,
-              boxShadow: myTheme.cardGlow,
+              borderTopColor: myTheme.primary,
+              borderTopWidth: '2px',
             }}
-            className={`flex-1 min-w-0 p-3 rounded-3xl border-2 flex flex-col shadow-2xl transition-all ${
+            className={`flex-1 min-w-0 p-3 rounded-2xl bg-slate-900/95 border border-white/10 flex flex-col shadow-xl transition-all ${
             mobileTab !== 'my' ? 'hidden sm:flex' : 'flex'
           } ${
-            playerOut ? 'ring-2 ring-rose-400 shadow-rose-500/30' : ''
+            playerOut ? 'ring-1 ring-rose-400/70' : ''
           }`}>
             <div className="shrink-0">
               <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/20 gap-1">
@@ -532,16 +531,14 @@ export default function TradeWindowPage() {
                     style={isSelected ? {
                       background: myTheme.primary,
                       borderColor: '#ffffff',
-                      boxShadow: `0 0 20px ${myTheme.primary}, 0 0 0 2px #ffffff`,
                     } : {
-                      background: 'linear-gradient(145deg, #0f172a 0%, #1e293b 100%)',
-                      borderColor: `${myTheme.primary}70`,
-                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
+                      borderLeftColor: myTheme.primary,
+                      borderLeftWidth: '3px',
                     }}
-                    className={`p-2.5 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                    className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                       isSelected
-                        ? 'scale-[1.02]'
-                        : 'hover:brightness-110 active:scale-[0.99]'
+                        ? 'shadow-md'
+                        : 'bg-slate-950/85 border-white/10 hover:border-white/20 active:scale-[0.99]'
                     } ${isTradeLocked ? 'opacity-60 cursor-not-allowed' : ''}`}
                   >
                     <div className="truncate mr-1 min-w-0">
@@ -745,14 +742,13 @@ export default function TradeWindowPage() {
           {/* Column 3 (Right): Rival Team Squad */}
           <div 
             style={{
-              background: `${rivalTheme.bgDeep}fa`,
-              borderColor: rivalTheme.cardBorder,
-              boxShadow: rivalTheme.cardGlow,
+              borderTopColor: rivalTheme.primary,
+              borderTopWidth: '2px',
             }}
-            className={`flex-1 min-w-0 p-3 rounded-3xl border-2 flex flex-col justify-between shadow-2xl transition-all ${
+            className={`flex-1 min-w-0 p-3 rounded-2xl bg-slate-900/95 border border-white/10 flex flex-col justify-between shadow-xl transition-all ${
             mobileTab !== 'rival' ? 'hidden sm:flex' : 'flex'
           } ${
-            playerIn ? 'ring-2 ring-emerald-400 shadow-emerald-500/30' : ''
+            playerIn ? 'ring-1 ring-emerald-400/70' : ''
           }`}>
             <div>
               <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/20 gap-1">
@@ -810,16 +806,14 @@ export default function TradeWindowPage() {
                     style={isSelected ? {
                       background: rivalTheme.primary,
                       borderColor: '#ffffff',
-                      boxShadow: `0 0 20px ${rivalTheme.primary}, 0 0 0 2px #ffffff`,
                     } : {
-                      background: 'linear-gradient(145deg, #0f172a 0%, #1e293b 100%)',
-                      borderColor: `${rivalTheme.primary}70`,
-                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
+                      borderLeftColor: rivalTheme.primary,
+                      borderLeftWidth: '3px',
                     }}
-                    className={`p-2.5 rounded-xl border-2 flex items-center justify-between cursor-pointer transition-all ${
+                    className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                       isSelected
-                        ? 'scale-[1.02]'
-                        : 'hover:brightness-110 active:scale-[0.99]'
+                        ? 'shadow-md'
+                        : 'bg-slate-950/85 border-white/10 hover:border-white/20 active:scale-[0.99]'
                     } ${isTradeLocked ? 'opacity-60 cursor-not-allowed' : ''}`}
                   >
                     <div className="truncate mr-1 min-w-0">
