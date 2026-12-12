@@ -100,7 +100,18 @@ export function CapacitorDeviceManager() {
           } else if (currentPath === '/trophies' || currentPath === '/stats' || currentPath === '/win-prob' || currentPath === '/hub') {
             router.push('/playing-xi')
           } else if (currentPath === '/auction') {
-            router.push('/squad')
+            let isScratch = false
+            try {
+              const raw = localStorage.getItem('auctionxi-user-campaign-v3')
+              if (raw) {
+                const parsed = JSON.parse(raw)
+                const activeId = parsed?.state?.activeCampaignId
+                isScratch = parsed?.state?.campaigns?.[activeId]?.mode === 'scratch_inception'
+              }
+            } catch {}
+            router.push(isScratch ? '/draft' : '/squad')
+          } else if (currentPath === '/draft') {
+            router.push('/select-team')
           } else if (currentPath === '/squad') {
             router.push('/trade')
           } else if (currentPath === '/trade') {

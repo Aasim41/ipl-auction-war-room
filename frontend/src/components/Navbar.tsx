@@ -19,7 +19,8 @@ import {
   AlertCircle,
   Play,
   Trophy,
-  User
+  User,
+  BookOpen
 } from 'lucide-react'
 import { useCampaignStore } from '../store/useCampaignStore'
 import { getFranchise } from '../data/franchises'
@@ -73,7 +74,11 @@ export function Navbar() {
       return
     }
     if (pathname === '/auction') {
-      router.push('/squad')
+      router.push(isScratchMode ? '/draft' : '/squad')
+      return
+    }
+    if (pathname === '/draft') {
+      router.push('/select-team')
       return
     }
     if (pathname === '/squad') {
@@ -309,6 +314,23 @@ export function Navbar() {
               </div>
             )}
 
+            {/* Rules & Guide Modal Trigger (Mode-Aware) */}
+            {activeCamp && (
+              <button
+                type="button"
+                onClick={() => {
+                  gameAudio.playUiTap('light')
+                  triggerGameHaptic('light')
+                  setShowRulesModal(true)
+                }}
+                className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-gray-300 hover:text-amber-300 flex items-center gap-1 text-[10px] sm:text-xs font-bold cursor-pointer transition-all border border-white/10 shrink-0"
+                title={isScratchMode ? 'View New Team Draft Rules' : 'View Official Season Rules'}
+              >
+                <BookOpen size={12} className="text-amber-400 shrink-0" />
+                <span className="hidden lg:inline">Rules</span>
+              </button>
+            )}
+
             {/* GM Profile Pill */}
             <button
               type="button"
@@ -351,6 +373,8 @@ export function Navbar() {
       {/* BCCI Official Regulations & Handbook Modal */}
       <BCCIRulesModal
         isOpen={showRulesModal}
+        mode={activeCamp?.mode}
+        teamName={franchise.name}
         onClose={() => setShowRulesModal(false)}
       />
     </>

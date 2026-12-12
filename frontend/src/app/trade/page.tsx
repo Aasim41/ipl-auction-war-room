@@ -51,13 +51,15 @@ export default function TradeWindowPage() {
     setMounted(true)
   }, [])
 
-  // Strict cycle lockdown: redirect if Trade Window is concluded
+  // Strict cycle lockdown: redirect if Trade Window is concluded or New Team Draft mode is active
   useEffect(() => {
-    if (mounted && campaign && campaign.lockedPhases?.includes('trade')) {
+    if (mounted && campaign && (campaign.mode === 'scratch_inception' || campaign.lockedPhases?.includes('trade'))) {
       const target = campaign.currentPhase === 'playing_xi' || campaign.currentPhase === 'match'
         ? '/playing-xi'
         : campaign.currentPhase === 'mini_auction'
         ? '/auction'
+        : campaign.mode === 'scratch_inception' || campaign.currentPhase === 'draft'
+        ? '/draft'
         : '/squad'
       router.replace(target)
     }

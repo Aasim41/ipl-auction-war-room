@@ -5,6 +5,7 @@ import { Shield, Users, Globe, IndianRupee, ArrowRight, CheckCircle2, Flame, Gav
 
 interface BCCIRulesModalProps {
   isOpen: boolean
+  mode?: 'official_season' | 'scratch_inception'
   teamName?: string
   teamEmoji?: string
   onAccept?: () => void
@@ -13,12 +14,14 @@ interface BCCIRulesModalProps {
 
 export function BCCIRulesModal({ 
   isOpen, 
+  mode = 'official_season',
   teamName = 'Franchise GM', 
   teamEmoji = '🏏', 
   onAccept,
   onClose 
 }: BCCIRulesModalProps) {
   if (!isOpen) return null
+  const isScratch = mode === 'scratch_inception'
 
   const handleDismiss = () => {
     if (onClose) onClose()
@@ -41,14 +44,16 @@ export function BCCIRulesModal({
         <div className="text-center pb-4 border-b border-white/10 shrink-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-black tracking-wider uppercase mb-2">
             <Shield size={13} className="text-amber-400" />
-            Official BCCI Directives • Road to IPL 2027
+            {isScratch ? 'New Team Draft Rules • Build From Scratch' : 'Official BCCI Directives • Road to IPL 2027'}
           </div>
           <h2 className="text-2xl sm:text-3xl font-black font-display tracking-tight text-white flex items-center justify-center gap-2">
             <span>{teamEmoji}</span>
             <span>Welcome, GM of {teamName}</span>
           </h2>
           <p className="text-xs text-gray-300 mt-1 max-w-lg mx-auto">
-            The 2026 season has concluded. You are now in charge of building your championship roster through the official 4-phase cycle.
+            {isScratch
+              ? 'All 10 franchises start from zero. Build your dynasty cleanly through the 3-round Foundation Draft and ₹120 Cr Mega Auction.'
+              : 'The 2026 season has concluded. You are now in charge of building your championship roster through the official 4-phase cycle.'}
           </p>
         </div>
 
@@ -77,8 +82,8 @@ export function BCCIRulesModal({
             {/* Rule 3 */}
             <div className="p-3 rounded-2xl bg-slate-800/80 border border-white/10 text-center">
               <IndianRupee size={18} className="mx-auto text-emerald-400 mb-1" />
-              <div className="text-base font-black text-white font-mono">₹125.0 Cr</div>
-              <div className="text-[10px] text-gray-400 uppercase font-bold">Hard Salary Cap</div>
+              <div className="text-base font-black text-white font-mono">{isScratch ? '₹120.0 Cr' : '₹125.0 Cr'}</div>
+              <div className="text-[10px] text-gray-400 uppercase font-bold">{isScratch ? 'Mega Auction Cap' : 'Hard Salary Cap'}</div>
             </div>
 
             {/* Rule 4 */}
@@ -95,67 +100,116 @@ export function BCCIRulesModal({
             Your Campaign Path (Chain of Events)
           </h4>
 
-          <div className="space-y-2">
-            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
-              <div className="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
-                1
-              </div>
-              <div className="flex-1">
-                <div className="text-xs font-black text-white flex items-center gap-2">
-                  <span>Part 1: The Trade Window</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 font-mono">TRADING</span>
+          {isScratch ? (
+            <div className="space-y-2">
+              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
+                  1
                 </div>
-                <div className="text-[11px] text-gray-400">
-                  Swap or buy players with the other 9 franchises before the retention deadline.
+                <div className="flex-1">
+                  <div className="text-xs font-black text-white flex items-center gap-2">
+                    <span>Part 1: Inaugural Foundation Draft</span>
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono">3 ROUNDS • -₹43 CR</span>
+                  </div>
+                  <div className="text-[11px] text-gray-400">
+                    All 10 teams start empty at ₹120 Cr. Pick 1 Icon (₹18 Cr), 1 Marquee (₹14 Cr), and 1 Anchor (₹11 Cr) to form your core.
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
-              <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
-                2
-              </div>
-              <div className="flex-1">
-                <div className="text-xs font-black text-white flex items-center gap-2">
-                  <span>Part 2: Retain & Release Deadline</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono">PURSE REFUND</span>
+              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
+                  2
                 </div>
-                <div className="text-[11px] text-gray-400">
-                  Keep your core stars. Releasing players refunds their salaries directly into your Mini-Auction Purse!
+                <div className="flex-1">
+                  <div className="text-xs font-black text-white flex items-center gap-2">
+                    <span>Part 2: ₹120 Cr Mega Auction</span>
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 font-mono">FULL REBUILD</span>
+                  </div>
+                  <div className="text-[11px] text-gray-400">
+                    Enter the Mega Auction with ~₹77 Cr remaining to fill out an 18–25 player squad against 9 AI franchises.
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
-              <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
-                3
-              </div>
-              <div className="flex-1">
-                <div className="text-xs font-black text-white flex items-center gap-2">
-                  <span>Part 3: Mini-Auction War Room</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono">LIVE AI BIDDING</span>
+              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
+                  3
                 </div>
-                <div className="text-[11px] text-gray-400">
-                  Use your remaining purse to outbid 9 rival franchise AI bots for released superstars.
+                <div className="flex-1">
+                  <div className="text-xs font-black text-white flex items-center gap-2">
+                    <span>Part 3: Playing XII &amp; Championship Season</span>
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-mono">74 MATCHES</span>
+                  </div>
+                  <div className="text-[11px] text-gray-400">
+                    Select your Playing XI + Impact Sub and guide your newly drafted squad through the Playoffs to the title.
+                  </div>
                 </div>
               </div>
             </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
+                  1
+                </div>
+                <div className="flex-1">
+                  <div className="text-xs font-black text-white flex items-center gap-2">
+                    <span>Part 1: The Trade Window</span>
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 font-mono">TRADING</span>
+                  </div>
+                  <div className="text-[11px] text-gray-400">
+                    Swap or buy players with the other 9 franchises before the retention deadline.
+                  </div>
+                </div>
+              </div>
 
-            <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
-              <div className="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
-                4
-              </div>
-              <div className="flex-1">
-                <div className="text-xs font-black text-white flex items-center gap-2">
-                  <span>Part 4: Playing XI & Home Match Arena</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-mono">STADIUM BATTLE</span>
+              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
+                  2
                 </div>
-                <div className="text-[11px] text-gray-400">
-                  Pick your 11 + Impact Player. Ground pitch conditions apply automatically in the background for full match simulation!
+                <div className="flex-1">
+                  <div className="text-xs font-black text-white flex items-center gap-2">
+                    <span>Part 2: Retain &amp; Release Deadline</span>
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono">PURSE REFUND</span>
+                  </div>
+                  <div className="text-[11px] text-gray-400">
+                    Keep your core stars. Releasing players refunds their salaries directly into your Mini-Auction Purse!
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
+                  3
+                </div>
+                <div className="flex-1">
+                  <div className="text-xs font-black text-white flex items-center gap-2">
+                    <span>Part 3: Mini-Auction War Room</span>
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono">LIVE AI BIDDING</span>
+                  </div>
+                  <div className="text-[11px] text-gray-400">
+                    Use your remaining purse to outbid 9 rival franchise AI bots for released superstars.
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
+                <div className="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center justify-center shrink-0 font-bold text-xs">
+                  4
+                </div>
+                <div className="flex-1">
+                  <div className="text-xs font-black text-white flex items-center gap-2">
+                    <span>Part 4: Playing XI &amp; Home Match Arena</span>
+                    <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-mono">STADIUM BATTLE</span>
+                  </div>
+                  <div className="text-[11px] text-gray-400">
+                    Pick your 11 + Impact Player. Ground pitch conditions apply automatically in the background for full match simulation!
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Action Button */}

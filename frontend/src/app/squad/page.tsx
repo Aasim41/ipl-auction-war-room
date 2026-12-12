@@ -60,11 +60,15 @@ export default function SquadRetainReleasePage() {
     setMounted(true)
   }, [])
 
-  // Strict cycle lockdown: redirect if Retain & Release is concluded
+  // Strict cycle lockdown: redirect if Retain & Release is concluded or New Team Draft mode is active
   useEffect(() => {
-    if (mounted && campaign && campaign.lockedPhases?.includes('retain_release')) {
+    if (mounted && campaign && (campaign.mode === 'scratch_inception' || campaign.lockedPhases?.includes('retain_release'))) {
       const target = campaign.currentPhase === 'playing_xi' || campaign.currentPhase === 'match'
         ? '/playing-xi'
+        : campaign.currentPhase === 'mini_auction'
+        ? '/auction'
+        : campaign.mode === 'scratch_inception' || campaign.currentPhase === 'draft'
+        ? '/draft'
         : '/auction'
       router.replace(target)
     }

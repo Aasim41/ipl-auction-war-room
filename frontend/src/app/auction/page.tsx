@@ -48,7 +48,7 @@ import { getFranchiseAI } from '../../data/franchiseAI'
 import TeamLogo from '../../components/TeamLogo'
 import { getDetailedPlayerRole, getCompactRoleBadge } from '../../lib/bowlerClassification'
 import { getTeamTheme, NEUTRAL_THEME } from '../../data/teamThemes'
-const BOT_TEAMS = ['csk', 'mi', 'kkr', 'srh', 'rr', 'dc', 'pbks', 'lsg', 'gt']
+const BOT_TEAMS = ['rcb', 'csk', 'mi', 'kkr', 'srh', 'rr', 'dc', 'pbks', 'lsg', 'gt']
 
 export default function MiniAuctionPage() {
   const router = useRouter()
@@ -555,6 +555,53 @@ export default function MiniAuctionPage() {
   };
 
   const handleFinishAuction = () => {
+    if (campaign?.mode === 'scratch_inception') {
+      // Ensure every rival team enters the season with at least 18 players drafted/signed from remaining pool
+      const simRivals: Record<string, { remainingPurse: number; squad: CampaignPlayer[] }> = {}
+      const acquiredNames = new Set<string>(
+        campaign.squad.filter((p) => !p.is_released).map((p) => p.name.trim().toLowerCase())
+      )
+      BOT_TEAMS.forEach((tk) => {
+        if (tk !== campaign.teamId) {
+          const sq = [...getTeamSquad(tk)]
+          sq.forEach((sp) => acquiredNames.add(sp.name.trim().toLowerCase()))
+          simRivals[tk] = { remainingPurse: getTeamPurse(tk), squad: sq }
+        }
+      })
+
+      const remainingPool = auctionPool.filter(
+        (ap) => !acquiredNames.has(ap.name.trim().toLowerCase())
+      )
+      let poolCursor = 0
+      BOT_TEAMS.forEach((tk) => {
+        if (tk === campaign.teamId) return
+        const r = simRivals[tk]
+        while (r.squad.length < 18 && poolCursor < remainingPool.length) {
+          const cand = remainingPool[poolCursor++]
+          const osCount = r.squad.filter((sp) => sp.is_overseas).length
+          if (cand.is_overseas && osCount >= 8) continue
+          const slotsLeft = Math.max(0, 18 - r.squad.length)
+          const maxSpend = Math.max(0.3, r.remainingPurse - Math.max(0, slotsLeft - 1) * 0.3)
+          const price = Math.min(maxSpend, cand.basePrice || 0.5)
+          r.remainingPurse = Math.max(0, Math.round((r.remainingPurse - price) * 100) / 100)
+          r.squad.push({
+            player_id: cand.id,
+            name: cand.name,
+            role: cand.role,
+            nationality: cand.nationality,
+            is_overseas: cand.is_overseas,
+            price,
+            currentPrice: price,
+            Power_Index: cand.powerIndex,
+            is_retained: true,
+            is_released: false,
+            statsSummary: cand.statsSummary || `Acquired in Mega Auction for ₹${price.toFixed(2)} Cr`
+          })
+        }
+      })
+      updateRivalTeamsData(simRivals)
+    }
+
     gameAudio.playPhaseLock()
     triggerGameHaptic('lock')
     advancePhase('playing_xi')
@@ -882,7 +929,7 @@ export default function MiniAuctionPage() {
                   }}
                   className="px-2.5 py-0.5 rounded-full border text-[10px] font-mono font-black uppercase shadow-sm"
                 >
-                  MINI-AUCTION ARENA
+                  {campaign.mode === 'scratch_inception' ? 'MEGA AUCTION ARENA' : 'MINI-AUCTION ARENA'}
                 </span>
                 <span className="text-[11px] text-gray-400 font-mono hidden sm:inline">
                   Lot #{currentIndex + 1} of {auctionPool.length}

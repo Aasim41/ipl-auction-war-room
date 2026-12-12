@@ -3,6 +3,7 @@
 import { useEffect, useCallback, useMemo } from 'react'
 import { useStore } from '../store/useStore'
 import { IPL_FRANCHISES, RELEASED_AUCTION_POOL } from '../data/franchises'
+import { EXTRA_DB_PLAYERS } from '../data/dbPlayersPool'
 import { getDetailedPlayerRole } from './bowlerClassification'
 
 export interface Player {
@@ -94,6 +95,37 @@ export function getBundledPlayerPool(): Player[] {
         bowling_econ: isBowl ? Number(Math.max(6.4, 9.6 - (pi - 70) * 0.08).toFixed(2)) : null,
         bowling_wpm: isBowl ? Number((0.8 + (pi - 70) * 0.025).toFixed(2)) : null,
         statsSummary: p.reason
+      })
+    }
+  })
+
+  // 3. Add extra DB players from players.csv supplement
+  EXTRA_DB_PLAYERS.forEach((p) => {
+    const lower = p.name.toLowerCase()
+    if (!seen.has(lower)) {
+      seen.add(lower)
+      const pi = Number(p.Power_Index) || 75
+      const isBat = p.role === 'BAT' || p.role === 'WK' || p.role === 'AR'
+      const isBowl = p.role === 'BOWL' || p.role === 'AR'
+      all.push({
+        player_id: p.player_id,
+        name: p.name,
+        role: p.role,
+        specific_role: getDetailedPlayerRole(p),
+        team_name: 'Auction DB',
+        nationality: p.nationality,
+        is_overseas: p.is_overseas,
+        base_price: p.basePrice || 0.5,
+        predicted_price: p.price || 1.0,
+        Power_Index: pi,
+        is_retained: false,
+        capped_status: 'Capped',
+        seasons_played: 4,
+        batting_sr: isBat ? Number((122 + (pi - 70) * 1.4).toFixed(1)) : null,
+        batting_avg: isBat ? Number((24 + (pi - 70) * 0.7).toFixed(1)) : null,
+        bowling_econ: isBowl ? Number(Math.max(6.4, 9.6 - (pi - 70) * 0.08).toFixed(2)) : null,
+        bowling_wpm: isBowl ? Number((0.8 + (pi - 70) * 0.025).toFixed(2)) : null,
+        statsSummary: p.statsSummary
       })
     }
   })

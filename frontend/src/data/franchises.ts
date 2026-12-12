@@ -1,3 +1,6 @@
+import { INAUGURAL_DRAFT_POOL } from './draftPool'
+import { EXTRA_DB_PLAYERS } from './dbPlayersPool'
+
 export interface IPLPlayer {
   player_id: string
   name: string
@@ -2907,27 +2910,48 @@ export function generateDynamicAuctionPool(
   const pool: DynamicAuctionPlayer[] = []
   const normUserTeam = (userTeamId || 'rcb').toLowerCase()
 
-  // ─── MEGA INCEPTION SCRATCH MODE: ALL PLAYERS EXCEPT THE DRAFTED 3 GO TO MEGA AUCTION ───
+  // ─── MEGA INCEPTION SCRATCH MODE: ALL DB PLAYERS EXCEPT THE DRAFTED ONES GO TO MEGA AUCTION ───
   if (isScratchMode) {
     const allDraftedNames = new Set<string>()
+    const draftedInitPairs = new Set<string>()
+    const registerDrafted = (rawName: string) => {
+      const clean = rawName.trim().toLowerCase()
+      if (!clean) return
+      allDraftedNames.add(clean)
+      const tokens = clean.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+      if (tokens.length >= 2) {
+        draftedInitPairs.add(`${tokens[0][0]}_${tokens[tokens.length - 1]}`)
+      }
+    }
+
     currentCampaignSquad.forEach(p => {
-      if (!p.is_released) allDraftedNames.add(p.name.trim().toLowerCase())
+      if (!p.is_released) registerDrafted(p.name)
     })
     if (rivalTeamsData) {
       Object.values(rivalTeamsData).forEach(r => {
         (r.squad || []).forEach(p => {
-          if (!p.is_released) allDraftedNames.add(p.name.trim().toLowerCase())
+          if (!p.is_released) registerDrafted(p.name)
         })
       })
+    }
+
+    const isDrafted = (rawName: string) => {
+      const clean = rawName.trim().toLowerCase()
+      if (allDraftedNames.has(clean)) return true
+      const tokens = clean.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+      if (tokens.length >= 2 && draftedInitPairs.has(`${tokens[0][0]}_${tokens[tokens.length - 1]}`)) {
+        return true
+      }
+      return false
     }
 
     const seenNames = new Set<string>()
     let idCounter = 1
 
-    // 1. Add top marquee free agents who were not drafted
+    // 1. Add all non-drafted marquee free agents
     RELEASED_AUCTION_POOL.forEach((mp) => {
       const cleanName = mp.name.trim().toLowerCase()
-      if (!allDraftedNames.has(cleanName) && !seenNames.has(cleanName)) {
+      if (!isDrafted(mp.name) && !seenNames.has(cleanName)) {
         seenNames.add(cleanName)
         pool.push({
           id: `scratch_pool_${idCounter++}`,
@@ -2948,7 +2972,7 @@ export function generateDynamicAuctionPool(
     Object.entries(IPL_FRANCHISES).forEach(([, franchise]) => {
       (franchise.squad2026 || []).forEach((p) => {
         const cleanName = p.name.trim().toLowerCase()
-        if (!allDraftedNames.has(cleanName) && !seenNames.has(cleanName)) {
+        if (!isDrafted(p.name) && !seenNames.has(cleanName)) {
           seenNames.add(cleanName)
           const base = p.price >= 12 ? 2.0 : p.price >= 6 ? 1.5 : p.price >= 2 ? 1.0 : p.price >= 0.5 ? 0.5 : 0.3
           pool.push({
@@ -2965,6 +2989,46 @@ export function generateDynamicAuctionPool(
           })
         }
       })
+    })
+
+    // 3. Add any unpicked Inaugural Draft Pool prospects
+    INAUGURAL_DRAFT_POOL.forEach((dp) => {
+      const cleanName = dp.name.trim().toLowerCase()
+      if (!isDrafted(dp.name) && !seenNames.has(cleanName)) {
+        seenNames.add(cleanName)
+        pool.push({
+          id: `scratch_pool_${idCounter++}`,
+          name: dp.name,
+          role: dp.role,
+          nationality: dp.nationality,
+          is_overseas: dp.is_overseas,
+          basePrice: 2.0,
+          powerIndex: dp.powerIndex,
+          formerTeam: dp.iplHeritage,
+          statsSummary: dp.tacticalTag,
+          releaseReason: 'Unpicked Draft Prospect • Mega Auction'
+        })
+      }
+    })
+
+    // 4. Add remaining players from full Kaggle/IPL DB supplement (players.csv)
+    EXTRA_DB_PLAYERS.forEach((dbp) => {
+      const cleanName = dbp.name.trim().toLowerCase()
+      if (!isDrafted(dbp.name) && !seenNames.has(cleanName)) {
+        seenNames.add(cleanName)
+        pool.push({
+          id: `scratch_pool_${idCounter++}`,
+          name: dbp.name,
+          role: dbp.role,
+          nationality: dbp.nationality,
+          is_overseas: dbp.is_overseas,
+          basePrice: dbp.basePrice,
+          powerIndex: dbp.Power_Index,
+          formerTeam: 'Auction DB',
+          statsSummary: dbp.statsSummary,
+          releaseReason: 'Full DB Mega Auction Lot'
+        })
+      }
     })
 
     return pool.sort((a, b) => b.powerIndex - a.powerIndex)

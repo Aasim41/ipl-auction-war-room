@@ -941,7 +941,8 @@ export const useCampaignStore = create<CampaignStoreState>()(
           lockedPhases: ['trade', 'retain_release'],
           rivalTeamsData: initialRivals,
           draftPicks: {},
-          currentDraftRound: 1
+          currentDraftRound: 1,
+          rosterVersion: '2026_official_v2'
         }
 
         set({
@@ -1029,7 +1030,7 @@ export const useCampaignStore = create<CampaignStoreState>()(
           let updatedActive = { ...active }
 
           // Auto-upgrade user squad and rival squads to official 2026 squads
-          if (updatedActive.rosterVersion !== '2026_official_v2' && (updatedActive.currentPhase === 'trade' || updatedActive.currentPhase === 'rules')) {
+          if (updatedActive.mode !== 'scratch_inception' && updatedActive.rosterVersion !== '2026_official_v2' && (updatedActive.currentPhase === 'trade' || updatedActive.currentPhase === 'rules')) {
             const f = getFranchise(updatedActive.teamId);
             updatedActive.squad = f.squad2026.map((p, idx) => ({
               ...p,
@@ -1275,6 +1276,41 @@ export const useCampaignStore = create<CampaignStoreState>()(
         const current = campaigns[campaignId]
         if (!current) return
         const franchise = getFranchise(current.teamId)
+
+        if (current.mode === 'scratch_inception') {
+          const emptyRivals: Record<string, { remainingPurse: number; squad: CampaignPlayer[] }> = {}
+          ALL_TEAM_IDS.forEach((tId) => {
+            if (tId !== current.teamId) {
+              emptyRivals[tId] = { remainingPurse: 120.0, squad: [] }
+            }
+          })
+          const resetScratch: UserCampaign = {
+            ...current,
+            currentPhase: 'draft',
+            totalPurse: 120.0,
+            remainingPurse: 120.0,
+            squad: [],
+            releasedStars: [],
+            tradedHistory: [],
+            playingXI: [],
+            impactPlayerId: undefined,
+            lastSaved: new Date().toISOString(),
+            schedule: generateTournamentSchedule(current.teamId),
+            currentMatchIndex: 0,
+            pointsTable: generateInitialPointsTable(),
+            lockedPhases: ['trade', 'retain_release'],
+            rivalTeamsData: emptyRivals,
+            draftPicks: {},
+            currentDraftRound: 1,
+            activeMatchSimulation: undefined,
+            rosterVersion: '2026_official_v2'
+          }
+          set({
+            campaigns: { ...campaigns, [campaignId]: resetScratch }
+          })
+          return
+        }
+
         const resetSquad: CampaignPlayer[] = franchise.squad2026.map((p, idx) => ({
           ...p,
           player_id: p.player_id || `${current.teamId}_${idx + 1}`,

@@ -567,6 +567,13 @@ export function OnboardingAuthModal({
                         <div className="min-w-0">
                           <div className="text-xs font-black text-white flex items-center gap-1.5">
                             <span className="truncate">{f.short}</span>
+                            <span className={`text-[8px] px-1.5 py-0.2 rounded font-mono font-bold ${
+                              c.mode === 'scratch_inception'
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                            }`}>
+                              {c.mode === 'scratch_inception' ? 'DRAFT' : 'OFFICIAL'}
+                            </span>
                             {isCurrent && (
                               <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-black">
                                 ACTIVE
@@ -600,7 +607,7 @@ export function OnboardingAuthModal({
                               resetCampaign(c.id)
                               setConfirmResetId(null)
                               onClose()
-                              router.push('/trade')
+                              router.push(c.mode === 'scratch_inception' ? '/draft' : '/trade')
                             }}
                             className="px-2 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-black cursor-pointer"
                           >

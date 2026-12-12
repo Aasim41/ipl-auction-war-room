@@ -21,7 +21,8 @@ import {
   ChevronRight,
   User,
   Lightbulb,
-  Star
+  Star,
+  BookOpen
 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useCampaignStore } from '../store/useCampaignStore'
@@ -117,10 +118,10 @@ export default function UnifiedTeamSelectHomePage() {
           ? '/playing-xi'
           : activeCamp.currentPhase === 'mini_auction'
           ? '/auction'
+          : activeCamp.mode === 'scratch_inception' || activeCamp.currentPhase === 'draft'
+          ? '/draft'
           : activeCamp.currentPhase === 'retain_release'
           ? '/squad'
-          : activeCamp.currentPhase === 'draft'
-          ? '/draft'
           : '/trade'
         router.replace(targetUrl)
         return
@@ -252,10 +253,10 @@ export default function UnifiedTeamSelectHomePage() {
                 ? '/playing-xi'
                 : activeCamp.currentPhase === 'mini_auction'
                 ? '/auction'
+                : activeCamp.mode === 'scratch_inception' || activeCamp.currentPhase === 'draft'
+                ? '/draft'
                 : activeCamp.currentPhase === 'retain_release'
                 ? '/squad'
-                : activeCamp.currentPhase === 'draft'
-                ? '/draft'
                 : '/trade'
               router.replace(targetUrl)
             } else {
@@ -289,6 +290,20 @@ export default function UnifiedTeamSelectHomePage() {
 
           <div className="flex items-center gap-2">
             <button
+              type="button"
+              onClick={() => {
+                gameAudio.playUiTap('light')
+                triggerGameHaptic('light')
+                setShowOnboarding(true)
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 game-tap text-amber-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-amber-500/30 shrink-0"
+              title="Guide & Rules for Selected Mode"
+            >
+              <BookOpen size={13} className="text-amber-400" />
+              <span className="hidden sm:inline">Guide</span>
+            </button>
+
+            <button
               onClick={() => {
                 gameAudio.playUiTap('light')
                 triggerGameHaptic('light')
@@ -307,6 +322,61 @@ export default function UnifiedTeamSelectHomePage() {
               </div>
             </button>
           </div>
+        </div>
+
+        {/* Mode Switcher Bar: Official Squads vs New Team Draft */}
+        <div className="grid grid-cols-2 gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedGameMode('official_season')
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('auctionxi_preferred_game_mode', 'official_season')
+              }
+              gameAudio.playUiTap('select')
+              triggerGameHaptic('light')
+            }}
+            className={`p-2 sm:p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+              selectedGameMode === 'official_season'
+                ? 'bg-amber-500/15 border-amber-400 shadow-md'
+                : 'bg-slate-900/80 border-white/10 hover:border-white/25'
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="text-xs font-black text-white flex items-center gap-1.5">
+                <Trophy size={13} className="text-amber-400 shrink-0" />
+                <span className="truncate">Official Squads</span>
+              </div>
+              <div className="text-[10px] text-gray-400 font-mono truncate">Trade • Retain • Mini-Auction</div>
+            </div>
+            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 shrink-0">₹125Cr</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedGameMode('scratch_inception')
+              if (typeof window !== 'undefined') {
+                localStorage.setItem('auctionxi_preferred_game_mode', 'scratch_inception')
+              }
+              gameAudio.playUiTap('select')
+              triggerGameHaptic('light')
+            }}
+            className={`p-2 sm:p-2.5 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+              selectedGameMode === 'scratch_inception'
+                ? 'bg-emerald-500/15 border-emerald-400 shadow-md'
+                : 'bg-slate-900/80 border-white/10 hover:border-white/25'
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="text-xs font-black text-white flex items-center gap-1.5">
+                <Sparkles size={13} className="text-emerald-400 shrink-0" />
+                <span className="truncate">New Team Draft</span>
+              </div>
+              <div className="text-[10px] text-gray-400 font-mono truncate">3-Round Draft • Mega Auction</div>
+            </div>
+            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">₹120Cr</span>
+          </button>
         </div>
 
         {/* 10-Team Fast Selector Pills */}
@@ -374,7 +444,9 @@ export default function UnifiedTeamSelectHomePage() {
                       <Trophy size={11} className="text-amber-400" /> {activeTeam.titles}
                     </Link>
                     <span>•</span>
-                    <span className="text-[11px]">Salary Cap: ₹125.0 Cr</span>
+                    <span className="text-[11px]">
+                      Salary Cap: {selectedGameMode === 'scratch_inception' ? '₹120.0 Cr (New Draft)' : '₹125.0 Cr'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -436,8 +508,12 @@ export default function UnifiedTeamSelectHomePage() {
 
               <div className="p-2 rounded-xl bg-slate-950/70 border border-white/5 min-w-0">
                 <span className="text-[9px] font-mono text-gray-400 uppercase block">Squad</span>
-                <span className="text-[11px] font-bold text-white block">{activeFranchise.squad2026.length} Players</span>
-                <span className="text-[9px] font-mono text-amber-300 truncate block" title={`Captain: ${activeFranchise.captain}`}>C: {activeFranchise.captain}</span>
+                <span className="text-[11px] font-bold text-white block">
+                  {selectedGameMode === 'scratch_inception' ? '0 Starting • 3 Draft' : `${activeFranchise.squad2026.length} Players`}
+                </span>
+                <span className="text-[9px] font-mono text-amber-300 truncate block" title={`Captain: ${activeFranchise.captain}`}>
+                  {selectedGameMode === 'scratch_inception' ? 'Empty Roster Rebuild' : `C: ${activeFranchise.captain}`}
+                </span>
               </div>
             </div>
 
@@ -514,7 +590,7 @@ export default function UnifiedTeamSelectHomePage() {
             ) : selectedGameMode === 'scratch_inception' ? (
               <>
                 <Sparkles size={15} />
-                <span>{existingCampaign ? `Resume ${activeTeam.short}` : `Start with ${activeTeam.short}`}</span>
+                <span>{existingCampaign ? `Resume ${activeTeam.short} Draft` : `Enter Draft with ${activeTeam.short}`}</span>
                 <ArrowRight size={15} />
               </>
             ) : (
@@ -550,6 +626,10 @@ export default function UnifiedTeamSelectHomePage() {
 
       <GamerOnboardingModal
         isOpen={showOnboarding}
+        mode={selectedGameMode}
+        teamName={activeTeam.name}
+        teamShort={activeTeam.short}
+        teamColor={activeTeam.color}
         onClose={() => setShowOnboarding(false)}
         onCompleteToTeamSelect={() => setShowOnboarding(false)}
       />

@@ -4,7 +4,7 @@ import { useStore } from '../../store/useStore'
 import { useCampaignStore } from '../../store/useCampaignStore'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
-import { ChevronRight, Trophy, MapPin, Users, Compass, Shield, ArrowRight, ArrowLeft, Check } from 'lucide-react'
+import { ChevronRight, Trophy, MapPin, Users, Shield, ArrowRight, ArrowLeft, Check, Zap, Gavel, BookOpen, Sparkles } from 'lucide-react'
 import { STADIUMS } from '../../data/stadiums'
 import gsap from 'gsap'
 import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
@@ -25,20 +25,28 @@ const teams = [
 ]
 
 export default function SelectTeamPage() {
-  const { theme, setTheme } = useStore()
+  const { setTheme } = useStore()
   const router = useRouter()
   const [hoveredTeam, setHoveredTeam] = useState<string | null>(null)
   const [selectedTeam, setSelectedTeam] = useState<string | null>(null)
+  const [gameMode, setGameMode] = useState<'official_season' | 'scratch_inception'>('official_season')
   const [mounted, setMounted] = useState(false)
   const [showAutoGuide, setShowAutoGuide] = useState(false)
+  const [pendingOnboardingGuide, setPendingOnboardingGuide] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMounted(true)
-    if (typeof window !== 'undefined' && sessionStorage.getItem('auctionxi_show_guide_after_onboarding') === '1') {
-      sessionStorage.removeItem('auctionxi_show_guide_after_onboarding')
-      localStorage.setItem('auctionxi_guide_seen_v1', '1')
-      setShowAutoGuide(true)
+    if (typeof window !== 'undefined') {
+      const savedMode = localStorage.getItem('auctionxi_preferred_game_mode')
+      if (savedMode === 'scratch_inception' || savedMode === 'official_season') {
+        setGameMode(savedMode)
+      }
+      if (sessionStorage.getItem('auctionxi_show_guide_after_onboarding') === '1') {
+        sessionStorage.removeItem('auctionxi_show_guide_after_onboarding')
+        localStorage.setItem('auctionxi_guide_seen_v1', '1')
+        setPendingOnboardingGuide(true)
+      }
     }
   }, [])
 
@@ -61,7 +69,17 @@ export default function SelectTeamPage() {
   const activeStadium = activeTeam ? (STADIUMS[activeTeam.id] || STADIUMS.rcb) : null
   const confirmedTeam = teams.find(t => t.id === selectedTeam) || null
 
-  const { createCampaign, switchCampaign, campaigns, currentUserId } = useCampaignStore()
+  const { createCampaign, createScratchCampaign, switchCampaign, campaigns, currentUserId } = useCampaignStore()
+
+  const handleSelectMode = (mode: 'official_season' | 'scratch_inception') => {
+    setGameMode(mode)
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('auctionxi_preferred_game_mode', mode)
+      sessionStorage.setItem('auctionxi_game_mode_selected', mode)
+    }
+    gameAudio.playUiTap('select')
+    triggerGameHaptic('light')
+  }
 
   // Step 1: Clicking a team card ONLY previews/highlights it without proceeding
   const handleSelectCard = (teamId: string) => {
@@ -70,24 +88,76 @@ export default function SelectTeamPage() {
     triggerGameHaptic('light')
   }
 
-  // Step 2: Bottom Confirm CTA commits the franchise choice and proceeds to War Room
-  const handleConfirmProceed = () => {
+  const launchSelectedCampaign = () => {
     if (!selectedTeam) return
     setTheme(selectedTeam)
     gameAudio.playTradeDealSuccess()
     triggerGameHaptic('heavy')
 
-    const existing = Object.values(campaigns).find(c => c.teamId === selectedTeam && c.userId === currentUserId)
-    if (existing) {
-      switchCampaign(existing.id)
-    } else {
-      createCampaign(selectedTeam)
+    if (gameMode === 'scratch_inception') {
+      const scratchId = `${currentUserId}_${selectedTeam}_scratch`
+      const existingScratch =
+        campaigns[scratchId]?.userId === currentUserId
+          ? campaigns[scratchId]
+          : Object.values(campaigns).find(
+              c => c.teamId === selectedTeam && c.userId === currentUserId && c.mode === 'scratch_inception'
+            )
+
+      if (existingScratch) {
+        switchCampaign(existingScratch.id)
+        const target =
+          existingScratch.currentPhase === 'playing_xi' || existingScratch.currentPhase === 'match'
+            ? '/playing-xi'
+            : existingScratch.currentPhase === 'mini_auction'
+            ? '/auction'
+            : '/draft'
+        router.push(target)
+      } else {
+        createScratchCampaign(selectedTeam)
+        router.push('/draft')
+      }
+      return
     }
 
-    router.push('/trade')
+    const officialId = `${currentUserId}_${selectedTeam}_2027`
+    const existingOfficial =
+      campaigns[officialId]?.userId === currentUserId
+        ? campaigns[officialId]
+        : Object.values(campaigns).find(
+            c => c.teamId === selectedTeam && c.userId === currentUserId && c.mode !== 'scratch_inception'
+          )
+
+    if (existingOfficial) {
+      switchCampaign(existingOfficial.id)
+      const target =
+        existingOfficial.currentPhase === 'playing_xi' || existingOfficial.currentPhase === 'match'
+          ? '/playing-xi'
+          : existingOfficial.currentPhase === 'mini_auction'
+          ? '/auction'
+          : existingOfficial.currentPhase === 'retain_release'
+          ? '/squad'
+          : '/trade'
+      router.push(target)
+    } else {
+      createCampaign(selectedTeam)
+      router.push('/trade')
+    }
+  }
+
+  // Step 2: Bottom Confirm CTA commits mode + franchise (or displays tailored onboarding guide first)
+  const handleConfirmProceed = () => {
+    if (!selectedTeam) return
+    if (pendingOnboardingGuide) {
+      setPendingOnboardingGuide(false)
+      setShowAutoGuide(true)
+      return
+    }
+    launchSelectedCampaign()
   }
 
   if (!mounted) return null
+
+  const isScratch = gameMode === 'scratch_inception'
 
   return (
     <div ref={containerRef} className="min-h-[100dvh] relative overflow-x-hidden touch-pan-y p-3 sm:p-5 pt-[calc(max(env(safe-area-inset-top,0px),12px)+2.8rem)] pb-6 flex flex-col justify-between text-white w-full max-w-full">
@@ -102,21 +172,117 @@ export default function SelectTeamPage() {
         <span>Back</span>
       </button>
 
+      {/* Top Right Mode Guide & Rules Button */}
+      <button
+        type="button"
+        onClick={() => {
+          gameAudio.playUiTap('light')
+          triggerGameHaptic('light')
+          setShowAutoGuide(true)
+        }}
+        className="fixed top-[max(env(safe-area-inset-top,0px),14px)] right-[max(env(safe-area-inset-right,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-amber-300 font-bold text-xs flex items-center gap-1.5 border border-amber-500/30 cursor-pointer shadow-xl backdrop-blur-md"
+        title="View Guide & Rules for Selected Mode"
+      >
+        <BookOpen size={13} className="text-amber-400" />
+        <span>Guide &amp; Rules</span>
+      </button>
+
       <div className="relative z-10 max-w-6xl mx-auto w-full text-center">
         
         {/* Header */}
-        <div className="mb-4 sm:mb-6">
+        <div className="mb-4">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-[10px] sm:text-xs font-semibold text-gray-300 mb-2 tracking-wider uppercase">
             <Shield size={12} className="text-amber-400" />
-            <span>CHOOSE YOUR FRANCHISE &amp; HOME GROUND</span>
+            <span>CHOOSE YOUR GAME MODE &amp; FRANCHISE</span>
           </div>
 
-          <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white mb-2">
-            SELECT YOUR <span style={{ color: activeTeam?.color || '#f59e0b' }} className="transition-colors duration-300">FRANCHISE</span>
+          <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight text-white mb-1.5">
+            SELECT YOUR <span style={{ color: activeTeam?.color || (isScratch ? '#10b981' : '#f59e0b') }} className="transition-colors duration-300">FRANCHISE</span>
           </h1>
-          <p className="text-xs sm:text-sm text-gray-400 max-w-lg mx-auto font-light">
-            Each franchise plays at their home stadium, shaping pitch behavior, boundary tactics, and squad strategy.
+          <p className="text-xs sm:text-sm text-gray-400 max-w-xl mx-auto font-light">
+            Pick between official 2026/27 squads or building a new team from scratch via the 3-round Foundation Draft.
           </p>
+        </div>
+
+        {/* Mode Selector: Official Squads vs New Team Draft */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-3xl mx-auto mb-3.5 text-left">
+          <button
+            type="button"
+            onClick={() => handleSelectMode('official_season')}
+            className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+              !isScratch
+                ? 'bg-amber-500/15 border-amber-400 shadow-lg ring-1 ring-amber-400/40'
+                : 'bg-slate-900/85 border-white/10 hover:border-white/25'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                !isScratch ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-amber-400'
+              }`}>
+                <Trophy size={17} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
+                  <span>Official Squads</span>
+                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono">₹125 Cr</span>
+                </div>
+                <div className="text-[10.5px] text-gray-400 truncate">Trade • Retain &amp; Release • Mini-Auction</div>
+              </div>
+            </div>
+            {!isScratch && <Check size={16} className="text-amber-400 shrink-0" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectMode('scratch_inception')}
+            className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+              isScratch
+                ? 'bg-emerald-500/15 border-emerald-400 shadow-lg ring-1 ring-emerald-400/40'
+                : 'bg-slate-900/85 border-white/10 hover:border-white/25'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                isScratch ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-emerald-400'
+              }`}>
+                <Sparkles size={17} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
+                  <span>New Team Draft</span>
+                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono">₹120 Cr</span>
+                </div>
+                <div className="text-[10.5px] text-gray-400 truncate">No Trade / Retain • 3-Round Draft → Mega Auction</div>
+              </div>
+            </div>
+            {isScratch && <Check size={16} className="text-emerald-400 shrink-0" />}
+          </button>
+        </div>
+
+        {/* Dynamic Selection Guide & Rules Strip (Updates Live Based on Mode + Franchise Selection) */}
+        <div className="mb-4 p-3 rounded-2xl border border-white/10 bg-slate-900/90 max-w-3xl mx-auto text-left flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-black text-white">
+              <BookOpen size={13} className={isScratch ? 'text-emerald-400' : 'text-amber-400'} />
+              <span>
+                {isScratch ? 'New Team Draft Guide & Rules' : 'Official Season Guide & Rules'}
+                {activeTeam ? ` • ${activeTeam.short}` : ''}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-200">
+                {isScratch ? '₹120 Cr Cap • 0 Retained' : '₹125 Cr Cap • Retained Stars'}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-200">
+                18–25 Squad • Max 8 OS
+              </span>
+            </div>
+          </div>
+          <div className="text-[11px] text-gray-300 leading-snug">
+            {isScratch
+              ? 'No Trade Desk & No Retain/Release: 1. Foundation Draft (pick Icon ₹18 Cr, Marquee ₹14 Cr, Anchor ₹11 Cr) → 2. ₹120 Cr Mega Auction → 3. Pick 12 & Play.'
+              : '1. Trade Desk (swap/buy stars) → 2. Retain & Release (reclaim purse) → 3. Mini-Auction → 4. Pick 12 & Play.'}
+          </div>
         </div>
 
         {/* Active Fortress Preview Strip */}
@@ -170,7 +336,12 @@ export default function SelectTeamPage() {
           {teams.map((team) => {
             const isSelected = selectedTeam === team.id
             const stadium = STADIUMS[team.id] || STADIUMS.rcb
-            const existingCampaign = Object.values(campaigns).find(c => c.teamId === team.id && c.userId === currentUserId)
+            const existingCampaign = Object.values(campaigns).find(
+              c =>
+                c.teamId === team.id &&
+                c.userId === currentUserId &&
+                (isScratch ? c.mode === 'scratch_inception' : c.mode !== 'scratch_inception')
+            )
 
             return (
               <div
@@ -248,7 +419,7 @@ export default function SelectTeamPage() {
           })}
         </div>
 
-        {/* Enter Squad War Room Button */}
+        {/* Enter Squad War Room or New Team Draft Button */}
         <div className="mt-5 flex justify-center">
           <button
             type="button"
@@ -266,7 +437,9 @@ export default function SelectTeamPage() {
           >
             <span>
               {confirmedTeam
-                ? `CONFIRM & MANAGE ${confirmedTeam.short}`
+                ? isScratch
+                  ? `CONFIRM & ENTER DRAFT (${confirmedTeam.short})`
+                  : `CONFIRM & MANAGE ${confirmedTeam.short}`
                 : 'SELECT A FRANCHISE TO CONTINUE'}
             </span>
             <ArrowRight size={20} />
@@ -279,7 +452,17 @@ export default function SelectTeamPage() {
 
       <GamerOnboardingModal
         isOpen={showAutoGuide}
+        mode={gameMode}
+        teamName={confirmedTeam?.name || activeTeam?.name}
+        teamShort={confirmedTeam?.short || activeTeam?.short}
+        teamColor={confirmedTeam?.color || activeTeam?.color}
         onClose={() => setShowAutoGuide(false)}
+        onCompleteToTeamSelect={() => {
+          setShowAutoGuide(false)
+          if (confirmedTeam) {
+            launchSelectedCampaign()
+          }
+        }}
       />
     </div>
   )

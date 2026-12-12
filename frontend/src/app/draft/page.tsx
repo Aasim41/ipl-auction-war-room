@@ -47,6 +47,16 @@ export default function InauguralDraftPage() {
   const [draftComplete, setDraftComplete] = useState<boolean>(false);
   const [confirmingProspect, setConfirmingProspect] = useState<DraftProspect | null>(null);
 
+  // Sync round/completion state when resuming an in-progress draft save
+  useEffect(() => {
+    const pickedCount = campaign?.squad?.length || 0;
+    if (pickedCount >= 3) {
+      setDraftComplete(true);
+    } else if (pickedCount > 0) {
+      setCurrentRound(Math.min(3, pickedCount + 1));
+    }
+  }, [campaign?.id, campaign?.squad?.length]);
+
   // Franchise metadata
   const franchise = useMemo(() => {
     return getFranchise(campaign?.teamId || 'rcb');
