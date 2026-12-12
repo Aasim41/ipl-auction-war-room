@@ -23,6 +23,7 @@ import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
 import TeamLogo from '../../components/TeamLogo'
 import { getDetailedPlayerRole } from '../../lib/bowlerClassification'
 import { getTeamTheme } from '../../data/teamThemes'
+import { useSwipeTabs, SwipeableTabPanel } from '../../components/SwipeableTabPanel'
 
 export default function TradeWindowPage() {
   const router = useRouter()
@@ -43,6 +44,7 @@ export default function TradeWindowPage() {
   const [isTradingAnimation, setIsTradingAnimation] = useState(false)
   const [showConfirmLock, setShowConfirmLock] = useState(false)
   const [mobileTab, setMobileTab] = useState<'my' | 'deal' | 'rival'>('my')
+  const tradeTabsSwipe = useSwipeTabs<'my' | 'deal' | 'rival'>(['my', 'deal', 'rival'], mobileTab, setMobileTab)
   const [expandedTradePlayerId, setExpandedTradePlayerId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -459,9 +461,16 @@ export default function TradeWindowPage() {
           </button>
         </div>
 
-        {/* True 3-Column Side-by-Side Trade Interface (Your Team | Deal Room in Middle | Rival Team) */}
-        <div 
-          className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch w-full flex-1 select-none"
+        {/* True 3-Column Side-by-Side Trade Interface (Swipeable on mobile, side-by-side on desktop) */}
+        <div
+          {...tradeTabsSwipe.touchHandlers}
+          style={{
+            transform: tradeTabsSwipe.dragOffset !== 0 ? `translate3d(${tradeTabsSwipe.dragOffset}px, 0, 0)` : undefined,
+            transition: tradeTabsSwipe.dragOffset === 0 ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+          }}
+          className={`flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch w-full flex-1 select-none touch-pan-y ${
+            tradeTabsSwipe.dragOffset === 0 ? (tradeTabsSwipe.direction === 'next' ? 'sm:animate-none animate-tab-next' : 'sm:animate-none animate-tab-prev') : ''
+          }`}
         >
           
           {/* Column 1 (Left): Your Franchise Squad */}

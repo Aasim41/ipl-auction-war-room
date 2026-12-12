@@ -34,6 +34,7 @@ import {
   Plane,
   Crown
 } from 'lucide-react'
+import { useSwipeTabs } from '../../components/SwipeableTabPanel'
 import { useCampaignStore, CampaignPlayer } from '../../store/useCampaignStore'
 import { CampaignPhaseStepper } from '../../components/CampaignPhaseStepper'
 import { 
@@ -85,6 +86,19 @@ export default function MiniAuctionPage() {
   // View Tabs: 'stage' (mobile default) | 'pool' | 'squads' | 'ledger'
   const [auctionView, setAuctionView] = useState<'stage' | 'pool' | 'squads' | 'ledger'>('stage')
   const [sideTab, setSideTab] = useState<'pool' | 'squads' | 'ledger'>('pool')
+  const auctionMobileSwipe = useSwipeTabs<'stage' | 'pool' | 'squads' | 'ledger'>(
+    ['stage', 'pool', 'squads', 'ledger'],
+    auctionView,
+    (next) => {
+      setAuctionView(next)
+      if (next !== 'stage') setSideTab(next)
+    }
+  )
+  const auctionSideSwipe = useSwipeTabs<'pool' | 'squads' | 'ledger'>(
+    ['pool', 'squads', 'ledger'],
+    sideTab,
+    setSideTab
+  )
   const [selectedFranchiseView, setSelectedFranchiseView] = useState<string>('')
   const [expandedLot, setExpandedLot] = useState(false)
 
@@ -979,8 +993,19 @@ export default function MiniAuctionPage() {
           ))}
         </div>
 
-        {/* 2-Pane Auction Stage (Side-by-side on desktop, swipeable tabs on mobile) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
+        {/* 2-Pane Auction Stage (Side-by-side on desktop, smooth swipeable tabs on mobile) */}
+        <div
+          {...auctionMobileSwipe.touchHandlers}
+          style={{
+            transform: auctionMobileSwipe.dragOffset !== 0 ? `translate3d(${auctionMobileSwipe.dragOffset}px, 0, 0)` : undefined,
+            transition: auctionMobileSwipe.dragOffset === 0 ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
+          }}
+          className={`grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 touch-pan-y ${
+            auctionMobileSwipe.dragOffset === 0
+              ? (auctionMobileSwipe.direction === 'next' ? 'lg:animate-none animate-tab-next' : 'lg:animate-none animate-tab-prev')
+              : ''
+          }`}
+        >
           
           {/* Column 1 (Left 7 cols): Live Hammer Stage & Paddle Controls */}
           <div 
@@ -1446,6 +1471,10 @@ export default function MiniAuctionPage() {
             </div>
 
             {/* TAB 1: AUCTION PLAYER POOL (Interactive 64 Stars Schedule) */}
+            <div
+              {...auctionSideSwipe.touchHandlers}
+              className="flex-1 min-h-0 flex flex-col overflow-hidden touch-pan-y"
+            >
             {sideTab === 'pool' && (
               <div className="flex-1 min-h-0 flex flex-col gap-1 overflow-hidden">
                 
@@ -1713,6 +1742,7 @@ export default function MiniAuctionPage() {
                 </div>
               </div>
             )}
+            </div>
 
           </div>
 

@@ -31,6 +31,7 @@ import { TournamentFixture } from '../../data/scheduleGenerator';
 import { formatPlayerInitial } from '../../lib/nameFormatter';
 import { getDetailedPlayerRole, getCompactRoleBadge } from '../../lib/bowlerClassification';
 import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics';
+import { useSwipeTabs, SwipeableTabPanel } from '../../components/SwipeableTabPanel';
 import {
   computeTournamentLeaderboards,
   getPlayoffBracket
@@ -174,6 +175,11 @@ export default function PlayingXIPage() {
   const [mounted, setMounted] = useState(false);
   // Strictly 3 Play Screen Tabs: Schedule, Points Table, Caps & Trophies
   const [activeTab, setActiveTab] = useState<'schedule' | 'points' | 'caps_trophies'>('schedule');
+  const playTabsSwipe = useSwipeTabs<'schedule' | 'points' | 'caps_trophies'>(
+    ['schedule', 'points', 'caps_trophies'],
+    activeTab,
+    setActiveTab
+  );
   const [scheduleFilter, setScheduleFilter] = useState<'all' | 'mine'>('all');
 
   // Separate Pre-Match "Select 12 Playing" Screen State
@@ -836,6 +842,7 @@ export default function PlayingXIPage() {
               </div>
             </div>
 
+            <SwipeableTabPanel tabKey={activeTab} controller={playTabsSwipe}>
             {/* ─── TAB 1: SCHEDULE ─── */}
             {activeTab === 'schedule' && (
               <div className="p-3.5 sm:p-4 rounded-3xl bg-slate-900/90 border border-white/10 shadow-xl flex flex-col gap-3 animate-tab-enter">
@@ -1261,6 +1268,7 @@ export default function PlayingXIPage() {
                 </div>
               </div>
             )}
+            </SwipeableTabPanel>
           </>
         )}
       </main>

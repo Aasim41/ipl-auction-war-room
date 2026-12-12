@@ -7,6 +7,7 @@ import { formatPlayerInitial } from '../lib/nameFormatter';
 import TeamLogo from './TeamLogo';
 import { gameAudio, triggerGameHaptic } from '../lib/gameAudioAndHaptics';
 import MatchAnalyticsCharts, { synthesizeAnalyticsFromSummary } from './MatchAnalyticsCharts';
+import { useSwipeTabs, SwipeableTabPanel } from './SwipeableTabPanel';
 
 interface MatchScorecardModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export default function MatchScorecardModal({
   fixture
 }: MatchScorecardModalProps) {
   const [selectedInnings, setSelectedInnings] = useState<1 | 2>(1);
+  const inningsSwipe = useSwipeTabs<1 | 2>([1, 2], selectedInnings, setSelectedInnings);
 
   if (!isOpen || !fixture) return null;
 
@@ -143,8 +145,13 @@ export default function MatchScorecardModal({
           </button>
         </div>
 
-        {/* Scrollable Detailed Scorecard Tables */}
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4 space-y-4">
+        {/* Scrollable Detailed Scorecard Tables (Swipeable between 1st & 2nd Innings) */}
+        <SwipeableTabPanel
+          tabKey={selectedInnings}
+          controller={inningsSwipe}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-3 sm:p-4"
+        >
+        <div className="space-y-4">
           
           {/* Batting Scorecard Section */}
           <div className="rounded-2xl bg-slate-900 border border-white/10 overflow-hidden shadow-lg">
@@ -247,6 +254,7 @@ export default function MatchScorecardModal({
           />
 
         </div>
+        </SwipeableTabPanel>
 
         {/* Modal Footer: Close Button */}
         <div className="p-3 border-t border-white/10 bg-slate-900/90 flex items-center justify-end shrink-0">

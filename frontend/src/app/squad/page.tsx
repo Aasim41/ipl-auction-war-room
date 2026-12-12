@@ -25,6 +25,7 @@ import { getFranchise } from '../../data/franchises'
 import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
 import { getDetailedPlayerRole } from '../../lib/bowlerClassification'
 import { getTeamTheme } from '../../data/teamThemes'
+import { useSwipeTabs, SwipeableTabPanel } from '../../components/SwipeableTabPanel'
 
 export default function SquadRetainReleasePage() {
   const router = useRouter()
@@ -32,6 +33,11 @@ export default function SquadRetainReleasePage() {
   const campaign = getActiveCampaign()
 
   const [roleFilter, setRoleFilter] = useState<'ALL' | 'BAT' | 'BOWL' | 'AR' | 'WK'>('ALL')
+  const roleSwipe = useSwipeTabs<'ALL' | 'BAT' | 'BOWL' | 'AR' | 'WK'>(
+    ['ALL', 'BAT', 'BOWL', 'AR', 'WK'],
+    roleFilter,
+    setRoleFilter
+  )
   const [searchQuery, setSearchQuery] = useState('')
   const [mounted, setMounted] = useState(false)
   const [showConfirmAuction, setShowConfirmAuction] = useState(false)
@@ -245,7 +251,8 @@ export default function SquadRetainReleasePage() {
           </div>
         </div>
 
-        {/* Squad Cards Grid */}
+        {/* Squad Cards Grid (Swipeable across Role Filter Tabs) */}
+        <SwipeableTabPanel tabKey={roleFilter} controller={roleSwipe}>
         <div 
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 select-none"
         >
@@ -402,6 +409,7 @@ export default function SquadRetainReleasePage() {
               )
             })}
         </div>
+        </SwipeableTabPanel>
 
         {/* Bottom Banner */}
         <div 

@@ -23,6 +23,7 @@ import { useCampaignStore, UserProfile } from '../store/useCampaignStore'
 import { getFranchise } from '../data/franchises'
 import TeamLogo from './TeamLogo'
 import { gameAudio, triggerGameHaptic } from '../lib/gameAudioAndHaptics'
+import { useSwipeTabs, SwipeableTabPanel } from './SwipeableTabPanel'
 
 const NAME_SUGGESTIONS = [
   'Tactical Maestro',
@@ -93,6 +94,18 @@ export function OnboardingAuthModal({
 
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
+
+  const authTabKey: 'switch' | 'saves' = mode === 'saves' ? 'saves' : 'switch'
+  const authSwipe = useSwipeTabs<'switch' | 'saves'>(
+    ['switch', 'saves'],
+    authTabKey,
+    (next) => {
+      setMode(next)
+      setErrorMsg('')
+      setSuccessMsg('')
+    },
+    Boolean(forceCreate || !isOpen)
+  )
 
   useEffect(() => {
     if (isOpen) {
@@ -298,6 +311,7 @@ export function OnboardingAuthModal({
           </div>
         )}
 
+        <SwipeableTabPanel tabKey={mode} controller={authSwipe}>
         {/* TAB 1: ACCOUNTS (NAME, SWITCH, EDIT, NEW ACCOUNT) */}
         {mode === 'switch' && !showCreateOnly && (
           <div className="space-y-3">
@@ -697,6 +711,7 @@ export function OnboardingAuthModal({
             </button>
           </form>
         )}
+        </SwipeableTabPanel>
       </div>
     </div>
   )

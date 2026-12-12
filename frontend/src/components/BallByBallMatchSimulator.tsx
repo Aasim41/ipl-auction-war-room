@@ -49,6 +49,7 @@ import { getTeamTheme } from '../data/teamThemes';
 import { ImpactPlayerSubModal } from './ImpactPlayerSubModal';
 import { legalBallsToOversFloat, legalBallsToOversString } from '../lib/cricketMath';
 import MatchAnalyticsCharts, { computeInningsAnalyticsFromBalls } from './MatchAnalyticsCharts';
+import { useSwipeTabs, SwipeableTabPanel } from './SwipeableTabPanel';
 
 interface BallByBallMatchSimulatorProps {
   isOpen: boolean;
@@ -498,6 +499,24 @@ export default function BallByBallMatchSimulator({
   const [simControlMode, setSimControlMode] = useState<'ball_by_ball' | 'full_over'>('ball_by_ball');
   const [bowlerCurrentSpellOvers, setBowlerCurrentSpellOvers] = useState<number>(0);
   const [isFreeHit, setIsFreeHit] = useState<boolean>(false);
+  const ballAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Flowing Swipeable Tab Controllers
+  const arenaTabsSwipe = useSwipeTabs<'arena' | 'scorecard'>(
+    ['arena', 'scorecard'],
+    activeTab,
+    (next) => setActiveTab(next)
+  );
+  const scorecardInnSwipe = useSwipeTabs<1 | 2>(
+    [1, 2],
+    scorecardInningsView,
+    (next) => setScorecardInningsView(next)
+  );
+  const commentaryInnSwipe = useSwipeTabs<1 | 2>(
+    [1, 2],
+    commentaryInningsTab,
+    (next) => setCommentaryInningsTab(next)
+  );
 
   const isBatterDismissed = (name?: string, inn?: InningsState | null) => {
     if (!name || !inn) return false;
@@ -1204,11 +1223,12 @@ export default function BallByBallMatchSimulator({
         isLeftHanded: Boolean(
           strikerObj?.battingStyle?.toLowerCase().includes('left') ||
           ['Rishabh Pant', 'Nicholas Pooran', 'Shivam Dube', 'Shikhar Dhawan', 'Ravindra Jadeja', 'Quinton de Kock', 'Abhishek Sharma', 'Rinku Singh', 'Devdutt Padikkal', 'Phil Salt', 'Travis Head'].some(n => striker?.includes(n))
-        )
+        ),
+        isUserBattingSide: isUserBatting
       }
     );
 
-    const { runs, isWicket, isFour, isSix, dismissal, commentary, shotZone, isExtra, extraType, isRunOut } = outcome;
+    const { runs, isWicket, isFour, isSix, dismissal, commentary, shotZone, isExtra, extraType, isRunOut, dotStyle } = outcome;
     const isLegalDelivery = !isExtra;
     const nextLegalBalls = isLegalDelivery ? legalBallsBowled + 1 : legalBallsBowled;
     const nextBallInOverNum = isLegalDelivery ? ballInOver : ((legalBallsBowled % 6) + 1);
@@ -1221,10 +1241,13 @@ export default function BallByBallMatchSimulator({
     const newTotalRuns = activeInn.totalRuns + runs;
     const newTotalWickets = isWicket ? activeInn.totalWickets + 1 : activeInn.totalWickets;
 
-    // Trigger visual animations & Procedural Audio/Haptics (no per-ball banner popup)
+    // Trigger slower, readable visual animations & Procedural Audio/Haptics
+    if (ballAnimTimerRef.current) {
+      clearTimeout(ballAnimTimerRef.current);
+    }
     setIsBallAnimating(true);
     setLastShotTraj(shotZone);
-    setTimeout(() => setIsBallAnimating(false), 650);
+    ballAnimTimerRef.current = setTimeout(() => setIsBallAnimating(false), 1550);
 
     if (isExtra) {
       gameAudio.playAppealHowzat();
@@ -1240,9 +1263,19 @@ export default function BallByBallMatchSimulator({
       gameAudio.playBoundaryHorn();
       triggerGameHaptic('four');
     } else if (isWicket) {
-      gameAudio.playAppealHowzat();
-      gameAudio.playStumpShatter();
-      gameAudio.playCrowdRoar('wicket');
+      if (isRunOut) {
+        gameAudio.playDismissalRunOut();
+      } else if (dismissal.startsWith('lbw ')) {
+        gameAudio.playDismissalLbw();
+      } else if (dismissal.startsWith('c & b ')) {
+        gameAudio.playDismissalCaughtAndBowled();
+      } else if (dismissal.startsWith('st ')) {
+        gameAudio.playDismissalStumped();
+      } else if (dismissal.startsWith('b ')) {
+        gameAudio.playDismissalBowled();
+      } else {
+        gameAudio.playDismissalCaught();
+      }
       triggerGameHaptic('wicket');
     } else if (runs === 2 || runs === 3) {
       gameAudio.playWillowCrack('single');
@@ -1252,9 +1285,13 @@ export default function BallByBallMatchSimulator({
       gameAudio.playWillowCrack('single');
       triggerGameHaptic('light');
     } else {
-      gameAudio.playWillowCrack('dot');
-      gameAudio.playBallWhoosh();
-      gameAudio.playCrowdGasp();
+      if (dotStyle === 'miss') {
+        gameAudio.playDotPlayAndMiss();
+      } else if (dotStyle === 'defense') {
+        gameAudio.playDotDefense();
+      } else {
+        gameAudio.playDotRingStop();
+      }
     }
 
     const newBall: SimulatedBall = {
@@ -1653,6 +1690,7 @@ export default function BallByBallMatchSimulator({
         overNumber?: number;
         activeFielders?: DynamicFielder[];
         isLeftHanded?: boolean;
+        isUserBattingSide?: boolean;
       }
   ) => {
     const mirrorX = (x: number) => (ctx?.isLeftHanded ? 100 - x : x);
@@ -1748,64 +1786,72 @@ export default function BallByBallMatchSimulator({
       wicketMod += 0.025;
     }
 
+    // Medium / balanced batting calibration for user batting while keeping bowling challenge crisp
+    if (ctx?.isUserBattingSide) {
+      difficulty *= 0.56;
+      wicketMod *= 0.62;
+      shift += 0.055;
+    }
+
     const rAdj = Math.min(0.999, Math.max(0, rand + shift - difficulty));
+    const batWktEase = ctx?.isUserBattingSide ? 0.68 : 1;
 
     if (batTactic === '0' || batTactic === 'DEFEND' || batTactic === 'DEFEND_OVER') {
-      if (rAdj < 0.025 + wicketMod * 0.4) {
+      if (rAdj < 0.024 * batWktEase + wicketMod * 0.4) {
         isWicket = true;
-      } else if (rAdj < 0.91) {
+      } else if (rAdj < 0.89) {
         runs = 0;
       } else {
         runs = 1;
       }
     } else if (batTactic === '1' || batTactic === 'ROTATE' || batTactic === 'NORMAL_OVER') {
-      if (rAdj < 0.055 + wicketMod * 0.65) {
+      if (rAdj < 0.055 * batWktEase + wicketMod * 0.65) {
         isWicket = true;
-      } else if (rAdj < 0.34) {
+      } else if (rAdj < 0.30) {
         runs = 0;
-      } else if (rAdj < 0.87) {
+      } else if (rAdj < 0.85) {
         runs = 1;
-      } else if (rAdj < 0.95) {
+      } else if (rAdj < 0.94) {
         runs = 2;
       } else {
         runs = 4;
         isFour = true;
       }
     } else if (batTactic === '2') {
-      if (rAdj < 0.075 + wicketMod * 0.75) {
+      if (rAdj < 0.075 * batWktEase + wicketMod * 0.75) {
         isWicket = true;
         if (Math.random() < 0.42) isRunOut = true;
-      } else if (rAdj < 0.32) {
+      } else if (rAdj < 0.28) {
         runs = 0;
-      } else if (rAdj < 0.68) {
+      } else if (rAdj < 0.66) {
         runs = 1;
       } else {
         runs = 2;
       }
     } else if (batTactic === '3') {
-      if (rAdj < 0.10 + wicketMod * 0.85) {
+      if (rAdj < 0.10 * batWktEase + wicketMod * 0.85) {
         isWicket = true;
         if (Math.random() < 0.55) isRunOut = true;
-      } else if (rAdj < 0.36) {
+      } else if (rAdj < 0.32) {
         runs = 1;
-      } else if (rAdj < 0.78) {
+      } else if (rAdj < 0.76) {
         runs = 2;
-      } else if (rAdj < 0.95) {
+      } else if (rAdj < 0.94) {
         runs = 3;
       } else {
         runs = 4;
         isFour = true;
       }
     } else if (batTactic === '4' || batTactic === 'ATTACK') {
-      if (rAdj < 0.145 + wicketMod) {
+      if (rAdj < 0.145 * batWktEase + wicketMod) {
         isWicket = true;
-      } else if (rAdj < 0.40) {
+      } else if (rAdj < 0.34) {
         runs = 0;
-      } else if (rAdj < 0.61) {
+      } else if (rAdj < 0.56) {
         runs = 1;
-      } else if (rAdj < 0.67) {
+      } else if (rAdj < 0.63) {
         runs = 2;
-      } else if (rAdj < 0.94) {
+      } else if (rAdj < 0.93) {
         runs = 4;
         isFour = true;
       } else {
@@ -1813,15 +1859,15 @@ export default function BallByBallMatchSimulator({
         isSix = true;
       }
     } else {
-      if (rAdj < 0.21 + wicketMod) {
+      if (rAdj < 0.21 * batWktEase + wicketMod) {
         isWicket = true;
-      } else if (rAdj < 0.44) {
+      } else if (rAdj < 0.38) {
         runs = 0;
-      } else if (rAdj < 0.63) {
+      } else if (rAdj < 0.58) {
         runs = 1;
-      } else if (rAdj < 0.70) {
+      } else if (rAdj < 0.66) {
         runs = 2;
-      } else if (rAdj < 0.83) {
+      } else if (rAdj < 0.81) {
         runs = 4;
         isFour = true;
       } else {
@@ -1836,11 +1882,26 @@ export default function BallByBallMatchSimulator({
       runs = 1;
     }
 
+    let dotStyle: 'defense' | 'miss' | 'ring' = 'ring';
+
     // Unify Exact Coordinates + Zone Name + Commentary AFTER outcome is decided
     if (isWicket) {
-      const catcherPlayer = currentBowlSquad[Math.floor(Math.random() * currentBowlSquad.length)]?.name || 'Keeper';
+      const bowlerObj = currentBowlSquad.find((p) => p.name === bowlerName);
+      const isSpin = bowlerObj ? isPlayerSpinner(bowlerObj) : false;
+      const catcherCandidates = currentBowlSquad.filter((p) => p.name !== bowlerName);
+      const catcherPlayer = (catcherCandidates.length > 0
+        ? catcherCandidates[Math.floor(Math.random() * catcherCandidates.length)]?.name
+        : currentBowlSquad[0]?.name) || 'Keeper';
+      const wkObj = currentBowlSquad.find((p) => p.role === 'WK');
+      const wkName = wkObj?.name || catcherPlayer;
       const innerFielders = activeFielders.filter((f) => !f.isDeep);
       const deepFielders = activeFielders.filter((f) => f.isDeep);
+
+      const wRoll = Math.random();
+      const bowledCap = (bowlTactic === 'YORKER' || bowlTactic === 'DEFEND') ? 0.34 : 0.23;
+      const lbwCap = bowledCap + ((bowlTactic === 'YORKER' || isSpin) ? 0.22 : 0.17);
+      const cAndBCap = lbwCap + 0.14;
+      const stumpedCap = isSpin ? cAndBCap + 0.08 : cAndBCap;
 
       if (isRunOut) {
         const pickedF = innerFielders[Math.floor(Math.random() * innerFielders.length)] || activeFielders[0];
@@ -1849,10 +1910,26 @@ export default function BallByBallMatchSimulator({
         }
         dismissal = `run out (${catcherPlayer})`;
         commentary = `DIRECT HIT! ${catcherPlayer} swoops at ${shotZone.name} — ${strikerName} is short!`;
-      } else if (bowlTactic === 'YORKER' || bowlTactic === 'DEFEND') {
+      } else if (wRoll < bowledCap) {
         shotZone = { x: 50, y: 76, name: 'Stumps' };
         dismissal = `b ${bowlerName}`;
-        commentary = `CLEAN BOWLED! Pinpoint delivery crashes into the stumps!`;
+        commentary = `CLEAN BOWLED! ${bowlerName} beats the bat and sends the stumps flying!`;
+      } else if (wRoll < lbwCap) {
+        shotZone = { x: 50, y: 74, name: 'LBW • Pads' };
+        dismissal = `lbw b ${bowlerName}`;
+        commentary = `OUT LBW! Trapped dead in front on the crease — finger goes up!`;
+      } else if (wRoll < cAndBCap) {
+        shotZone = { x: 46, y: 26, name: 'Bowler (C&B)' };
+        dismissal = `c & b ${bowlerName}`;
+        commentary = `CAUGHT & BOWLED! Check-driven straight back — ${bowlerName} takes a sharp return catch!`;
+      } else if (wRoll < stumpedCap) {
+        shotZone = { x: 50, y: 88, name: 'Keeper' };
+        dismissal = `st ${wkName} b ${bowlerName}`;
+        commentary = `STUMPED! Beaten in flight, ${wkName} whips the bails off in a flash!`;
+      } else if (Math.random() < 0.14) {
+        shotZone = { x: 50, y: 88, name: 'Keeper' };
+        dismissal = `c ${wkName} b ${bowlerName}`;
+        commentary = `CAUGHT BEHIND! Feather outside edge safely pouched by ${wkName}!`;
       } else {
         const pool = isAggBat && deepFielders.length > 0 ? deepFielders : (innerFielders.length > 0 ? innerFielders : activeFielders);
         const pickedF = pool[Math.floor(Math.random() * pool.length)];
@@ -1907,17 +1984,26 @@ export default function BallByBallMatchSimulator({
         ? `Played into ${shotZone.name} for a single.`
         : `Tapped cleanly toward ${shotZone.name} for 1 run.`;
     } else {
-      // Dot ball lands cleanly near the ring fielder in front of wicket
+      // Dot ball lands cleanly near the ring fielder / pitch / keeper depending on style
       const frontRing = baseZones.filter((z) => z.y < 65);
       const z = frontRing[Math.floor(Math.random() * frontRing.length)] || rawZone;
-      shotZone = {
-        x: Math.round((50 + z.ringX) * 0.5),
-        y: Math.round((62 + z.ringY) * 0.5),
-        name: z.name
-      };
-      commentary = isPassBat
-        ? `Defended cleanly toward ${shotZone.name}. Dot ball.`
-        : `Straight to the fielder inside the ${shotZone.name} ring. Dot ball.`;
+      if (isPassBat) {
+        dotStyle = 'defense';
+        shotZone = {
+          x: Math.round((50 + z.ringX) * 0.5),
+          y: Math.round((64 + z.ringY) * 0.5),
+          name: z.name
+        };
+        commentary = `Defended cleanly toward ${shotZone.name}. Dot ball.`;
+      } else if (isAggBat && Math.random() < 0.55) {
+        dotStyle = 'miss';
+        shotZone = { x: 50, y: 86, name: 'Keeper' };
+        commentary = `Swing and a miss! Whizzes past the outside edge to the keeper.`;
+      } else {
+        dotStyle = 'ring';
+        shotZone = { x: z.ringX, y: z.ringY, name: z.name };
+        commentary = `Driven sharply straight to the ${shotZone.name} fielder. Dot ball.`;
+      }
     }
 
     return {
@@ -1930,7 +2016,8 @@ export default function BallByBallMatchSimulator({
       extraType: undefined as 'WD' | 'NB' | undefined,
       dismissal,
       commentary,
-      shotZone
+      shotZone,
+      dotStyle
     };
   };
 
@@ -2070,7 +2157,8 @@ export default function BallByBallMatchSimulator({
           isLeftHanded: Boolean(
             strikerObj?.battingStyle?.toLowerCase().includes('left') ||
             ['Rishabh Pant', 'Nicholas Pooran', 'Shivam Dube', 'Shikhar Dhawan', 'Ravindra Jadeja', 'Quinton de Kock', 'Abhishek Sharma', 'Rinku Singh', 'Devdutt Padikkal', 'Phil Salt', 'Travis Head'].some(n => strikerPlayer?.includes(n))
-          )
+          ),
+          isUserBattingSide: isUserBatting
         }
       );
 
@@ -2521,11 +2609,19 @@ export default function BallByBallMatchSimulator({
     });
   }
   const dismissalText = lastBall?.wicketType?.toLowerCase() || '';
-  const isWicketBowledOrLBW = Boolean(
+  const isWicketBowled = Boolean(lastBall?.isWicket && dismissalText.startsWith('b '));
+  const isWicketLBW = Boolean(lastBall?.isWicket && dismissalText.includes('lbw'));
+  const isWicketStumped = Boolean(lastBall?.isWicket && (dismissalText.startsWith('st ') || dismissalText.includes('stump')));
+  const isWicketCaughtAndBowled = Boolean(lastBall?.isWicket && dismissalText.startsWith('c & b'));
+  const isWicketKeeperCatch = Boolean(lastBall?.isWicket && lastShotTraj?.name === 'Keeper' && !isWicketStumped);
+  const isWicketBowledOrLBW = isWicketBowled || isWicketLBW || isWicketStumped;
+  const isWicketCaught = Boolean(
     lastBall?.isWicket &&
-    (dismissalText.startsWith('b ') || dismissalText.includes('bowled') || dismissalText.includes('lbw') || dismissalText.startsWith('st ') || dismissalText.includes('stump'))
+    !isWicketBowledOrLBW &&
+    !isWicketCaughtAndBowled &&
+    !isWicketKeeperCatch &&
+    !dismissalText.includes('run out')
   );
-  const isWicketCaught = Boolean(lastBall?.isWicket && !isWicketBowledOrLBW && !dismissalText.includes('run out'));
   const totalMatchBallsCount = inn1.balls.length + inn2.balls.length;
 
   return createPortal(
@@ -2850,7 +2946,11 @@ export default function BallByBallMatchSimulator({
             </div>
           </div>
         ) : (
-          <>
+          <SwipeableTabPanel
+            tabKey={activeTab}
+            controller={arenaTabsSwipe}
+            className="flex-1 flex flex-col min-h-0"
+          >
             {/* Tab 1: Interactive Match Arena (Portrait Mobile First - Fits Perfectly) */}
             {activeTab === 'arena' ? (
               <div className="flex-1 flex flex-col justify-between gap-1.5 p-2 sm:p-2.5 overflow-y-auto select-none">
@@ -3424,10 +3524,17 @@ export default function BallByBallMatchSimulator({
                                 className="animate-shot-trace"
                               />
 
-                              {/* Animated Cricket Ball Projectile along the Curved Arc */}
+                              {/* Animated Cricket Ball Projectile along the Curved Arc (Readable Slow Pace) */}
                               <circle r={lastBall?.isSix ? 5.5 : 4.5} fill="#ffffff" stroke={shotColor} strokeWidth="1.8">
-                                <animateMotion dur="0.45s" repeatCount="1" fill="freeze" path={arcPath} />
+                                <animateMotion dur="1.05s" repeatCount="1" fill="freeze" path={arcPath} />
                               </circle>
+
+                              {/* LBW Pad Impact Pulse on Stumps Line */}
+                              {isBallAnimating && isWicketLBW && (
+                                <g>
+                                  <circle cx="500" cy="446" r="18" fill="#f43f5e" fillOpacity="0.25" stroke="#fb7185" strokeWidth="2.4" className="animate-ping" />
+                                </g>
+                              )}
 
                               {/* Landing Zone Pulse Ring */}
                               <circle
@@ -3480,14 +3587,24 @@ export default function BallByBallMatchSimulator({
                   {/* CHARACTERS: Wicketkeeper, Bowler, Runner, Dynamic Fielders ONLY IN FIELD MODE */}
                   {radarViewMode === 'field' && (
                     <>
-                      {/* 2. WICKETKEEPER (Cleanly Behind Stumps) */}
+                      {/* 2. WICKETKEEPER (Cleanly Behind Stumps — Reacts on Stumping / Caught Behind) */}
                       <div 
-                        className="absolute z-10 flex flex-col items-center pointer-events-none"
+                        className={`absolute flex flex-col items-center pointer-events-none transition-all duration-700 ${
+                          isBallAnimating && (isWicketStumped || isWicketKeeperCatch) ? 'z-30 scale-125' : 'z-10'
+                        }`}
                         style={{ left: '50%', top: '89%', transform: 'translate(-50%, -50%)' }}
                       >
+                        {isBallAnimating && (isWicketStumped || isWicketKeeperCatch) && (
+                          <>
+                            <div className="absolute -inset-2 rounded-full border-2 border-rose-400 animate-catch-burst pointer-events-none" />
+                            <span className="mb-0.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[8px] font-black uppercase tracking-wider shadow-lg">
+                              {isWicketStumped ? 'STUMPED!' : 'CAUGHT!'}
+                            </span>
+                          </>
+                        )}
                         <div 
-                          className={`w-5 h-5 rounded-full border border-white/80 flex items-center justify-center text-[8px] font-black text-white shadow-md transition-transform duration-300 ${
-                            isBallAnimating && lastBall?.isWicket && dismissalText.includes('st ') ? 'scale-125 ring-2 ring-rose-400' : ''
+                          className={`w-5 h-5 rounded-full border border-white/80 flex items-center justify-center text-[8px] font-black text-white shadow-md transition-transform duration-500 ${
+                            isBallAnimating && (isWicketStumped || isWicketKeeperCatch) ? 'ring-2 ring-rose-400' : ''
                           }`}
                           style={{ backgroundColor: bowlingTeamColor }}
                         >
@@ -3498,11 +3615,25 @@ export default function BallByBallMatchSimulator({
                         </span>
                       </div>
 
-                      {/* 3. BOWLER (Next to Runner at Top Bowling Crease — Animated Run-Up on Delivery) */}
+                      {/* 3. BOWLER (Next to Runner — Animated Run-Up & Caught & Bowled Celebration) */}
                       <div 
-                        className={`absolute z-20 flex flex-col items-center pointer-events-none ${isBallAnimating ? 'animate-bowler-runup' : 'transition-all duration-300'}`}
-                        style={{ left: '41%', top: '20.5%', transform: 'translate(-50%, -50%)' }}
+                        className={`absolute flex flex-col items-center pointer-events-none transition-all duration-700 ${
+                          isBallAnimating && isWicketCaughtAndBowled ? 'z-30 scale-115' : isBallAnimating ? 'z-20 animate-bowler-runup' : 'z-20'
+                        }`}
+                        style={{
+                          left: isBallAnimating && isWicketCaughtAndBowled ? '46%' : '41%',
+                          top: isBallAnimating && isWicketCaughtAndBowled ? '26%' : '20.5%',
+                          transform: 'translate(-50%, -50%)'
+                        }}
                       >
+                        {isBallAnimating && isWicketCaughtAndBowled && (
+                          <>
+                            <div className="absolute -inset-2 rounded-full border-2 border-rose-400 animate-catch-burst pointer-events-none" />
+                            <span className="mb-0.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[8px] font-black uppercase tracking-wider shadow-lg">
+                              C &amp; B!
+                            </span>
+                          </>
+                        )}
                         <div className="mb-1 px-2 py-0.5 rounded-full bg-slate-950/95 border border-rose-500/80 text-[8.5px] font-sans font-bold text-rose-200 whitespace-nowrap shadow-md backdrop-blur-md">
                           {formatPlayerInitial(bowlerPlayer?.name) || 'Bowler'}
                         </div>
@@ -3519,15 +3650,15 @@ export default function BallByBallMatchSimulator({
 
                       {/* 4. NON-STRIKER / RUNNER (Next to Bowler at Top Crease) */}
                       <div 
-                        className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-300"
+                        className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-700"
                         style={{ left: '59%', top: '22.5%', transform: 'translate(-50%, -50%)' }}
                       >
                         <div className="mb-1 text-[8.5px] font-sans font-bold text-amber-200 bg-slate-950/95 px-2 py-0.5 rounded-full border border-amber-400/60 whitespace-nowrap shadow-sm">
                           {formatPlayerInitial(nonStrikerPlayer?.name) || 'Runner'}
                         </div>
                         <div 
-                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-300 ${
-                            isBallAnimating && (lastBall?.runs === 1 || lastBall?.runs === 2) ? 'translate-y-3' : ''
+                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-700 ${
+                            isBallAnimating && (lastBall?.runs === 1 || lastBall?.runs === 2) ? 'translate-y-4' : ''
                           }`}
                           style={{ backgroundColor: battingTeamColor }}
                         >
@@ -3535,21 +3666,20 @@ export default function BallByBallMatchSimulator({
                         </div>
                       </div>
 
-                      {/* ─── 9 DYNAMIC BROADCAST FIELDERS (WITH LIVE INTERCEPT / CATCH ANIMATION) ─── */}
+                      {/* ─── 9 DYNAMIC BROADCAST FIELDERS (SMOOTH READABLE INTERCEPT / CATCH GLIDE) ─── */}
                       {dynamicFielders.map((f, idx) => {
-                        const isChaser = isBallAnimating && idx === nearestFielderIdx && lastShotTraj && !lastBall?.isExtra;
+                        const isChaser = isBallAnimating && !isWicketCaughtAndBowled && !isWicketKeeperCatch && idx === nearestFielderIdx && lastShotTraj && !lastBall?.isExtra;
                         const fx = parseFloat(f.x);
                         const fy = parseFloat(f.y);
-                        // Move closest fielder partway (or full way for catches) toward the shot trajectory
-                        const chaseRatio = isChaser ? (isWicketCaught ? 0.85 : 0.42) : 0;
+                        const chaseRatio = isChaser ? (isWicketCaught ? 0.92 : 0.45) : 0;
                         const dispX = isChaser && lastShotTraj ? `${fx + (lastShotTraj.x - fx) * chaseRatio}%` : f.x;
                         const dispY = isChaser && lastShotTraj ? `${fy + (lastShotTraj.y - fy) * chaseRatio}%` : f.y;
 
                         return (
                           <div 
                             key={idx}
-                            className={`absolute flex flex-col items-center pointer-events-none transition-all duration-500 ease-out ${
-                              isChaser ? 'z-30 scale-115' : 'z-10'
+                            className={`absolute flex flex-col items-center pointer-events-none transition-all duration-1000 ease-out ${
+                              isChaser ? 'z-30 scale-120' : 'z-10'
                             }`}
                             style={{ left: dispX, top: dispY, transform: 'translate(-50%, -50%)' }}
                           >
@@ -3921,7 +4051,8 @@ export default function BallByBallMatchSimulator({
               </button>
             </div>
 
-            {/* Active Selected Innings Scorecard */}
+            {/* Active Selected Innings Scorecard (Swipeable between 1st & 2nd Innings) */}
+            <SwipeableTabPanel tabKey={scorecardInningsView} controller={scorecardInnSwipe}>
             {(() => {
               const currentScoreInn = scorecardInningsView === 1 ? inn1 : inn2;
               const rivalShort = scorecardInningsView === 1 ? inn2.teamShort : inn1.teamShort;
@@ -4067,6 +4198,7 @@ export default function BallByBallMatchSimulator({
                 </div>
               );
             })()}
+            </SwipeableTabPanel>
 
             {/* Post-Match / Live Analytics: Both Teams' Wagon Wheels & Over-by-Over Runs Graphs */}
             {(matchDone || totalMatchBallsCount > 0) && (
@@ -4099,7 +4231,7 @@ export default function BallByBallMatchSimulator({
 
           </div>
         )}
-        </>
+        </SwipeableTabPanel>
       )}
 
       {/* ─── MODAL 1: BATTING ORDER REORDERING MANAGER ─── */}
@@ -4788,7 +4920,12 @@ export default function BallByBallMatchSimulator({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-2 py-3 pr-1">
+            <SwipeableTabPanel
+              tabKey={commentaryInningsTab}
+              controller={commentaryInnSwipe}
+              className="flex-1 overflow-y-auto py-3 pr-1"
+            >
+            <div className="space-y-2">
               {(() => {
                 const sourceInn = commentaryInningsTab === 1 ? inn1 : inn2;
                 const ballsList = commentarySortDesc
@@ -4859,6 +4996,7 @@ export default function BallByBallMatchSimulator({
                 ));
               })()}
             </div>
+            </SwipeableTabPanel>
 
             <div className="pt-3 border-t border-white/10 shrink-0 flex justify-end">
               <button
