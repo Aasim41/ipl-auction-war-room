@@ -1,5 +1,6 @@
 import { IPL_FRANCHISES, FranchiseData, getFranchise } from './franchises';
 import { formatPlayerInitial } from '../lib/nameFormatter';
+import type { InningsAnalyticsData } from '../components/MatchAnalyticsCharts';
 
 export interface MatchInningsScorecard {
   teamName: string;
@@ -31,6 +32,10 @@ export interface MatchScorecard {
   inn1: MatchInningsScorecard;
   inn2: MatchInningsScorecard;
   tossSummary?: string;
+  analytics?: {
+    inn1: InningsAnalyticsData;
+    inn2: InningsAnalyticsData;
+  };
 }
 
 export interface TournamentFixture {

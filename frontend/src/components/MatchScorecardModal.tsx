@@ -6,6 +6,7 @@ import { TournamentFixture, MatchScorecard, simulateAIMatch } from '../data/sche
 import { formatPlayerInitial } from '../lib/nameFormatter';
 import TeamLogo from './TeamLogo';
 import { gameAudio, triggerGameHaptic } from '../lib/gameAudioAndHaptics';
+import MatchAnalyticsCharts, { synthesizeAnalyticsFromSummary } from './MatchAnalyticsCharts';
 
 interface MatchScorecardModalProps {
   isOpen: boolean;
@@ -238,6 +239,12 @@ export default function MatchScorecardModal({
               </table>
             </div>
           </div>
+
+          {/* Match Wagon Wheels & Runs-Per-Over Analytics for Both Teams */}
+          <MatchAnalyticsCharts
+            inn1={scorecard.analytics?.inn1 || synthesizeAnalyticsFromSummary(inn1)}
+            inn2={scorecard.analytics?.inn2 || synthesizeAnalyticsFromSummary(inn2)}
+          />
 
         </div>
 
