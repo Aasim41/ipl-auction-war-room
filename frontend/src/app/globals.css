@@ -440,7 +440,7 @@ body::before {
   contain-intrinsic-size: 84px;
 }
 
-/* ─── Broadcast Shot Tracer Reveal (Smooth Readable Pace) ─── */
+/* ─── Broadcast Shot Tracer Reveal (Calm Readable Pace) ─── */
 @keyframes shot-trace {
   0% { stroke-dashoffset: 650; opacity: 0.25; }
   100% { stroke-dashoffset: 0; opacity: 1; }
@@ -449,52 +449,52 @@ body::before {
 .animate-shot-trace {
   stroke-dasharray: 650;
   stroke-dashoffset: 0;
-  animation: shot-trace 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: shot-trace 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes bowler-runup {
-  0% { transform: translate(-50%, -62%) scale(0.95); }
-  55% { transform: translate(-50%, -34%) scale(1.12); }
+  0% { transform: translate(-50%, -54%) scale(0.98); }
+  55% { transform: translate(-50%, -44%) scale(1.06); }
   100% { transform: translate(-50%, -50%) scale(1); }
 }
 
 .animate-bowler-runup {
-  animation: bowler-runup 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: bowler-runup 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes bat-swing-flash {
-  0% { opacity: 0.95; transform: rotate(-55deg) scale(0.8); }
-  60% { opacity: 1; transform: rotate(25deg) scale(1.15); }
-  100% { opacity: 0; transform: rotate(55deg) scale(1.25); }
+  0% { opacity: 0.9; transform: rotate(-45deg) scale(0.85); }
+  60% { opacity: 1; transform: rotate(22deg) scale(1.08); }
+  100% { opacity: 0; transform: rotate(45deg) scale(1.15); }
 }
 
 .animate-bat-swing {
   transform-box: fill-box;
   transform-origin: center;
-  animation: bat-swing-flash 0.75s ease-out forwards;
+  animation: bat-swing-flash 0.95s ease-out forwards;
 }
 
 @keyframes catch-burst {
-  0% { transform: scale(0.6); opacity: 0.95; }
-  65% { transform: scale(1.55); opacity: 0.9; }
-  100% { transform: scale(1.9); opacity: 0; }
+  0% { transform: scale(0.65); opacity: 0.95; }
+  65% { transform: scale(1.45); opacity: 0.85; }
+  100% { transform: scale(1.75); opacity: 0; }
 }
 
 .animate-catch-burst {
-  animation: catch-burst 1.35s ease-out forwards;
+  animation: catch-burst 1.75s ease-out forwards;
 }
 
 @keyframes stump-scatter {
   0% { transform: translateY(0) rotate(0deg); }
-  30% { transform: translateY(-5px) rotate(-20deg); }
-  65% { transform: translateY(2px) rotate(16deg); }
+  30% { transform: translateY(-4px) rotate(-16deg); }
+  65% { transform: translateY(2px) rotate(12deg); }
   100% { transform: translateY(0) rotate(0deg); }
 }
 
 .animate-stump-scatter {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: stump-scatter 1.1s ease-out forwards;
+  animation: stump-scatter 1.35s ease-out forwards;
 }
 
 /* ─── Directional Flowing Swipe-Tab Transitions ─── */

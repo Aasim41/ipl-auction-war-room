@@ -1247,7 +1247,7 @@ export default function BallByBallMatchSimulator({
     }
     setIsBallAnimating(true);
     setLastShotTraj(shotZone);
-    ballAnimTimerRef.current = setTimeout(() => setIsBallAnimating(false), 1550);
+    ballAnimTimerRef.current = setTimeout(() => setIsBallAnimating(false), 2100);
 
     if (isExtra) {
       gameAudio.playAppealHowzat();
@@ -1903,6 +1903,14 @@ export default function BallByBallMatchSimulator({
       const cAndBCap = lbwCap + 0.14;
       const stumpedCap = isSpin ? cAndBCap + 0.08 : cAndBCap;
 
+      const frontZones = baseZones.filter((z) => z.y < 70);
+      const behindZones = baseZones.filter((z) => z.y >= 70);
+      const pickWeightedZone = (frontWeight: number) => {
+        const useFront = frontZones.length > 0 && (behindZones.length === 0 || Math.random() < frontWeight);
+        const pool = useFront ? frontZones : behindZones;
+        return pool[Math.floor(Math.random() * pool.length)] || rawZone;
+      };
+
       if (isRunOut) {
         const pickedF = innerFielders[Math.floor(Math.random() * innerFielders.length)] || activeFielders[0];
         if (pickedF) {
@@ -1934,16 +1942,28 @@ export default function BallByBallMatchSimulator({
         const pool = isAggBat && deepFielders.length > 0 ? deepFielders : (innerFielders.length > 0 ? innerFielders : activeFielders);
         const pickedF = pool[Math.floor(Math.random() * pool.length)];
         if (pickedF) {
-          shotZone = { x: parseFloat(pickedF.x), y: parseFloat(pickedF.y), name: pickedF.name };
+          // Small natural catch offset (4 units inward) so fielder glides smoothly just a few paces
+          const fx = parseFloat(pickedF.x);
+          const fy = parseFloat(pickedF.y);
+          shotZone = {
+            x: Math.round(fx + (50 - fx) * 0.12),
+            y: Math.round(fy + (74 - fy) * 0.12),
+            name: pickedF.name
+          };
         }
         dismissal = `c ${catcherPlayer} b ${bowlerName}`;
         commentary = bowlTactic === 'SLOWER'
           ? `CAUGHT! Deceptive cutter lofted straight to ${shotZone.name}, taken by ${catcherPlayer}!`
           : `CAUGHT AT ${shotZone.name.toUpperCase()}! ${strikerName} finds ${catcherPlayer}!`;
       }
+      void pickWeightedZone;
     } else if (isSix) {
-      // Push Six trajectory slightly beyond the boundary oval along the chosen sector
-      const z = rawZone;
+      // Realistic ~88% of Sixes launched in front/square of wicket (only ~12% over Third Man / Fine Leg)
+      const frontZones = baseZones.filter((z) => z.y < 70);
+      const behindZones = baseZones.filter((z) => z.y >= 70);
+      const useFront = frontZones.length > 0 && (behindZones.length === 0 || Math.random() < 0.88);
+      const pool = useFront ? frontZones : behindZones;
+      const z = pool[Math.floor(Math.random() * pool.length)] || rawZone;
       const dx = z.x - 50;
       const dy = z.y - 50;
       shotZone = {
@@ -1953,18 +1973,25 @@ export default function BallByBallMatchSimulator({
       };
       commentary = `SIX! Clean strike launched deep over ${shotZone.name}!`;
     } else if (isFour) {
-      // Choose a sector that gaps away from deep boundary riders so Four visibly beats the field
+      // Realistic ~86% of Fours pierced IN FRONT OF THE WICKET (finding gaps inside front zones first!)
+      const frontZones = baseZones.filter((z) => z.y < 70);
+      const behindZones = baseZones.filter((z) => z.y >= 70);
       const deepFielders = activeFielders.filter((f) => f.isDeep);
-      const gappedZones = baseZones.filter((z) =>
-        deepFielders.every((df) => Math.hypot(parseFloat(df.x) - z.x, parseFloat(df.y) - z.y) > 14)
+      const useFront = frontZones.length > 0 && (behindZones.length === 0 || Math.random() < 0.86);
+      const primaryPool = useFront ? frontZones : behindZones;
+      const gappedPool = primaryPool.filter((z) =>
+        deepFielders.every((df) => Math.hypot(parseFloat(df.x) - z.x, parseFloat(df.y) - z.y) > 13)
       );
-      const chosenFourZone = gappedZones.length > 0
-        ? gappedZones[Math.floor(Math.random() * gappedZones.length)]
-        : rawZone;
+      const chosenFourZone = gappedPool.length > 0
+        ? gappedPool[Math.floor(Math.random() * gappedPool.length)]
+        : primaryPool[Math.floor(Math.random() * primaryPool.length)] || rawZone;
       shotZone = { x: chosenFourZone.x, y: chosenFourZone.y, name: chosenFourZone.name };
       commentary = `FOUR! Timed crisply through ${shotZone.name} to the boundary rope!`;
     } else if (runs === 2 || runs === 3) {
-      const z = rawZone;
+      const frontZones = baseZones.filter((z) => z.y < 70);
+      const behindZones = baseZones.filter((z) => z.y >= 70);
+      const pool = Math.random() < 0.82 && frontZones.length > 0 ? frontZones : (behindZones.length > 0 ? behindZones : baseZones);
+      const z = pool[Math.floor(Math.random() * pool.length)] || rawZone;
       shotZone = {
         x: Math.round((z.ringX + z.x) * 0.5),
         y: Math.round((z.ringY + z.y) * 0.5),
@@ -1974,7 +2001,10 @@ export default function BallByBallMatchSimulator({
         ? `Placed wide into ${shotZone.name}, hard sprint earns three!`
         : `Driven into the ${shotZone.name} gap — quick running for two!`;
     } else if (runs === 1) {
-      const z = rawZone;
+      const frontZones = baseZones.filter((z) => z.y < 70);
+      const behindZones = baseZones.filter((z) => z.y >= 70);
+      const pool = Math.random() < 0.80 && frontZones.length > 0 ? frontZones : (behindZones.length > 0 ? behindZones : baseZones);
+      const z = pool[Math.floor(Math.random() * pool.length)] || rawZone;
       shotZone = {
         x: z.ringX,
         y: z.ringY,
@@ -3524,9 +3554,9 @@ export default function BallByBallMatchSimulator({
                                 className="animate-shot-trace"
                               />
 
-                              {/* Animated Cricket Ball Projectile along the Curved Arc (Readable Slow Pace) */}
+                              {/* Animated Cricket Ball Projectile along the Curved Arc (Calm Readable Pace) */}
                               <circle r={lastBall?.isSix ? 5.5 : 4.5} fill="#ffffff" stroke={shotColor} strokeWidth="1.8">
-                                <animateMotion dur="1.05s" repeatCount="1" fill="freeze" path={arcPath} />
+                                <animateMotion dur="1.45s" repeatCount="1" fill="freeze" path={arcPath} />
                               </circle>
 
                               {/* LBW Pad Impact Pulse on Stumps Line */}
@@ -3566,14 +3596,14 @@ export default function BallByBallMatchSimulator({
 
                   {/* 1. STRIKER BATTER (At Batting Crease, Guarding Stumps side for LHB/RHB) */}
                   <div 
-                    className="absolute z-20 flex flex-col items-center pointer-events-none transition-all duration-300"
+                    className="absolute z-20 flex flex-col items-center pointer-events-none transition-all duration-700"
                     style={{ left: isStrikerLeftHanded ? '52%' : '48%', top: '74%', transform: 'translate(-50%, -50%)' }}
                   >
                     <div className="mb-1 px-2 py-0.5 rounded-full bg-slate-950/95 border border-amber-400/80 text-[9px] font-sans font-bold text-amber-200 whitespace-nowrap shadow-md flex items-center gap-1 backdrop-blur-md">
                       <span>{formatPlayerInitial(strikerPlayer?.name) || 'Batter'}*</span>
                       <span className="text-white font-mono text-[8.5px]">({activeInnings.battingScorecard.find(b => b.name === strikerPlayer?.name)?.runs || 0})</span>
                     </div>
-                    <div className={`relative flex items-center justify-center transition-transform duration-300 ${isBallAnimating ? 'scale-125 -translate-y-0.5' : ''}`}>
+                    <div className={`relative flex items-center justify-center transition-transform duration-700 ${isBallAnimating ? 'scale-110' : ''}`}>
                       <div className="absolute -inset-1 rounded-full bg-amber-400/25 blur-xs animate-pulse" />
                       <div 
                         className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-[9px] shadow-lg font-black text-white"
@@ -3589,8 +3619,8 @@ export default function BallByBallMatchSimulator({
                     <>
                       {/* 2. WICKETKEEPER (Cleanly Behind Stumps — Reacts on Stumping / Caught Behind) */}
                       <div 
-                        className={`absolute flex flex-col items-center pointer-events-none transition-all duration-700 ${
-                          isBallAnimating && (isWicketStumped || isWicketKeeperCatch) ? 'z-30 scale-125' : 'z-10'
+                        className={`absolute flex flex-col items-center pointer-events-none transition-all duration-1000 ${
+                          isBallAnimating && (isWicketStumped || isWicketKeeperCatch) ? 'z-30 scale-110' : 'z-10'
                         }`}
                         style={{ left: '50%', top: '89%', transform: 'translate(-50%, -50%)' }}
                       >
@@ -3603,7 +3633,7 @@ export default function BallByBallMatchSimulator({
                           </>
                         )}
                         <div 
-                          className={`w-5 h-5 rounded-full border border-white/80 flex items-center justify-center text-[8px] font-black text-white shadow-md transition-transform duration-500 ${
+                          className={`w-5 h-5 rounded-full border border-white/80 flex items-center justify-center text-[8px] font-black text-white shadow-md transition-transform duration-700 ${
                             isBallAnimating && (isWicketStumped || isWicketKeeperCatch) ? 'ring-2 ring-rose-400' : ''
                           }`}
                           style={{ backgroundColor: bowlingTeamColor }}
@@ -3615,14 +3645,14 @@ export default function BallByBallMatchSimulator({
                         </span>
                       </div>
 
-                      {/* 3. BOWLER (Next to Runner — Animated Run-Up & Caught & Bowled Celebration) */}
+                      {/* 3. BOWLER (Next to Runner — Gentle Run-Up & Caught & Bowled Celebration) */}
                       <div 
-                        className={`absolute flex flex-col items-center pointer-events-none transition-all duration-700 ${
-                          isBallAnimating && isWicketCaughtAndBowled ? 'z-30 scale-115' : isBallAnimating ? 'z-20 animate-bowler-runup' : 'z-20'
+                        className={`absolute flex flex-col items-center pointer-events-none transition-all duration-1000 ${
+                          isBallAnimating && isWicketCaughtAndBowled ? 'z-30 scale-110' : isBallAnimating ? 'z-20 animate-bowler-runup' : 'z-20'
                         }`}
                         style={{
-                          left: isBallAnimating && isWicketCaughtAndBowled ? '46%' : '41%',
-                          top: isBallAnimating && isWicketCaughtAndBowled ? '26%' : '20.5%',
+                          left: isBallAnimating && isWicketCaughtAndBowled ? '44%' : '41%',
+                          top: isBallAnimating && isWicketCaughtAndBowled ? '24%' : '20.5%',
                           transform: 'translate(-50%, -50%)'
                         }}
                       >
@@ -3650,15 +3680,15 @@ export default function BallByBallMatchSimulator({
 
                       {/* 4. NON-STRIKER / RUNNER (Next to Bowler at Top Crease) */}
                       <div 
-                        className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-700"
+                        className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-1000"
                         style={{ left: '59%', top: '22.5%', transform: 'translate(-50%, -50%)' }}
                       >
                         <div className="mb-1 text-[8.5px] font-sans font-bold text-amber-200 bg-slate-950/95 px-2 py-0.5 rounded-full border border-amber-400/60 whitespace-nowrap shadow-sm">
                           {formatPlayerInitial(nonStrikerPlayer?.name) || 'Runner'}
                         </div>
                         <div 
-                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-700 ${
-                            isBallAnimating && (lastBall?.runs === 1 || lastBall?.runs === 2) ? 'translate-y-4' : ''
+                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-1000 ${
+                            isBallAnimating && (lastBall?.runs === 1 || lastBall?.runs === 2) ? 'translate-y-2' : ''
                           }`}
                           style={{ backgroundColor: battingTeamColor }}
                         >
@@ -3666,20 +3696,28 @@ export default function BallByBallMatchSimulator({
                         </div>
                       </div>
 
-                      {/* ─── 9 DYNAMIC BROADCAST FIELDERS (SMOOTH READABLE INTERCEPT / CATCH GLIDE) ─── */}
+                      {/* ─── 9 DYNAMIC BROADCAST FIELDERS (SUBTLE, CALM STEP & CATCH MOVEMENT) ─── */}
                       {dynamicFielders.map((f, idx) => {
                         const isChaser = isBallAnimating && !isWicketCaughtAndBowled && !isWicketKeeperCatch && idx === nearestFielderIdx && lastShotTraj && !lastBall?.isExtra;
                         const fx = parseFloat(f.x);
                         const fy = parseFloat(f.y);
-                        const chaseRatio = isChaser ? (isWicketCaught ? 0.92 : 0.45) : 0;
-                        const dispX = isChaser && lastShotTraj ? `${fx + (lastShotTraj.x - fx) * chaseRatio}%` : f.x;
-                        const dispY = isChaser && lastShotTraj ? `${fy + (lastShotTraj.y - fy) * chaseRatio}%` : f.y;
+                        let dispX = f.x;
+                        let dispY = f.y;
+                        if (isChaser && lastShotTraj) {
+                          const dx = lastShotTraj.x - fx;
+                          const dy = lastShotTraj.y - fy;
+                          const dist = Math.hypot(dx, dy) || 1;
+                          const maxStep = isWicketCaught ? 6.5 : (lastBall?.isFour || lastBall?.isSix) ? 3.2 : 5.0;
+                          const moveDist = Math.min(maxStep, dist * (isWicketCaught ? 0.75 : 0.3));
+                          dispX = `${fx + (dx / dist) * moveDist}%`;
+                          dispY = `${fy + (dy / dist) * moveDist}%`;
+                        }
 
                         return (
                           <div 
                             key={idx}
-                            className={`absolute flex flex-col items-center pointer-events-none transition-all duration-1000 ease-out ${
-                              isChaser ? 'z-30 scale-120' : 'z-10'
+                            className={`absolute flex flex-col items-center pointer-events-none transition-all duration-[1400ms] ease-out ${
+                              isChaser ? 'z-30 scale-110' : 'z-10'
                             }`}
                             style={{ left: dispX, top: dispY, transform: 'translate(-50%, -50%)' }}
                           >
