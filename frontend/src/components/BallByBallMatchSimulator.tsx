@@ -1324,20 +1324,20 @@ export default function BallByBallMatchSimulator({
     }
     setIsBallAnimating(true);
     setLastShotTraj(shotZone);
-    ballAnimTimerRef.current = setTimeout(() => setIsBallAnimating(false), 2100);
+    ballAnimTimerRef.current = setTimeout(() => setIsBallAnimating(false), 2700);
 
     if (isExtra) {
       gameAudio.playAppealHowzat();
       triggerGameHaptic('medium');
     } else if (isSix) {
       gameAudio.playWillowCrack('six');
-      gameAudio.playCrowdRoar('six');
-      gameAudio.playBoundaryHorn();
+      setTimeout(() => gameAudio.playCrowdRoar('six'), 160);
+      setTimeout(() => gameAudio.playBoundaryHorn(), 280);
       triggerGameHaptic('six');
     } else if (isFour) {
       gameAudio.playWillowCrack('four');
-      gameAudio.playCrowdRoar('boundary');
-      gameAudio.playBoundaryHorn();
+      setTimeout(() => gameAudio.playCrowdRoar('boundary'), 160);
+      setTimeout(() => gameAudio.playBoundaryHorn(), 280);
       triggerGameHaptic('four');
     } else if (isWicket) {
       if (isRunOut) {
@@ -1356,7 +1356,7 @@ export default function BallByBallMatchSimulator({
       triggerGameHaptic('wicket');
     } else if (runs === 2 || runs === 3) {
       gameAudio.playWillowCrack('single');
-      gameAudio.playCrowdRoar('cheer');
+      setTimeout(() => gameAudio.playCrowdRoar('cheer'), 160);
       triggerGameHaptic('light');
     } else if (runs === 1) {
       gameAudio.playWillowCrack('single');
@@ -3667,7 +3667,7 @@ export default function BallByBallMatchSimulator({
 
                               {/* Animated Cricket Ball Projectile along the Curved Arc (Calm Readable Pace) */}
                               <circle r={lastBall?.isSix ? 5.5 : 4.5} fill="#ffffff" stroke={shotColor} strokeWidth="1.8">
-                                <animateMotion dur="1.45s" repeatCount="1" fill="freeze" path={arcPath} />
+                                <animateMotion dur="1.9s" repeatCount="1" fill="freeze" path={arcPath} />
                               </circle>
 
                               {/* LBW Pad Impact Pulse on Stumps Line */}
@@ -3730,10 +3730,17 @@ export default function BallByBallMatchSimulator({
                     <>
                       {/* 2. WICKETKEEPER (Cleanly Behind Stumps — Reacts on Stumping / Caught Behind) */}
                       <div 
-                        className={`absolute flex flex-col items-center pointer-events-none transition-all duration-1000 ${
+                        className={`absolute flex flex-col items-center pointer-events-none ${
                           isBallAnimating && (isWicketStumped || isWicketKeeperCatch) ? 'z-30 scale-110' : 'z-10'
                         }`}
-                        style={{ left: '50%', top: '89%', transform: 'translate(-50%, -50%)' }}
+                        style={{
+                          left: '50%',
+                          top: '89%',
+                          transform: 'translate(-50%, -50%)',
+                          transitionProperty: 'left, top, transform',
+                          transitionDuration: '1600ms',
+                          transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.55, 1)',
+                        }}
                       >
                         {isBallAnimating && (isWicketStumped || isWicketKeeperCatch) && (
                           <>
@@ -3758,13 +3765,16 @@ export default function BallByBallMatchSimulator({
 
                       {/* 3. BOWLER (Next to Runner — Gentle Run-Up & Caught & Bowled Celebration) */}
                       <div 
-                        className={`absolute flex flex-col items-center pointer-events-none transition-all duration-1000 ${
+                        className={`absolute flex flex-col items-center pointer-events-none ${
                           isBallAnimating && isWicketCaughtAndBowled ? 'z-30 scale-110' : isBallAnimating ? 'z-20 animate-bowler-runup' : 'z-20'
                         }`}
                         style={{
                           left: isBallAnimating && isWicketCaughtAndBowled ? '44%' : '41%',
                           top: isBallAnimating && isWicketCaughtAndBowled ? '24%' : '20.5%',
-                          transform: 'translate(-50%, -50%)'
+                          transform: 'translate(-50%, -50%)',
+                          transitionProperty: 'left, top, transform',
+                          transitionDuration: '1800ms',
+                          transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.55, 1)',
                         }}
                       >
                         {isBallAnimating && isWicketCaughtAndBowled && (
@@ -3791,14 +3801,21 @@ export default function BallByBallMatchSimulator({
 
                       {/* 4. NON-STRIKER / RUNNER (Next to Bowler at Top Crease) */}
                       <div 
-                        className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-1000"
-                        style={{ left: '59%', top: '22.5%', transform: 'translate(-50%, -50%)' }}
+                        className="absolute z-20 flex flex-col items-center pointer-events-none"
+                        style={{
+                          left: '59%',
+                          top: '22.5%',
+                          transform: 'translate(-50%, -50%)',
+                          transitionProperty: 'transform',
+                          transitionDuration: '1600ms',
+                          transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.55, 1)',
+                        }}
                       >
                         <div className="mb-1 text-[8.5px] font-sans font-bold text-amber-200 bg-slate-950/95 px-2 py-0.5 rounded-full border border-amber-400/60 whitespace-nowrap shadow-sm">
                           {formatPlayerInitial(nonStrikerPlayer?.name) || 'Runner'}
                         </div>
                         <div 
-                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-1000 ${
+                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-[1600ms] ease-in-out ${
                             isBallAnimating && (lastBall?.runs === 1 || lastBall?.runs === 2) ? 'translate-y-2' : ''
                           }`}
                           style={{ backgroundColor: battingTeamColor }}
@@ -3807,7 +3824,7 @@ export default function BallByBallMatchSimulator({
                         </div>
                       </div>
 
-                      {/* ─── 9 DYNAMIC BROADCAST FIELDERS (SUBTLE, CALM STEP & CATCH MOVEMENT) ─── */}
+                      {/* ─── 9 DYNAMIC BROADCAST FIELDERS (CALM, UNHURRIED STEP & CATCH MOVEMENT) ─── */}
                       {dynamicFielders.map((f, idx) => {
                         const isChaser = isBallAnimating && !isWicketCaughtAndBowled && !isWicketKeeperCatch && idx === nearestFielderIdx && lastShotTraj && !lastBall?.isExtra;
                         const fx = parseFloat(f.x);
@@ -3818,8 +3835,8 @@ export default function BallByBallMatchSimulator({
                           const dx = lastShotTraj.x - fx;
                           const dy = lastShotTraj.y - fy;
                           const dist = Math.hypot(dx, dy) || 1;
-                          const maxStep = isWicketCaught ? 6.5 : (lastBall?.isFour || lastBall?.isSix) ? 3.2 : 5.0;
-                          const moveDist = Math.min(maxStep, dist * (isWicketCaught ? 0.75 : 0.3));
+                          const maxStep = isWicketCaught ? 4.5 : (lastBall?.isFour || lastBall?.isSix) ? 2.6 : 4.0;
+                          const moveDist = Math.min(maxStep, dist * (isWicketCaught ? 0.55 : 0.25));
                           dispX = `${fx + (dx / dist) * moveDist}%`;
                           dispY = `${fy + (dy / dist) * moveDist}%`;
                         }
@@ -3827,10 +3844,17 @@ export default function BallByBallMatchSimulator({
                         return (
                           <div 
                             key={idx}
-                            className={`absolute flex flex-col items-center pointer-events-none transition-all duration-[1400ms] ease-out ${
+                            className={`absolute flex flex-col items-center pointer-events-none ${
                               isChaser ? 'z-30 scale-110' : 'z-10'
                             }`}
-                            style={{ left: dispX, top: dispY, transform: 'translate(-50%, -50%)' }}
+                            style={{
+                              left: dispX,
+                              top: dispY,
+                              transform: 'translate(-50%, -50%)',
+                              transitionProperty: 'left, top, transform',
+                              transitionDuration: '2200ms',
+                              transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.55, 1)',
+                            }}
                           >
                             {isChaser && isWicketCaught && (
                               <>
