@@ -852,6 +852,7 @@ export default function BallByBallMatchSimulator({
   };
 
   const handleQuickTossSkip = () => {
+    triggerGameHaptic('light');
     const userBatsFirst = Math.random() > 0.5;
     setupMatchTeams(userBatsFirst);
     const summary = userBatsFirst
@@ -2186,6 +2187,7 @@ export default function BallByBallMatchSimulator({
   const handleSimulateOver = (customBatTactic?: BattingTactic, customBowlTactic?: BowlingTactic) => {
     if (matchDone || !inn1 || !inn2) return;
     gameAudio.unlockAudio();
+    triggerGameHaptic('light');
     if (customBatTactic) setBattingTactic(customBatTactic);
     if (customBowlTactic) setBowlingTactic(customBowlTactic);
 
@@ -3109,6 +3111,7 @@ export default function BallByBallMatchSimulator({
                       <div className="flex items-center gap-1.5">
                         <button
                           onClick={() => {
+                            triggerGameHaptic('light');
                             setShowPastOversModal(true);
                           }}
                           className="text-[9px] font-mono font-bold text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 px-1.5 py-0.5 rounded border border-amber-500/30 flex items-center gap-1 cursor-pointer transition-all"
@@ -4100,6 +4103,7 @@ export default function BallByBallMatchSimulator({
                 <div className="pt-1 border-t border-white/10">
                   <button
                     onClick={() => {
+                      triggerGameHaptic('light');
                       setShowImpactSubModal(true);
                     }}
                     className="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-sm"
@@ -4672,6 +4676,7 @@ export default function BallByBallMatchSimulator({
                         if (bIdx === openingBowler2Idx) {
                           setOpeningBowler2Idx((bIdx + 1) % Math.min(11, bowlingSquad.length));
                         }
+                        triggerGameHaptic('light');
                       }}
                       className={`p-2 rounded-xl text-left border transition-all cursor-pointer ${
                         openingBowler1Idx === bIdx
@@ -4695,6 +4700,7 @@ export default function BallByBallMatchSimulator({
                       disabled={bIdx === openingBowler1Idx}
                       onClick={() => {
                         setOpeningBowler2Idx(bIdx);
+                        triggerGameHaptic('light');
                       }}
                       className={`p-2 rounded-xl text-left border transition-all ${
                         bIdx === openingBowler1Idx
@@ -4902,6 +4908,7 @@ export default function BallByBallMatchSimulator({
                         if (pIdx === nonStrikerIdx) {
                           setNonStrikerIdx((pIdx + 1) % Math.min(11, currentBatSquad.length));
                         }
+                        triggerGameHaptic('light');
                       }}
                       className={`p-2 rounded-xl text-left border transition-all cursor-pointer ${
                         strikerIdx === pIdx
@@ -4928,6 +4935,7 @@ export default function BallByBallMatchSimulator({
                       disabled={pIdx === strikerIdx}
                       onClick={() => {
                         setNonStrikerIdx(pIdx);
+                        triggerGameHaptic('light');
                       }}
                       className={`p-2 rounded-xl text-left border transition-all ${
                         pIdx === strikerIdx
