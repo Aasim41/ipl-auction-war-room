@@ -128,3 +128,88 @@ export function getCompactRoleBadge(player: { name?: string; role?: string; bowl
 
   return 'BAT'
 }
+
+/**
+ * Role-calibrated Batting Skill (1 - 100):
+ * Prevents elite bowlers with high overall Power_Index (e.g. Pat Cummins 92, Bumrah 96)
+ * from batting like specialist top-order batters.
+ */
+export function getEffectiveBattingSkill(player: { role?: string; Power_Index?: number; power_index?: number } | null | undefined): number {
+  const pi = Number(player?.Power_Index ?? player?.power_index ?? 78) || 78
+  const role = (player?.role || 'BAT').toUpperCase()
+
+  if (role === 'BOWL' || role === 'BOWLER') {
+    // Specialist bowlers / bowling ARs cap realistically at tailender level (~44 - 62)
+    return Math.round(Math.min(62, Math.max(42, 45 + (pi - 72) * 0.45)))
+  }
+  if (role === 'AR' || role === 'ALL-ROUNDER') {
+    return Math.round(Math.min(86, Math.max(66, pi * 0.92)))
+  }
+  return Math.round(Math.min(98, Math.max(68, pi)))
+}
+
+/**
+ * Role-calibrated Bowling Skill (1 - 100):
+ * Frontline bowlers get full rating; batters/WK are treated as part-timers.
+ */
+export function getEffectiveBowlingSkill(player: { role?: string; Power_Index?: number; power_index?: number } | null | undefined): number {
+  const pi = Number(player?.Power_Index ?? player?.power_index ?? 78) || 78
+  const role = (player?.role || 'BAT').toUpperCase()
+
+  if (role === 'BOWL' || role === 'BOWLER') {
+    return Math.round(Math.min(98, Math.max(70, pi)))
+  }
+  if (role === 'AR' || role === 'ALL-ROUNDER') {
+    return Math.round(Math.min(87, Math.max(66, pi * 0.92)))
+  }
+  return Math.round(Math.min(60, Math.max(44, 46 + (pi - 72) * 0.35)))
+}
+
+const KNOWN_T20_OPENERS = [
+  'Head', 'Kohli', 'Rohit', 'Jaiswal', 'Gill', 'Gaikwad', 'Salt', 'Buttler',
+  'Abhishek', 'Rahul', 'de Kock', 'Faf', 'Conway', 'Ishan', 'Prabhsimran', 'Warner', 'Dhawan', 'Narine'
+]
+
+/**
+ * Sorts any 11-player XI into authentic T20 batting order:
+ * Openers & Top-Order BAT/WK (#1-5) -> All-Rounders (#6-7) -> Specialist Bowlers (#8-11).
+ * Never lets a specialist BOWL captain open at #1.
+ */
+export function calibrateT20Lineup<T extends { name?: string; role?: string; Power_Index?: number }>(squad: T[]): T[] {
+  if (!squad || squad.length === 0) return []
+
+  const bowlers: T[] = []
+  const allRounders: T[] = []
+  const openers: T[] = []
+  const topMiddle: T[] = []
+
+  squad.forEach((player) => {
+    const role = (player.role || 'BAT').toUpperCase()
+    const name = player.name || ''
+
+    if (role === 'BOWL' || role === 'BOWLER') {
+      bowlers.push(player)
+      return
+    }
+    if (role === 'AR' || role === 'ALL-ROUNDER') {
+      allRounders.push(player)
+      return
+    }
+
+    const isKnownOpener = KNOWN_T20_OPENERS.some((k) => name.includes(k))
+    if ((isKnownOpener || openers.length < 2) && openers.length < 2) {
+      openers.push(player)
+    } else {
+      topMiddle.push(player)
+    }
+  })
+
+  // Sort bowlers so better lower-order hitters bat #8/#9 and bunnies bat #10/#11
+  bowlers.sort((a, b) => (Number(b.Power_Index) || 75) - (Number(a.Power_Index) || 75))
+
+  const ordered = [...openers, ...topMiddle, ...allRounders, ...bowlers]
+  squad.forEach((p) => {
+    if (!ordered.includes(p)) ordered.push(p)
+  })
+  return ordered
+}

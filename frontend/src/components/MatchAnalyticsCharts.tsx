@@ -306,13 +306,13 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
     ...inn2.overSummaries.map((o) => o.runs)
   );
 
-  // Worm chart dimensions
-  const wW = 520;
-  const wH = 175;
-  const padL = 34;
-  const padR = 14;
-  const padT = 14;
-  const padB = 24;
+  // Enlarged, crystal-clear Worm & Manhattan chart dimensions
+  const wW = 600;
+  const wH = 245;
+  const padL = 42;
+  const padR = 16;
+  const padT = 18;
+  const padB = 30;
   const plotW = wW - padL - padR;
   const plotH = wH - padT - padB;
 
@@ -335,30 +335,24 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
       {/* Header + Team Legend */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2">
-          <Target size={15} className="text-amber-400" />
+          <TrendingUp size={16} className="text-amber-400" />
           <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
-            Match Analytics &amp; Wagon Wheels
+            Match Run Graphs
           </h4>
         </div>
         <div className="flex items-center gap-3 text-xs font-bold">
           <span className="flex items-center gap-1.5 text-white">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: team1Color }} />
-            {inn1.teamShort}
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: team1Color }} />
+            {inn1.teamShort} ({inn1.totalRuns}/{inn1.totalWickets})
           </span>
           <span className="flex items-center gap-1.5 text-white">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: team2Color }} />
-            {inn2.teamShort}
+            <span className="w-3 h-3 rounded-full" style={{ backgroundColor: team2Color }} />
+            {inn2.teamShort} ({inn2.totalRuns}/{inn2.totalWickets})
           </span>
         </div>
       </div>
 
-      {/* 1. BOTH TEAMS WAGON WHEELS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <MiniWagonWheelCard inn={inn1} />
-        <MiniWagonWheelCard inn={inn2} />
-      </div>
-
-      {/* 2. WORM CHART — CUMULATIVE RUNS PROGRESSION */}
+      {/* 1. WORM CHART — CUMULATIVE RUNS PROGRESSION */}
       {(inn1.overSummaries.length > 0 || inn2.overSummaries.length > 0) && (
         <div className="p-3 sm:p-4 rounded-2xl bg-slate-950/90 border border-white/10 space-y-2 shadow-lg">
           <div className="flex items-center justify-between gap-2">
@@ -385,11 +379,12 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                     strokeWidth="1"
                   />
                   <text
-                    x={padL - 6}
-                    y={y + 3}
+                    x={padL - 8}
+                    y={y + 4}
                     textAnchor="end"
-                    fill="#94a3b8"
-                    fontSize="9.5"
+                    fill="#cbd5e1"
+                    fontSize="11.5"
+                    fontWeight="700"
                     fontFamily="monospace"
                   >
                     {val}
@@ -408,18 +403,19 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                     y1={padT}
                     x2={x}
                     y2={padT + plotH}
-                    stroke="rgba(255,255,255,0.06)"
+                    stroke="rgba(255,255,255,0.08)"
                     strokeDasharray="3 3"
                   />
                   <text
                     x={x}
-                    y={padT + plotH + 15}
+                    y={padT + plotH + 18}
                     textAnchor="middle"
-                    fill="#94a3b8"
-                    fontSize="9.5"
+                    fill="#cbd5e1"
+                    fontSize="11.5"
+                    fontWeight="700"
                     fontFamily="monospace"
                   >
-                    {ov}
+                    Ov {ov}
                   </text>
                 </g>
               );
@@ -432,7 +428,7 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                   d={buildWormPath(inn1.overSummaries)}
                   fill="none"
                   stroke={team1Color}
-                  strokeWidth="2.6"
+                  strokeWidth="3.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -443,10 +439,10 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                         key={`w1_${o.over}`}
                         cx={padL + (o.over / maxOvers) * plotW}
                         cy={padT + plotH - (o.cumulativeRuns / maxCumRuns) * plotH}
-                        r="3.2"
+                        r="4.2"
                         fill="#f43f5e"
                         stroke="#ffffff"
-                        strokeWidth="1"
+                        strokeWidth="1.2"
                       />
                     )
                 )}
@@ -460,7 +456,7 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                   d={buildWormPath(inn2.overSummaries)}
                   fill="none"
                   stroke={team2Color}
-                  strokeWidth="2.6"
+                  strokeWidth="3.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -471,10 +467,10 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                         key={`w2_${o.over}`}
                         cx={padL + (o.over / maxOvers) * plotW}
                         cy={padT + plotH - (o.cumulativeRuns / maxCumRuns) * plotH}
-                        r="3.2"
+                        r="4.2"
                         fill="#f43f5e"
                         stroke="#ffffff"
-                        strokeWidth="1"
+                        strokeWidth="1.2"
                       />
                     )
                 )}
@@ -510,11 +506,12 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                     strokeWidth="1"
                   />
                   <text
-                    x={padL - 6}
-                    y={y + 3}
+                    x={padL - 8}
+                    y={y + 4}
                     textAnchor="end"
-                    fill="#94a3b8"
-                    fontSize="9.5"
+                    fill="#cbd5e1"
+                    fontSize="11.5"
+                    fontWeight="700"
                     fontFamily="monospace"
                   >
                     {val}
@@ -525,13 +522,13 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
 
             {Array.from({ length: maxOvers }, (_, i) => i + 1).map((ov) => {
               const groupW = plotW / maxOvers;
-              const barW = Math.max(3, groupW * 0.34);
-              const xBase = padL + (ov - 1) * groupW + groupW * 0.12;
+              const barW = Math.max(5, groupW * 0.36);
+              const xBase = padL + (ov - 1) * groupW + groupW * 0.10;
               const o1 = inn1Map.get(ov);
               const o2 = inn2Map.get(ov);
 
-              const h1 = o1 ? Math.max(2, (o1.runs / maxOverRuns) * plotH) : 0;
-              const h2 = o2 ? Math.max(2, (o2.runs / maxOverRuns) * plotH) : 0;
+              const h1 = o1 ? Math.max(3, (o1.runs / maxOverRuns) * plotH) : 0;
+              const h2 = o2 ? Math.max(3, (o2.runs / maxOverRuns) * plotH) : 0;
 
               return (
                 <g key={ov}>
@@ -542,15 +539,15 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                         y={padT + plotH - h1}
                         width={barW}
                         height={h1}
-                        rx="1.5"
+                        rx="2"
                         fill={team1Color}
-                        fillOpacity="0.9"
+                        fillOpacity="0.92"
                       />
                       {o1.wickets > 0 && (
                         <circle
                           cx={xBase + barW / 2}
-                          cy={Math.max(4, padT + plotH - h1 - 4.5)}
-                          r="2.4"
+                          cy={Math.max(5, padT + plotH - h1 - 5.5)}
+                          r="3.1"
                           fill="#f43f5e"
                         />
                       )}
@@ -559,19 +556,19 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                   {o2 && (
                     <>
                       <rect
-                        x={xBase + barW + 2}
+                        x={xBase + barW + 2.5}
                         y={padT + plotH - h2}
                         width={barW}
                         height={h2}
-                        rx="1.5"
+                        rx="2"
                         fill={team2Color}
-                        fillOpacity="0.9"
+                        fillOpacity="0.92"
                       />
                       {o2.wickets > 0 && (
                         <circle
-                          cx={xBase + barW + 2 + barW / 2}
-                          cy={Math.max(4, padT + plotH - h2 - 4.5)}
-                          r="2.4"
+                          cx={xBase + barW + 2.5 + barW / 2}
+                          cy={Math.max(5, padT + plotH - h2 - 5.5)}
+                          r="3.1"
                           fill="#f43f5e"
                         />
                       )}
@@ -580,10 +577,11 @@ export default function MatchAnalyticsCharts({ inn1, inn2 }: MatchAnalyticsChart
                   {(ov === 1 || ov % 5 === 0) && (
                     <text
                       x={padL + (ov - 0.5) * groupW}
-                      y={padT + plotH + 15}
+                      y={padT + plotH + 18}
                       textAnchor="middle"
-                      fill="#94a3b8"
-                      fontSize="9"
+                      fill="#cbd5e1"
+                      fontSize="11.5"
+                      fontWeight="700"
                       fontFamily="monospace"
                     >
                       {ov}

@@ -1,5 +1,6 @@
 import { IPL_FRANCHISES, FranchiseData, getFranchise } from './franchises';
 import { formatPlayerInitial } from '../lib/nameFormatter';
+import { calibrateT20Lineup, getEffectiveBattingSkill } from '../lib/bowlerClassification';
 import type { InningsAnalyticsData } from '../components/MatchAnalyticsCharts';
 
 export interface MatchInningsScorecard {
@@ -322,7 +323,43 @@ export function simulateAIMatch(fixture: TournamentFixture): {
     for (let i = 0; i < Math.min(wkts, activeBattersCount); i++) {
       outBatters.add(i);
     }
-    let remRuns = targetRuns;
+
+    // Weight run distribution by BOTH batting position & true role batting skill (BOWL tails cap tightly)
+    const rawWeights = battersList.slice(0, activeBattersCount).map((p, idx) => {
+      const role = (p.role || 'BAT').toUpperCase();
+      const posFactor = idx === 0 ? 1.35 : idx === 1 ? 1.25 : idx === 2 ? 1.15 : idx === 3 ? 0.95 : idx === 4 ? 0.78 : idx === 5 ? 0.62 : idx === 6 ? 0.45 : 0.22;
+      const roleFactor = role === 'BOWL' ? 0.24 : role === 'AR' ? 0.72 : 1.0;
+      const skillFactor = getEffectiveBattingSkill(p) / 80;
+      return Math.max(0.08, posFactor * roleFactor * skillFactor * (0.72 + Math.random() * 0.56));
+    });
+    const weightTotal = rawWeights.reduce((a, b) => a + b, 0) || 1;
+    const allocatedRuns = rawWeights.map((w, idx) => {
+      const p = battersList[idx];
+      const role = (p?.role || 'BAT').toUpperCase();
+      const r = Math.round((w / weightTotal) * targetRuns);
+      return role === 'BOWL' ? Math.min(18, r) : r;
+    });
+    // Assign any remainder strictly onto the strongest non-bowler batters who batted
+    let diffRuns = targetRuns - allocatedRuns.reduce((a, b) => a + b, 0);
+    if (diffRuns !== 0) {
+      const absorbOrder = battersList
+        .slice(0, activeBattersCount)
+        .map((p, idx) => ({ idx, role: (p.role || 'BAT').toUpperCase() }))
+        .sort((a, b) => (a.role === 'BOWL' ? 1 : 0) - (b.role === 'BOWL' ? 1 : 0));
+      let ptr = 0;
+      while (diffRuns !== 0 && ptr < 200) {
+        const targetIdx = absorbOrder[ptr % absorbOrder.length]?.idx ?? 0;
+        if (diffRuns > 0) {
+          allocatedRuns[targetIdx] += 1;
+          diffRuns -= 1;
+        } else if (allocatedRuns[targetIdx] > 0) {
+          allocatedRuns[targetIdx] -= 1;
+          diffRuns += 1;
+        }
+        ptr++;
+      }
+    }
+
     let remBalls = Math.max(activeBattersCount, totalLegalBalls);
 
     return battersList.map((p, idx) => {
@@ -342,14 +379,10 @@ export function simulateAIMatch(fixture: TournamentFixture): {
       const slotsLeft = activeBattersCount - idx - 1;
       const isLast = slotsLeft === 0;
       const isOut = outBatters.has(idx);
-      const share = idx === 0 ? 0.28 : idx === 1 ? 0.24 : idx === 2 ? 0.20 : idx === 3 ? 0.15 : 0.12;
-      const runs = isLast
-        ? remRuns
-        : Math.min(remRuns, Math.max(0, Math.floor(remRuns * share + Math.random() * 6)));
-      remRuns = Math.max(0, remRuns - runs);
+      const runs = allocatedRuns[idx] || 0;
 
       const minReserveBalls = slotsLeft;
-      const sr = 122 + Math.floor(Math.random() * 60);
+      const sr = (p.role === 'BOWL' ? 105 : 122) + Math.floor(Math.random() * 55);
       const maxAllowBalls = Math.max(1, remBalls - minReserveBalls);
       const balls = isLast
         ? maxAllowBalls
@@ -419,8 +452,8 @@ export function simulateAIMatch(fixture: TournamentFixture): {
     });
   };
 
-  // Build realistic batting and bowling figures for Innings 1 (Team A bats vs Team B bowls)
-  const inn1Batters = (squadA.length >= 11 ? squadA : [
+  // Build realistic batting order (openers first, specialist bowlers in the tail — never a BOWL captain at #1!)
+  const inn1Batters = calibrateT20Lineup((squadA.length >= 11 ? squadA : [
     { name: `${fA.short} Opener 1`, role: 'BAT' },
     { name: `${fA.short} Opener 2`, role: 'BAT' },
     { name: `${fA.short} Top Order 3`, role: 'BAT' },
@@ -432,7 +465,7 @@ export function simulateAIMatch(fixture: TournamentFixture): {
     { name: `${fA.short} Pacer 9`, role: 'BOWL' },
     { name: `${fA.short} Strike Bowler 10`, role: 'BOWL' },
     { name: `${fA.short} Tailender 11`, role: 'BOWL' },
-  ]).slice(0, 11);
+  ]).slice(0, 11));
 
   const inn2Bowlers = (squadB.filter(p => p.role === 'BOWL' || p.role === 'AR').length >= 5
     ? squadB.filter(p => p.role === 'BOWL' || p.role === 'AR').slice(0, 5)
@@ -442,7 +475,7 @@ export function simulateAIMatch(fixture: TournamentFixture): {
   const bowling1 = distributeTeamBowling(inn2Bowlers, runsA, wktsA, 120);
 
   // Build Innings 2 Batting & Bowling Figures (Team B bats vs Team A bowls)
-  const inn2Batters = (squadB.length >= 11 ? squadB : [
+  const inn2Batters = calibrateT20Lineup((squadB.length >= 11 ? squadB : [
     { name: `${fB.short} Opener 1`, role: 'BAT' },
     { name: `${fB.short} Opener 2`, role: 'BAT' },
     { name: `${fB.short} Top Order 3`, role: 'BAT' },
@@ -454,7 +487,7 @@ export function simulateAIMatch(fixture: TournamentFixture): {
     { name: `${fB.short} Pacer 9`, role: 'BOWL' },
     { name: `${fB.short} Strike Bowler 10`, role: 'BOWL' },
     { name: `${fB.short} Tailender 11`, role: 'BOWL' },
-  ]).slice(0, 11);
+  ]).slice(0, 11));
 
   const inn1Bowlers = (squadA.filter(p => p.role === 'BOWL' || p.role === 'AR').length >= 5
     ? squadA.filter(p => p.role === 'BOWL' || p.role === 'AR').slice(0, 5)

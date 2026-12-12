@@ -44,7 +44,7 @@ import TeamLogo from './TeamLogo';
 import { lockOrientation } from '../lib/orientationManager';
 import { formatPlayerInitial } from '../lib/nameFormatter';
 import { useCampaignStore } from '../store/useCampaignStore';
-import { getDetailedPlayerRole, isPlayerSpinner } from '../lib/bowlerClassification';
+import { getDetailedPlayerRole, isPlayerSpinner, getEffectiveBattingSkill, getEffectiveBowlingSkill, calibrateT20Lineup } from '../lib/bowlerClassification';
 import { getTeamTheme } from '../data/teamThemes';
 import { ImpactPlayerSubModal } from './ImpactPlayerSubModal';
 import { legalBallsToOversFloat, legalBallsToOversString } from '../lib/cricketMath';
@@ -477,6 +477,7 @@ export default function BallByBallMatchSimulator({
   const [dismissedBatterName, setDismissedBatterName] = useState<string>('');
 
   const [showBowlerModal, setShowBowlerModal] = useState(false);
+  const [bowlerSelectionRequired, setBowlerSelectionRequired] = useState(false);
   const [showBattingOrderModal, setShowBattingOrderModal] = useState(false);
   const [showOpeningPairModal, setShowOpeningPairModal] = useState(false);
   const [showPastOversModal, setShowPastOversModal] = useState(false);
@@ -562,53 +563,8 @@ export default function BallByBallMatchSimulator({
     ? `m_${matchFixture.matchNo}_${matchFixture.teamAId}_vs_${matchFixture.teamBId}` 
     : `${myFranchise.short}_vs_${rivalFranchise.short}`;
 
-  // Calibrate authentic T20 batting order: Openers -> Anchor -> Middle Finishers -> All-rounders -> Frontline Bowlers
-  const calibrateT20BattingOrder = (squad: any[]): any[] => {
-    if (!squad || squad.length === 0) return [];
-    const openers: any[] = [];
-    const topOrder: any[] = [];
-    const middleOrder: any[] = [];
-    const allRounders: any[] = [];
-    const frontlineBowlers: any[] = [];
-
-    const knownOpeners = [
-      'Head', 'Kohli', 'Rohit', 'Jaiswal', 'Gill', 'Gaikwad', 'Salt', 'Buttler',
-      'Abhishek', 'Rahul', 'de Kock', 'Faf', 'Conway', 'Ishan', 'Prabhsimran', 'Warner', 'Dhawan'
-    ];
-
-    squad.forEach(player => {
-      const name = player.name || '';
-      const role = player.role || '';
-      const isKnownOpener = knownOpeners.some(k => name.includes(k));
-
-      if (isKnownOpener || (role === 'BAT' && openers.length < 2)) {
-        openers.push(player);
-      } else if (role === 'BAT' || role === 'WK') {
-        if (topOrder.length < 2) topOrder.push(player);
-        else middleOrder.push(player);
-      } else if (role === 'AR') {
-        allRounders.push(player);
-      } else {
-        frontlineBowlers.push(player);
-      }
-    });
-
-    const ordered = [
-      ...openers,
-      ...topOrder,
-      ...middleOrder,
-      ...allRounders,
-      ...frontlineBowlers
-    ];
-
-    squad.forEach(p => {
-      if (!ordered.some(op => op.name === p.name || (op.player_id && op.player_id === p.player_id))) {
-        ordered.push(p);
-      }
-    });
-
-    return ordered;
-  };
+  // Calibrate authentic T20 batting order (openers BAT/WK -> AR -> BOWL #8-11)
+  const calibrateT20BattingOrder = (squad: any[]): any[] => calibrateT20Lineup(squad);
 
   const setupMatchTeams = (userBatsFirst: boolean) => {
     setABatsFirst(userBatsFirst);
@@ -710,6 +666,7 @@ export default function BallByBallMatchSimulator({
     setNextBatterIdx(2);
     setCurrentBowlerIdx(open1);
     setLastBowlerIdx(null);
+    setBowlerSelectionRequired(false);
     setOpeningBattersConfirmed(false);
     setOpeningBowlersConfirmed(false);
     setIsFreeHit(false);
@@ -746,6 +703,7 @@ export default function BallByBallMatchSimulator({
         openingBowler2Idx,
         openingBowlersConfirmed,
         openingBattersConfirmed,
+        bowlerSelectionRequired,
         battingTactic,
         bowlingTactic,
         matchDone,
@@ -811,6 +769,7 @@ export default function BallByBallMatchSimulator({
         if (typeof savedSim.openingBowler2Idx === 'number') setOpeningBowler2Idx(savedSim.openingBowler2Idx);
         setOpeningBowlersConfirmed(savedSim.openingBowlersConfirmed ?? true);
         setOpeningBattersConfirmed(savedSim.openingBattersConfirmed ?? true);
+        setBowlerSelectionRequired(Boolean(savedSim.bowlerSelectionRequired));
         setIsFreeHit(Boolean(savedSim.isFreeHit));
         setBattingTactic(savedSim.battingTactic || 'ROTATE');
         setBowlingTactic(savedSim.bowlingTactic || 'GOOD_LENGTH');
@@ -927,8 +886,8 @@ export default function BallByBallMatchSimulator({
 
   /**
    * Default 4-over paired spell rotation:
-   * Alternates ends cleanly between the two operating bowlers until either reaches their 4-over quota,
-   * before rotating to the next frontline BOWL/AR option (while never repeating consecutive overs).
+   * Alternates ends cleanly between the two operating bowlers until either reaches their 4-over quota.
+   * When a new bowler is needed (needsUserPick = true), user is explicitly prompted while bowling.
    */
   const pickNextSpellBowlerIdx = (
     finishedIdx: number,
@@ -937,11 +896,11 @@ export default function BallByBallMatchSimulator({
     squad: any[],
     open2Idx: number,
     completedOversCount: number
-  ): number => {
+  ): { nextIdx: number; needsUserPick: boolean } => {
     const len = squad.length || 1;
     if (completedOversCount === 1) {
       const candidate = open2Idx % len;
-      if (candidate !== finishedIdx) return candidate;
+      if (candidate !== finishedIdx) return { nextIdx: candidate, needsUserPick: false };
     }
 
     if (
@@ -952,7 +911,7 @@ export default function BallByBallMatchSimulator({
     ) {
       const partnerName = squad[prevPartnerIdx]?.name;
       if (partnerName && getBowlerOversCount(bowlersList, partnerName) < 4) {
-        return prevPartnerIdx;
+        return { nextIdx: prevPartnerIdx, needsUserPick: false };
       }
     }
 
@@ -968,11 +927,11 @@ export default function BallByBallMatchSimulator({
       if (cIdx !== finishedIdx) {
         const candidateName = squad[cIdx]?.name;
         if (candidateName && getBowlerOversCount(bowlersList, candidateName) < 4) {
-          return cIdx;
+          return { nextIdx: cIdx, needsUserPick: true };
         }
       }
     }
-    return finishedIdx;
+    return { nextIdx: finishedIdx, needsUserPick: true };
   };
 
   // Trigger opening bowler selection at start of bowling innings (Overs 1 & 2)
@@ -1039,6 +998,7 @@ export default function BallByBallMatchSimulator({
       return;
     }
     setCurrentBowlerIdx(bIdx);
+    setBowlerSelectionRequired(false);
     setShowBowlerModal(false);
     gameAudio.playUiTap('select');
     triggerGameHaptic('light');
@@ -1179,6 +1139,18 @@ export default function BallByBallMatchSimulator({
       return;
     }
 
+    // Strict User Control: Never let an unselected bowler or quota-full bowler bowl when user is bowling
+    const currentBowlerCandidate = currentBowlSquad[currentBowlerIdx % (currentBowlSquad.length || 1)] || currentBowlSquad[0];
+    const candidateOvsDone = getBowlerOversCount(activeInn.bowlingFigures, currentBowlerCandidate?.name || '');
+    if (
+      isUserBowling &&
+      legalBallsBowled % 6 === 0 &&
+      (bowlerSelectionRequired || candidateOvsDone >= 4)
+    ) {
+      setShowBowlerModal(true);
+      return;
+    }
+
     // ─── HARD CRICKET FAILSAFE: Ensure dismissed batters NEVER take strike or runner end ───
     let effectiveStrikerIdx = strikerIdx;
     let effectiveNonStrikerIdx = nonStrikerIdx;
@@ -1309,8 +1281,8 @@ export default function BallByBallMatchSimulator({
       striker,
       isFreeHit,
       {
-        bowlerPower: Number(bowler?.Power_Index) || 82,
-        batterPower: Number(strikerObj?.Power_Index) || 82,
+        bowlerPower: getEffectiveBowlingSkill(bowler),
+        batterPower: getEffectiveBattingSkill(strikerObj),
         posture: liveAdaptive.posture,
         hotZone: liveAdaptive.hotZone,
         overNumber: currentOver + 1,
@@ -1546,7 +1518,7 @@ export default function BallByBallMatchSimulator({
       const isMatchEnding = newTotalWickets >= 10 || (currentInnings === 2 && chaseTarget !== null && newTotalRuns >= chaseTarget);
 
       if (!isLastOverOfInnings && !isMatchEnding) {
-        const nextIdx = pickNextSpellBowlerIdx(
+        const spellResult = pickNextSpellBowlerIdx(
           finishedBowlerIdx,
           lastBowlerIdx,
           updatedBowlers,
@@ -1554,10 +1526,17 @@ export default function BallByBallMatchSimulator({
           openingBowler2Idx,
           currentOver + 1
         );
-        setCurrentBowlerIdx(nextIdx);
-        const nextName = currentBowlSquad[nextIdx]?.name;
-        const nextOvsDone = nextName ? getBowlerOversCount(updatedBowlers, nextName) : 0;
-        setBowlerCurrentSpellOvers(nextOvsDone + 1);
+        if (isUserBowling && spellResult.needsUserPick) {
+          // Do not auto-pick a brand new bowler without user approval once operating spell quota completes
+          setBowlerSelectionRequired(true);
+          setShowBowlerModal(true);
+        } else {
+          setCurrentBowlerIdx(spellResult.nextIdx);
+          const nextName = currentBowlSquad[spellResult.nextIdx]?.name;
+          const nextOvsDone = nextName ? getBowlerOversCount(updatedBowlers, nextName) : 0;
+          setBowlerCurrentSpellOvers(nextOvsDone + 1);
+          setBowlerSelectionRequired(false);
+        }
       }
     }
 
@@ -1621,6 +1600,7 @@ export default function BallByBallMatchSimulator({
       setNextBatterIdx(2);
       setCurrentBowlerIdx(open1);
       setLastBowlerIdx(null);
+      setBowlerSelectionRequired(false);
       setOpeningBowlersConfirmed(false);
       setOpeningBattersConfirmed(false);
       setIsPlaying(false);
@@ -1847,16 +1827,18 @@ export default function BallByBallMatchSimulator({
     let commentary = '';
     let shotZone = { x: rawZone.x, y: rawZone.y, name: rawZone.name };
 
-    // Skill Differential (Competitive edge: elite bowlers vs lower-rated batters genuinely dominate)
-    const skillEdge = ((ctx?.batterPower || 82) - (ctx?.bowlerPower || 82)) * 0.0025; // ~ -0.05 to +0.05
+    // Skill Differential using Role-Calibrated Batting vs Bowling skills
+    const effBatter = ctx?.batterPower || 82;
+    const effBowler = ctx?.bowlerPower || 82;
+    const skillEdge = (effBatter - effBowler) * 0.0025;
     const posture = ctx?.posture || 'normal';
     const isAggBat = batTactic === '4' || batTactic === '6' || batTactic === 'ATTACK' || batTactic === 'ATTACK_OVER' || batTactic === 'MAXIMUM';
     const isPassBat = batTactic === '0' || batTactic === '1' || batTactic === 'DEFEND' || batTactic === 'DEFEND_OVER';
 
-    let wicketMod = 0;
+    let wicketMod = effBatter < 65 ? 0.08 : 0;
     let shift = skillEdge;
 
-    let difficulty = 0;
+    let difficulty = effBatter < 65 ? 0.14 : 0;
     if (bowlTactic === 'YORKER' && isAggBat) {
       wicketMod += 0.045;
       difficulty += 0.14;
@@ -2217,6 +2199,16 @@ export default function BallByBallMatchSimulator({
     const bowler = currentBowlSquad[currentBowlerIdx % (currentBowlSquad.length || 1)] || currentBowlSquad[0];
 
     const legalBallsBowled = getInningsLegalBalls(activeInn);
+    const curBowlerOvsDone = getBowlerOversCount(activeInn.bowlingFigures, bowler?.name || '');
+    if (
+      isUserBowling &&
+      legalBallsBowled % 6 === 0 &&
+      (bowlerSelectionRequired || curBowlerOvsDone >= 4)
+    ) {
+      setShowBowlerModal(true);
+      return;
+    }
+
     const ballsRemainingInOver = 6 - (legalBallsBowled % 6);
     const ballsToBowl = Math.min(ballsRemainingInOver, 120 - legalBallsBowled);
     if (ballsToBowl <= 0) return;
@@ -2270,8 +2262,8 @@ export default function BallByBallMatchSimulator({
         strikerPlayer,
         curFreeHit,
         {
-          bowlerPower: Number(bowler?.Power_Index) || 82,
-          batterPower: Number(strikerObj?.Power_Index) || 82,
+          bowlerPower: getEffectiveBowlingSkill(bowler),
+          batterPower: getEffectiveBattingSkill(strikerObj),
           posture: liveAdaptive.posture,
           hotZone: liveAdaptive.hotZone,
           overNumber: overNum + 1,
@@ -2457,7 +2449,7 @@ export default function BallByBallMatchSimulator({
       setLastBowlerIdx(finishedBowlerIdx);
 
       const completedOversCount = Math.floor(curLegalBalls / 6);
-      nextBowlerIdx = pickNextSpellBowlerIdx(
+      const spellResult = pickNextSpellBowlerIdx(
         finishedBowlerIdx,
         lastBowlerIdx,
         curBowlers,
@@ -2465,9 +2457,16 @@ export default function BallByBallMatchSimulator({
         openingBowler2Idx,
         completedOversCount
       );
-      const nextName = currentBowlSquad[nextBowlerIdx]?.name;
-      const nextOvsDone = nextName ? getBowlerOversCount(curBowlers, nextName) : 0;
-      setBowlerCurrentSpellOvers(nextOvsDone + 1);
+      if (isUserBowling && spellResult.needsUserPick) {
+        setBowlerSelectionRequired(true);
+        setShowBowlerModal(true);
+      } else {
+        nextBowlerIdx = spellResult.nextIdx;
+        const nextName = currentBowlSquad[nextBowlerIdx]?.name;
+        const nextOvsDone = nextName ? getBowlerOversCount(curBowlers, nextName) : 0;
+        setBowlerCurrentSpellOvers(nextOvsDone + 1);
+        setBowlerSelectionRequired(false);
+      }
     }
 
     // Safety Assertions: ensure dismissed player is NEVER at crease if wickets < 10
@@ -4523,8 +4522,14 @@ export default function BallByBallMatchSimulator({
                   <Target size={16} />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-black text-white font-display">Select Next Bowler</h3>
-                  <p className="text-[10px] text-gray-400 font-mono">Choose from your 11 players • Max 4 overs per bowler</p>
+                  <h3 className="text-sm sm:text-base font-black text-white font-display">
+                    {bowlerSelectionRequired ? 'Select Bowler for Next Over' : 'Select Next Bowler'}
+                  </h3>
+                  <p className="text-[10px] text-amber-300 font-mono">
+                    {bowlerSelectionRequired
+                      ? 'Spell completed (4.0 ov) • Pick who bowls this over'
+                      : 'Choose from your 11 players • Max 4 overs per bowler'}
+                  </p>
                 </div>
               </div>
               <button
@@ -4710,6 +4715,7 @@ export default function BallByBallMatchSimulator({
               <button
                 onClick={() => {
                   setCurrentBowlerIdx(openingBowler1Idx);
+                  setBowlerSelectionRequired(false);
                   setOpeningBowlersConfirmed(true);
                   setShowOpeningBowlersModal(false);
                   gameAudio.playUiTap('select');

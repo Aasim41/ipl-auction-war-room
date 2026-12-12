@@ -1156,22 +1156,22 @@ export default function PlayingXIPage() {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {/* ORANGE CAP */}
-                  <div className="p-4 rounded-2xl bg-slate-900/90 border-2 border-amber-500/40 shadow-xl">
+                  {/* ORANGE CAP (Official IPL Orange Theme) */}
+                  <div className="p-4 rounded-2xl bg-slate-900/90 border-2 border-orange-500/50 shadow-xl">
                     <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black">
+                        <div className="w-8 h-8 rounded-xl bg-orange-500 text-slate-950 flex items-center justify-center font-black shadow-md shadow-orange-500/30">
                           <Award size={16} />
                         </div>
                         <div>
-                          <h3 className="text-sm font-black text-amber-400 font-display uppercase tracking-wider">
+                          <h3 className="text-sm font-black text-orange-400 font-display uppercase tracking-wider">
                             Orange Cap Leaderboard
                           </h3>
-                          <span className="text-[10px] text-gray-400 font-mono">Most Runs</span>
+                          <span className="text-[10px] text-slate-300 font-sans font-medium">Most Runs</span>
                         </div>
                       </div>
                       {leaderboards.orangeCapLeader && (
-                        <span className="text-xs font-mono font-black text-amber-300 px-2 py-0.5 rounded-md bg-amber-500/20">
+                        <span className="text-xs font-mono font-black text-orange-300 px-2.5 py-0.5 rounded-md bg-orange-500/20 border border-orange-500/40">
                           {leaderboards.orangeCapLeader.runs} Runs
                         </span>
                       )}
@@ -1180,11 +1180,11 @@ export default function PlayingXIPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs font-mono">
                         <thead>
-                          <tr className="text-gray-400 border-b border-white/10 text-[10px]">
+                          <tr className="text-slate-400 border-b border-white/10 text-[10px]">
                             <th className="py-1">Rank</th>
                             <th className="py-1">Player</th>
                             <th className="py-1 text-center">Mat</th>
-                            <th className="py-1 text-right font-black text-amber-300">Runs</th>
+                            <th className="py-1 text-right font-black text-orange-300">Runs</th>
                             <th className="py-1 text-right">SR</th>
                           </tr>
                         </thead>
@@ -1202,7 +1202,7 @@ export default function PlayingXIPage() {
                                 </span>
                               </td>
                               <td className="py-1.5 text-center text-gray-400">{b.matches}</td>
-                              <td className="py-1.5 text-right font-black text-amber-300">{b.runs}</td>
+                              <td className="py-1.5 text-right font-black text-orange-400">{b.runs}</td>
                               <td className="py-1.5 text-right text-gray-300">{b.strikeRate}</td>
                             </tr>
                           ))}
@@ -1211,22 +1211,22 @@ export default function PlayingXIPage() {
                     </div>
                   </div>
 
-                  {/* PURPLE CAP */}
-                  <div className="p-4 rounded-2xl bg-slate-900/90 border-2 border-sky-500/40 shadow-xl">
+                  {/* PURPLE CAP (Official IPL Purple Theme) */}
+                  <div className="p-4 rounded-2xl bg-slate-900/90 border-2 border-purple-500/50 shadow-xl">
                     <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl bg-sky-500 text-slate-950 flex items-center justify-center font-black">
+                        <div className="w-8 h-8 rounded-xl bg-purple-500 text-white flex items-center justify-center font-black shadow-md shadow-purple-500/30">
                           <Award size={16} />
                         </div>
                         <div>
-                          <h3 className="text-sm font-black text-sky-400 font-display uppercase tracking-wider">
+                          <h3 className="text-sm font-black text-purple-400 font-display uppercase tracking-wider">
                             Purple Cap Leaderboard
                           </h3>
-                          <span className="text-[10px] text-gray-400 font-mono">Most Wickets</span>
+                          <span className="text-[10px] text-slate-300 font-sans font-medium">Most Wickets</span>
                         </div>
                       </div>
                       {leaderboards.purpleCapLeader && (
-                        <span className="text-xs font-mono font-black text-sky-300 px-2 py-0.5 rounded-md bg-sky-500/20">
+                        <span className="text-xs font-mono font-black text-purple-300 px-2.5 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/40">
                           {leaderboards.purpleCapLeader.wickets} Wkts
                         </span>
                       )}
@@ -1235,11 +1235,11 @@ export default function PlayingXIPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs font-mono">
                         <thead>
-                          <tr className="text-gray-400 border-b border-white/10 text-[10px]">
+                          <tr className="text-slate-400 border-b border-white/10 text-[10px]">
                             <th className="py-1">Rank</th>
                             <th className="py-1">Player</th>
                             <th className="py-1 text-center">Mat</th>
-                            <th className="py-1 text-right font-black text-sky-300">Wkts</th>
+                            <th className="py-1 text-right font-black text-purple-300">Wkts</th>
                             <th className="py-1 text-right">Econ</th>
                           </tr>
                         </thead>
@@ -1257,7 +1257,7 @@ export default function PlayingXIPage() {
                                 </span>
                               </td>
                               <td className="py-1.5 text-center text-gray-400">{bw.matches}</td>
-                              <td className="py-1.5 text-right font-black text-sky-300">{bw.wickets}</td>
+                              <td className="py-1.5 text-right font-black text-purple-400">{bw.wickets}</td>
                               <td className="py-1.5 text-right text-gray-300">{bw.economy}</td>
                             </tr>
                           ))}
