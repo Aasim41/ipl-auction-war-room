@@ -617,10 +617,11 @@ export default function BallByBallMatchSimulator({
       : (userBowlFirstXI && userBowlFirstXI.length >= 11 ? userBowlFirstXI : (myPlayingXIIds || []));
 
     let userXI: any[] = [];
-    if (userPlayingXIObjects && userPlayingXIObjects.length >= 11) {
-      userXI = [...userPlayingXIObjects.slice(0, 11)];
-    } else if (chosenUserIds.length >= 11) {
+    if (chosenUserIds.length >= 11) {
       userXI = chosenUserIds.map(id => mySquad.find(p => p.player_id === id)).filter(Boolean);
+    }
+    if (userXI.length < 11 && userPlayingXIObjects && userPlayingXIObjects.length >= 11) {
+      userXI = [...userPlayingXIObjects.slice(0, 11)];
     }
     if (userXI.length < 11) {
       userXI = (mySquad.length >= 11 ? mySquad : calibrateT20BattingOrder(mySquad)).slice(0, 11);
@@ -708,6 +709,9 @@ export default function BallByBallMatchSimulator({
     setNonStrikerIdx(1);
     setNextBatterIdx(2);
     setCurrentBowlerIdx(open1);
+    setLastBowlerIdx(null);
+    setOpeningBattersConfirmed(false);
+    setOpeningBowlersConfirmed(false);
     setIsFreeHit(false);
     setMatchDone(false);
     setIsPlaying(false);
@@ -737,6 +741,11 @@ export default function BallByBallMatchSimulator({
         nonStrikerIdx,
         nextBatterIdx,
         currentBowlerIdx,
+        lastBowlerIdx,
+        openingBowler1Idx,
+        openingBowler2Idx,
+        openingBowlersConfirmed,
+        openingBattersConfirmed,
         battingTactic,
         bowlingTactic,
         matchDone,
@@ -797,6 +806,11 @@ export default function BallByBallMatchSimulator({
         setNonStrikerIdx(savedSim.nonStrikerIdx || 1);
         setNextBatterIdx(savedSim.nextBatterIdx || 2);
         setCurrentBowlerIdx(savedSim.currentBowlerIdx || 0);
+        setLastBowlerIdx(typeof savedSim.lastBowlerIdx === 'number' ? savedSim.lastBowlerIdx : null);
+        if (typeof savedSim.openingBowler1Idx === 'number') setOpeningBowler1Idx(savedSim.openingBowler1Idx);
+        if (typeof savedSim.openingBowler2Idx === 'number') setOpeningBowler2Idx(savedSim.openingBowler2Idx);
+        setOpeningBowlersConfirmed(savedSim.openingBowlersConfirmed ?? true);
+        setOpeningBattersConfirmed(savedSim.openingBattersConfirmed ?? true);
         setIsFreeHit(Boolean(savedSim.isFreeHit));
         setBattingTactic(savedSim.battingTactic || 'ROTATE');
         setBowlingTactic(savedSim.bowlingTactic || 'GOOD_LENGTH');
@@ -991,6 +1005,15 @@ export default function BallByBallMatchSimulator({
     const curInn = currentInnings === 1 ? inn1 : inn2;
     if (!curInn) return { allowed: false, reason: 'Match not initialized' };
 
+    // Cricket rule: bowler must complete the active over before another bowler can operate
+    const legalBallsNow = getInningsLegalBalls(curInn);
+    if (legalBallsNow % 6 !== 0) {
+      return {
+        allowed: false,
+        reason: `${bSquad[currentBowlerIdx]?.name || 'Current bowler'} is mid-over (${legalBallsNow % 6}/6 balls). Finish this over before changing bowler.`
+      };
+    }
+
     // Strict Cricket Rule: Bowler cannot bowl 2 consecutive overs back-to-back
     if (lastBowlerIdx !== null && bIdx === lastBowlerIdx) {
       return { 
@@ -1021,31 +1044,113 @@ export default function BallByBallMatchSimulator({
     triggerGameHaptic('light');
   };
 
+  /**
+   * Aligns opening pair cleanly to batting order indices 0 (Striker) and 1 (Non-Striker),
+   * syncing active squad and scorecard so upcoming queue & active crease batters never overlap.
+   */
+  const confirmOpeningBattersPair = (sIdx: number, nsIdx: number) => {
+    const curSquad = currentInnings === 1 ? bat1Squad : bowl1Squad;
+    const sPlayer = curSquad[sIdx];
+    const nsPlayer = curSquad[nsIdx];
+    if (sPlayer && nsPlayer && sIdx !== nsIdx && curSquad.length >= 2) {
+      const rest = curSquad.filter((_, idx) => idx !== sIdx && idx !== nsIdx);
+      const reordered = [sPlayer, nsPlayer, ...rest];
+      if (currentInnings === 1) setBat1Squad(reordered);
+      else setBowl1Squad(reordered);
+
+      const curInn = currentInnings === 1 ? inn1 : inn2;
+      if (curInn && getInningsLegalBalls(curInn) === 0) {
+        const nameOrder = reordered.slice(0, 11).map(p => p.name);
+        const reorderedCard = [...curInn.battingScorecard].sort((a, b) => {
+          const ia = nameOrder.indexOf(a.name);
+          const ib = nameOrder.indexOf(b.name);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+        const nextInn = { ...curInn, battingScorecard: reorderedCard };
+        if (currentInnings === 1) setInn1(nextInn);
+        else setInn2(nextInn);
+      }
+
+      setStrikerIdx(0);
+      setNonStrikerIdx(1);
+      setNextBatterIdx(2);
+    }
+    setOpeningBattersConfirmed(true);
+    setShowOpeningPairModal(false);
+    gameAudio.playWillowCrack('four');
+    triggerGameHaptic('medium');
+  };
+
+  const getEligibleUpcomingBatterIndices = (squad: any[], inn: InningsState | null): number[] => {
+    if (!inn) return [];
+    const list: number[] = [];
+    squad.slice(0, 11).forEach((player, idx) => {
+      if (idx === strikerIdx || idx === nonStrikerIdx) return;
+      const batStat = inn.battingScorecard.find(b => b.name === player.name);
+      const isOut = batStat && batStat.dismissal !== 'not out';
+      const hasWalkedOut = (batStat?.balls || 0) > 0;
+      if (!isOut && !hasWalkedOut) {
+        list.push(idx);
+      }
+    });
+    return list;
+  };
+
   const handlePromoteBatter = (squadIdx: number) => {
-    if (squadIdx <= nextBatterIdx) return;
-    swapBatters(squadIdx, squadIdx - 1);
+    const curBatSquad = currentInnings === 1 ? bat1Squad : bowl1Squad;
+    const curInn = currentInnings === 1 ? inn1 : inn2;
+    const eligible = getEligibleUpcomingBatterIndices(curBatSquad, curInn);
+    const pos = eligible.indexOf(squadIdx);
+    if (pos <= 0) return;
+    swapBatters(eligible[pos], eligible[pos - 1]);
   };
 
   const handleDemoteBatter = (squadIdx: number) => {
     const curBatSquad = currentInnings === 1 ? bat1Squad : bowl1Squad;
-    if (squadIdx >= curBatSquad.length - 1) return;
-    swapBatters(squadIdx, squadIdx + 1);
+    const curInn = currentInnings === 1 ? inn1 : inn2;
+    const eligible = getEligibleUpcomingBatterIndices(curBatSquad, curInn);
+    const pos = eligible.indexOf(squadIdx);
+    if (pos === -1 || pos >= eligible.length - 1) return;
+    swapBatters(eligible[pos], eligible[pos + 1]);
   };
 
   const swapBatters = (idxA: number, idxB: number) => {
-    if (currentInnings === 1) {
-      const nextSquad = [...bat1Squad];
-      const temp = nextSquad[idxA];
-      nextSquad[idxA] = nextSquad[idxB];
-      nextSquad[idxB] = temp;
-      setBat1Squad(nextSquad);
-    } else {
-      const nextSquad = [...bowl1Squad];
-      const temp = nextSquad[idxA];
-      nextSquad[idxA] = nextSquad[idxB];
-      nextSquad[idxB] = temp;
-      setBowl1Squad(nextSquad);
+    // Never displace active striker or runner at the crease
+    if (
+      idxA === strikerIdx ||
+      idxA === nonStrikerIdx ||
+      idxB === strikerIdx ||
+      idxB === nonStrikerIdx
+    ) {
+      return;
     }
+    const curSquad = currentInnings === 1 ? bat1Squad : bowl1Squad;
+    const curInn = currentInnings === 1 ? inn1 : inn2;
+    const playerA = curSquad[idxA];
+    const playerB = curSquad[idxB];
+    if (!playerA || !playerB) return;
+
+    const nextSquad = [...curSquad];
+    nextSquad[idxA] = playerB;
+    nextSquad[idxB] = playerA;
+    if (currentInnings === 1) setBat1Squad(nextSquad);
+    else setBowl1Squad(nextSquad);
+
+    // Keep scorecard rows aligned with the reordered upcoming batters
+    if (curInn) {
+      const idxCardA = curInn.battingScorecard.findIndex(b => b.name === playerA.name);
+      const idxCardB = curInn.battingScorecard.findIndex(b => b.name === playerB.name);
+      if (idxCardA !== -1 && idxCardB !== -1) {
+        const nextCard = [...curInn.battingScorecard];
+        const tmpCard = nextCard[idxCardA];
+        nextCard[idxCardA] = nextCard[idxCardB];
+        nextCard[idxCardB] = tmpCard;
+        const nextInn = { ...curInn, battingScorecard: nextCard };
+        if (currentInnings === 1) setInn1(nextInn);
+        else setInn2(nextInn);
+      }
+    }
+
     gameAudio.playUiTap('select');
     triggerGameHaptic('light');
   };
@@ -1403,34 +1508,19 @@ export default function BallByBallMatchSimulator({
 
     if (isWicket) {
       let foundNextIdx: number | null = null;
-      for (let i = curNextBatterIdx; i < currentBatSquad.length; i++) {
+      for (let i = 0; i < Math.min(11, currentBatSquad.length); i++) {
+        if (i === curStrikerIdx || i === curNonStrikerIdx) continue;
         const candidate = currentBatSquad[i];
         const candidateBat = updatedBatters.find(b => b.name === candidate.name);
-        if (candidateBat && candidateBat.dismissal === 'not out' && i !== curNonStrikerIdx) {
+        if (candidateBat && candidateBat.dismissal === 'not out') {
           foundNextIdx = i;
           break;
-        }
-      }
-      if (foundNextIdx === null) {
-        for (let i = 0; i < currentBatSquad.length; i++) {
-          const candidate = currentBatSquad[i];
-          const candidateBat = updatedBatters.find(b => b.name === candidate.name);
-          if (candidateBat && candidateBat.dismissal === 'not out' && i !== curNonStrikerIdx && i !== curStrikerIdx) {
-            foundNextIdx = i;
-            break;
-          }
         }
       }
 
       if (foundNextIdx !== null && newTotalWickets < 10) {
         curStrikerIdx = foundNextIdx;
         curNextBatterIdx = Math.max(curNextBatterIdx + 1, foundNextIdx + 1);
-
-        if (isUserBatting) {
-          setDismissedBatterName(currentBatSquad[strikerIdx]?.name || 'Batter');
-          setDismissedBatterSlot('striker');
-          setShowNextBatterModal(true);
-        }
       }
     } else {
       const batRunsMoved = isExtra ? Math.max(0, runs - 1) : runs;
@@ -1442,7 +1532,8 @@ export default function BallByBallMatchSimulator({
     }
 
     // End of Legal Over (only triggers on legal 6th ball)
-    if (isLegalDelivery && nextLegalBalls > 0 && nextLegalBalls % 6 === 0) {
+    const overJustEnded = isLegalDelivery && nextLegalBalls > 0 && nextLegalBalls % 6 === 0;
+    if (overJustEnded) {
       // Switch strike at end of over
       const temp = curStrikerIdx;
       curStrikerIdx = curNonStrikerIdx;
@@ -1467,6 +1558,17 @@ export default function BallByBallMatchSimulator({
         const nextName = currentBowlSquad[nextIdx]?.name;
         const nextOvsDone = nextName ? getBowlerOversCount(updatedBowlers, nextName) : 0;
         setBowlerCurrentSpellOvers(nextOvsDone + 1);
+      }
+    }
+
+    if (isWicket && newTotalWickets < 10 && isUserBatting) {
+      const isLastBallWktMatchDone =
+        (currentInnings === 2 && chaseTarget !== null && newTotalRuns >= chaseTarget) ||
+        (isLegalDelivery && nextLegalBalls >= 120);
+      if (!isLastBallWktMatchDone) {
+        setDismissedBatterName(currentBatSquad[strikerIdx]?.name || 'Batter');
+        setDismissedBatterSlot(overJustEnded ? 'nonStriker' : 'striker');
+        setShowNextBatterModal(true);
       }
     }
 
@@ -3134,17 +3236,27 @@ export default function BallByBallMatchSimulator({
                         {isUserBowling && (
                           <button
                             onClick={() => {
+                              if (ballsBowled % 6 !== 0) {
+                                gameAudio.playUiTap('light');
+                                return;
+                              }
                               gameAudio.playUiTap('select');
                               triggerGameHaptic('light');
                               setShowBowlerModal(true);
                             }}
+                            disabled={ballsBowled % 6 !== 0}
                             style={{
                               borderColor: `${bowlingTheme.primary}60`,
                             }}
-                            className="mt-1 px-2 py-0.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-white border text-[9px] font-black flex items-center gap-1 cursor-pointer w-fit"
+                            className={`mt-1 px-2 py-0.5 rounded-lg border text-[9px] font-black flex items-center gap-1 w-fit ${
+                              ballsBowled % 6 === 0
+                                ? 'bg-slate-950 hover:bg-slate-800 text-white cursor-pointer'
+                                : 'bg-slate-950/50 text-slate-400 cursor-not-allowed opacity-70'
+                            }`}
+                            title={ballsBowled % 6 === 0 ? 'Change bowler for this over' : 'Current bowler must finish this over first'}
                           >
                             <Target size={10} style={{ color: bowlingTheme.primary }} />
-                            <span>Change Bowler</span>
+                            <span>{ballsBowled % 6 === 0 ? 'Change Bowler' : `Bowling Over (${ballsBowled % 6}/6)`}</span>
                           </button>
                         )}
                       </div>
@@ -4323,60 +4435,68 @@ export default function BallByBallMatchSimulator({
                 </div>
               </div>
 
-              {/* Upcoming Batters Queue */}
+              {/* Upcoming Batters Queue (Strictly non-crease, not-yet-dismissed players) */}
               <div>
                 <span className="text-[10px] font-mono font-bold text-amber-400 uppercase tracking-wider block mb-1">
                   Upcoming Batting Order (Tap arrows to reorder):
                 </span>
                 <div className="space-y-1.5">
-                  {currentBatSquad.slice(nextBatterIdx).map((player, relIdx) => {
-                    const actualIdx = nextBatterIdx + relIdx;
-                    const batStat = activeInnings.battingScorecard.find(b => b.name === player.name);
-                    const isOut = batStat && batStat.dismissal !== 'not out';
-                    if (isOut) return null;
+                  {(() => {
+                    const upcomingIndices = getEligibleUpcomingBatterIndices(currentBatSquad, activeInnings);
+                    if (upcomingIndices.length === 0) {
+                      return (
+                        <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400 text-center">
+                          No remaining batters waiting in the dugout.
+                        </div>
+                      );
+                    }
+                    return upcomingIndices.map((actualIdx, queuePos) => {
+                      const player = currentBatSquad[actualIdx];
+                      if (!player) return null;
 
-                    return (
-                      <div
-                        key={player.player_id || player.name}
-                        className="p-2 sm:p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                            #{actualIdx + 1}
-                          </span>
-                          <div className="truncate">
-                            <div className="font-bold text-xs text-white truncate flex items-center gap-1.5">
-                              <span>{formatPlayerInitial(player.name)}</span>
-                              {player.is_overseas && (
-                                <span className="text-[8px] px-1 rounded bg-sky-500/20 text-sky-300 font-mono">OS</span>
-                              )}
-                              <span className="text-[8px] px-1 rounded bg-white/10 text-gray-300 font-mono">{player.role}</span>
+                      return (
+                        <div
+                          key={player.player_id || player.name}
+                          className="p-2 sm:p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                              #{queuePos + 3}
+                            </span>
+                            <div className="truncate">
+                              <div className="font-bold text-xs text-white truncate flex items-center gap-1.5">
+                                <span>{formatPlayerInitial(player.name)}</span>
+                                {player.is_overseas && (
+                                  <span className="text-[8px] px-1 rounded bg-sky-500/20 text-sky-300 font-mono">OS</span>
+                                )}
+                                <span className="text-[8px] px-1 rounded bg-white/10 text-gray-300 font-mono">{player.role}</span>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        {/* Reorder Buttons */}
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            onClick={() => handlePromoteBatter(actualIdx)}
-                            disabled={actualIdx === nextBatterIdx}
-                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-20 text-amber-400 cursor-pointer transition-all active:scale-95"
-                            title="Promote (Bat earlier)"
-                          >
-                            <ArrowUp size={14} />
-                          </button>
-                          <button
-                            onClick={() => handleDemoteBatter(actualIdx)}
-                            disabled={actualIdx === currentBatSquad.length - 1}
-                            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-20 text-amber-400 cursor-pointer transition-all active:scale-95"
-                            title="Demote (Bat later)"
-                          >
-                            <ArrowDown size={14} />
-                          </button>
+                          {/* Reorder Buttons */}
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              onClick={() => handlePromoteBatter(actualIdx)}
+                              disabled={queuePos === 0}
+                              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-20 text-amber-400 cursor-pointer transition-all active:scale-95"
+                              title="Promote (Bat earlier)"
+                            >
+                              <ArrowUp size={14} />
+                            </button>
+                            <button
+                              onClick={() => handleDemoteBatter(actualIdx)}
+                              disabled={queuePos === upcomingIndices.length - 1}
+                              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-20 text-amber-400 cursor-pointer transition-all active:scale-95"
+                              title="Demote (Bat later)"
+                            >
+                              <ArrowDown size={14} />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    });
+                  })()}
                 </div>
               </div>
             </div>
@@ -4641,6 +4761,33 @@ export default function BallByBallMatchSimulator({
                       } else {
                         setNonStrikerIdx(pIdx);
                       }
+                      // Move incoming batter directly below already-batted rows on Scorecard so walk-out order matches!
+                      const activePartnerName =
+                        currentBatSquad[dismissedBatterSlot === 'striker' ? nonStrikerIdx : strikerIdx]?.name;
+                      const chosenName = p.name;
+                      const reorderCard = (innObj: InningsState | null): InningsState | null => {
+                        if (!innObj) return innObj;
+                        const targetRow = innObj.battingScorecard.find(b => b.name === chosenName);
+                        if (!targetRow) return innObj;
+                        const withoutChosen = innObj.battingScorecard.filter(b => b.name !== chosenName);
+                        const insertIdx = withoutChosen.findIndex(
+                          b =>
+                            b.dismissal === 'not out' &&
+                            b.balls === 0 &&
+                            b.name !== activePartnerName &&
+                            b.name !== dismissedBatterName
+                        );
+                        if (insertIdx === -1) return innObj;
+                        const nextCard = [
+                          ...withoutChosen.slice(0, insertIdx),
+                          targetRow,
+                          ...withoutChosen.slice(insertIdx),
+                        ];
+                        return { ...innObj, battingScorecard: nextCard };
+                      };
+                      if (currentInnings === 1) setInn1(prev => reorderCard(prev));
+                      else setInn2(prev => reorderCard(prev));
+
                       setNextBatterIdx(prev => Math.max(prev, pIdx + 1));
                       setShowNextBatterModal(false);
                       gameAudio.playWillowCrack('single');
@@ -4731,10 +4878,7 @@ export default function BallByBallMatchSimulator({
                 </div>
               </div>
               <button
-                onClick={() => {
-                  setOpeningBattersConfirmed(true);
-                  setShowOpeningPairModal(false);
-                }}
+                onClick={() => confirmOpeningBattersPair(strikerIdx, nonStrikerIdx)}
                 className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
               >
                 <X size={15} />
@@ -4803,12 +4947,7 @@ export default function BallByBallMatchSimulator({
 
             <div className="pt-3 border-t border-white/10 shrink-0 flex justify-end">
               <button
-                onClick={() => {
-                  setOpeningBattersConfirmed(true);
-                  setShowOpeningPairModal(false);
-                  gameAudio.playWillowCrack('four');
-                  triggerGameHaptic('medium');
-                }}
+                onClick={() => confirmOpeningBattersPair(strikerIdx, nonStrikerIdx)}
                 className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg inline-flex items-center gap-1.5"
               >
                 <span>Confirm Openers</span>
