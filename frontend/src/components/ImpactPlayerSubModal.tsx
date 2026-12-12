@@ -88,7 +88,6 @@ export function ImpactPlayerSubModal({
                     key={p.name}
                     onClick={() => {
                       setSelectedOutPlayer(p.name);
-                      gameAudio.playUiTap('light');
                     }}
                     className={`p-2 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between ${
                       isSelected
@@ -122,7 +121,6 @@ export function ImpactPlayerSubModal({
                       key={bp.player_id}
                       onClick={() => {
                         setSelectedInPlayer(bp);
-                        gameAudio.playUiTap('light');
                       }}
                       className={`p-2 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between ${
                         isSelected

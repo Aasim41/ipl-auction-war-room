@@ -843,7 +843,6 @@ export default function BallByBallMatchSimulator({
     setupMatchTeams(electedToBat);
     setTossSummaryText(summary);
     setTossPhase('arena');
-    gameAudio.playUiTap('select');
     triggerGameHaptic('light');
     persistMatchState({
       tossPhase: 'arena',
@@ -1000,7 +999,6 @@ export default function BallByBallMatchSimulator({
     setCurrentBowlerIdx(bIdx);
     setBowlerSelectionRequired(false);
     setShowBowlerModal(false);
-    gameAudio.playUiTap('select');
     triggerGameHaptic('light');
   };
 
@@ -1037,7 +1035,6 @@ export default function BallByBallMatchSimulator({
     }
     setOpeningBattersConfirmed(true);
     setShowOpeningPairModal(false);
-    gameAudio.playWillowCrack('four');
     triggerGameHaptic('medium');
   };
 
@@ -1111,7 +1108,6 @@ export default function BallByBallMatchSimulator({
       }
     }
 
-    gameAudio.playUiTap('select');
     triggerGameHaptic('light');
   };
 
@@ -2516,11 +2512,11 @@ export default function BallByBallMatchSimulator({
 
     if (overWktsLost > 0) {
       gameAudio.playStumpShatter();
-      gameAudio.playCrowdRoar('wicket');
+      setTimeout(() => gameAudio.playCrowdRoar('wicket'), 160);
       triggerGameHaptic('wicket');
     } else if (overRunsGained >= 10) {
       gameAudio.playWillowCrack('six');
-      gameAudio.playCrowdRoar('six');
+      setTimeout(() => gameAudio.playCrowdRoar('six'), 160);
       triggerGameHaptic('heavy');
     } else {
       gameAudio.playWillowCrack('four');
@@ -2800,7 +2796,6 @@ export default function BallByBallMatchSimulator({
                 <button
                   onClick={() => {
                     setActiveTab('arena');
-                    gameAudio.playUiTap('light');
                     triggerGameHaptic('light');
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
@@ -2812,7 +2807,6 @@ export default function BallByBallMatchSimulator({
                 <button
                   onClick={() => {
                     setActiveTab('scorecard');
-                    gameAudio.playUiTap('light');
                     triggerGameHaptic('light');
                   }}
                   className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
@@ -2939,7 +2933,6 @@ export default function BallByBallMatchSimulator({
                     <button
                       onClick={() => {
                         setUserCoinCall('heads');
-                        gameAudio.playUiTap('select');
                         triggerGameHaptic('light');
                       }}
                       className={`flex-1 max-w-[140px] py-2.5 px-4 rounded-xl border font-black text-xs uppercase flex items-center justify-center gap-2 cursor-pointer transition-all ${
@@ -2953,7 +2946,6 @@ export default function BallByBallMatchSimulator({
                     <button
                       onClick={() => {
                         setUserCoinCall('tails');
-                        gameAudio.playUiTap('select');
                         triggerGameHaptic('light');
                       }}
                       className={`flex-1 max-w-[140px] py-2.5 px-4 rounded-xl border font-black text-xs uppercase flex items-center justify-center gap-2 cursor-pointer transition-all ${
@@ -3118,7 +3110,6 @@ export default function BallByBallMatchSimulator({
                         <button
                           onClick={() => {
                             setShowPastOversModal(true);
-                            gameAudio.playUiTap('light');
                           }}
                           className="text-[9px] font-mono font-bold text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 px-1.5 py-0.5 rounded border border-amber-500/30 flex items-center gap-1 cursor-pointer transition-all"
                           title="View previous completed overs summary"
@@ -3236,10 +3227,8 @@ export default function BallByBallMatchSimulator({
                           <button
                             onClick={() => {
                               if (ballsBowled % 6 !== 0) {
-                                gameAudio.playUiTap('light');
                                 return;
                               }
-                              gameAudio.playUiTap('select');
                               triggerGameHaptic('light');
                               setShowBowlerModal(true);
                             }}
@@ -3279,7 +3268,6 @@ export default function BallByBallMatchSimulator({
                   <button
                     type="button"
                     onClick={() => {
-                      gameAudio.playUiTap('light');
                       triggerGameHaptic('light');
                       setCommentaryInningsTab(currentInnings);
                       setShowCommentaryModal(true);
@@ -3918,7 +3906,6 @@ export default function BallByBallMatchSimulator({
               <button
                 onClick={() => {
                   setSimControlMode('ball_by_ball');
-                  gameAudio.playUiTap('select');
                   triggerGameHaptic('light');
                 }}
                 style={simControlMode === 'ball_by_ball' ? {
@@ -3939,7 +3926,6 @@ export default function BallByBallMatchSimulator({
               <button
                 onClick={() => {
                   setSimControlMode('full_over');
-                  gameAudio.playUiTap('select');
                   triggerGameHaptic('light');
                 }}
                 style={simControlMode === 'full_over' ? {
@@ -3995,7 +3981,6 @@ export default function BallByBallMatchSimulator({
                       <button
                         key={b.val}
                         onClick={() => {
-                          gameAudio.playUiTap('select');
                           triggerGameHaptic('light');
                           executeBall(b.val as BattingTactic);
                         }}
@@ -4045,7 +4030,6 @@ export default function BallByBallMatchSimulator({
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
                       onClick={() => {
-                        gameAudio.playUiTap('select');
                         triggerGameHaptic('light');
                         executeBall('DEFEND');
                       }}
@@ -4056,7 +4040,6 @@ export default function BallByBallMatchSimulator({
                     </button>
                     <button
                       onClick={() => {
-                        gameAudio.playUiTap('select');
                         triggerGameHaptic('light');
                         executeBall('NORMAL');
                       }}
@@ -4067,7 +4050,6 @@ export default function BallByBallMatchSimulator({
                     </button>
                     <button
                       onClick={() => {
-                        gameAudio.playUiTap('select');
                         triggerGameHaptic('light');
                         executeBall('ATTACK');
                       }}
@@ -4118,7 +4100,6 @@ export default function BallByBallMatchSimulator({
                 <div className="pt-1 border-t border-white/10">
                   <button
                     onClick={() => {
-                      gameAudio.playUiTap('select');
                       setShowImpactSubModal(true);
                     }}
                     className="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-sm"
@@ -4194,7 +4175,6 @@ export default function BallByBallMatchSimulator({
               <button
                 onClick={() => {
                   setScorecardInningsView(1);
-                  gameAudio.playUiTap('select');
                   triggerGameHaptic('light');
                 }}
                 className={`flex-1 py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 cursor-pointer transition-all ${
@@ -4210,7 +4190,6 @@ export default function BallByBallMatchSimulator({
               <button
                 onClick={() => {
                   setScorecardInningsView(2);
-                  gameAudio.playUiTap('select');
                   triggerGameHaptic('light');
                 }}
                 className={`flex-1 py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 cursor-pointer transition-all ${
@@ -4693,7 +4672,6 @@ export default function BallByBallMatchSimulator({
                         if (bIdx === openingBowler2Idx) {
                           setOpeningBowler2Idx((bIdx + 1) % Math.min(11, bowlingSquad.length));
                         }
-                        gameAudio.playUiTap('select');
                       }}
                       className={`p-2 rounded-xl text-left border transition-all cursor-pointer ${
                         openingBowler1Idx === bIdx
@@ -4717,7 +4695,6 @@ export default function BallByBallMatchSimulator({
                       disabled={bIdx === openingBowler1Idx}
                       onClick={() => {
                         setOpeningBowler2Idx(bIdx);
-                        gameAudio.playUiTap('select');
                       }}
                       className={`p-2 rounded-xl text-left border transition-all ${
                         bIdx === openingBowler1Idx
@@ -4742,7 +4719,6 @@ export default function BallByBallMatchSimulator({
                   setBowlerSelectionRequired(false);
                   setOpeningBowlersConfirmed(true);
                   setShowOpeningBowlersModal(false);
-                  gameAudio.playUiTap('select');
                   triggerGameHaptic('medium');
                 }}
                 className="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg inline-flex items-center gap-1.5"
@@ -4820,7 +4796,6 @@ export default function BallByBallMatchSimulator({
 
                       setNextBatterIdx(prev => Math.max(prev, pIdx + 1));
                       setShowNextBatterModal(false);
-                      gameAudio.playWillowCrack('single');
                       triggerGameHaptic('medium');
                     }}
                     className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
@@ -4927,7 +4902,6 @@ export default function BallByBallMatchSimulator({
                         if (pIdx === nonStrikerIdx) {
                           setNonStrikerIdx((pIdx + 1) % Math.min(11, currentBatSquad.length));
                         }
-                        gameAudio.playUiTap('select');
                       }}
                       className={`p-2 rounded-xl text-left border transition-all cursor-pointer ${
                         strikerIdx === pIdx
@@ -4954,7 +4928,6 @@ export default function BallByBallMatchSimulator({
                       disabled={pIdx === strikerIdx}
                       onClick={() => {
                         setNonStrikerIdx(pIdx);
-                        gameAudio.playUiTap('select');
                       }}
                       className={`p-2 rounded-xl text-left border transition-all ${
                         pIdx === strikerIdx
