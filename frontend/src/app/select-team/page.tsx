@@ -266,7 +266,7 @@ export default function SelectTeamPage() {
           >
             <span>
               {confirmedTeam
-                ? `CONFIRM & ENTER ${confirmedTeam.short} WAR ROOM`
+                ? `CONFIRM & MANAGE ${confirmedTeam.short}`
                 : 'SELECT A FRANCHISE TO CONTINUE'}
             </span>
             <ArrowRight size={20} />

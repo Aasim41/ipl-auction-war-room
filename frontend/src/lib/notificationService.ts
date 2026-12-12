@@ -10,7 +10,7 @@ export interface NotificationPayload {
 
 export const IPL_NOTIFICATION_POOL = [
   {
-    title: "🏏 Match Day Alert: War Room Ready",
+    title: "🏏 Match Day Alert: Lineups Ready",
     body: "Toss is imminent! Review pitch conditions and set your Bat-First or Bowl-First tactical XI.",
   },
   {
@@ -51,7 +51,7 @@ export const IPL_NOTIFICATION_POOL = [
   },
   {
     title: "👑 Right to Match (RTM) Triggered",
-    body: "Franchise war room exercises RTM card on the auction floor! High-stakes bidding battle underway.",
+    body: "Rival franchise exercises RTM card on the auction floor! High-stakes bidding battle underway.",
   },
   {
     title: "⚡ Seam Bowling Masterclass",
@@ -91,7 +91,7 @@ export async function setupNotificationChannels(): Promise<void> {
     try {
       await LocalNotifications.createChannel({
         id: 'ipl_alerts',
-        name: 'IPL GM Match & Franchise Alerts',
+        name: 'IPL Manager Match & Franchise Alerts',
         description: 'Random match updates, trade desk rumors, auction alerts and fortress pitch intel',
         importance: 4, // High importance for heads-up popup & sound
         visibility: 1, // Public visibility on lockscreen

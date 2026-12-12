@@ -88,7 +88,7 @@ export default function SquadExportModal({ franchise, squad, stadiumName, stadiu
 
     ctx.font = '600 16px sans-serif';
     ctx.fillStyle = accentColor;
-    ctx.fillText(`OFFICIAL 2026 SQUAD WAR ROOM • ${stadiumName.toUpperCase()}`, 60, 110);
+    ctx.fillText(`OFFICIAL 2027 SQUAD ROSTER • ${stadiumName.toUpperCase()}`, 60, 110);
 
     // Right top metrics
     ctx.textAlign = 'right';
@@ -154,12 +154,12 @@ export default function SquadExportModal({ franchise, squad, stadiumName, stadiu
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 13px sans-serif';
-    ctx.fillText('IPL GM: WAR ROOM • 2027 OFFICIAL FRANCHISE ROSTER', 80, 628);
+    ctx.fillText('IPL MANAGER • 2027 OFFICIAL FRANCHISE ROSTER', 80, 628);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = accentColor;
     ctx.font = '800 13px monospace';
-    ctx.fillText('AUCTIONXI.APP', 1120, 628);
+    ctx.fillText('IPL MANAGER', 1120, 628);
     ctx.textAlign = 'left';
 
     // Trigger download

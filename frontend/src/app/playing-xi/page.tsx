@@ -416,7 +416,7 @@ export default function PlayingXIPage() {
         <div className="p-8 rounded-3xl bg-slate-900 border border-white/10 max-w-md shadow-2xl animate-scale-in">
           <AlertCircle size={36} className="mx-auto text-amber-400 mb-3" />
           <h3 className="text-lg font-black font-display mb-2">No Active Campaign Found</h3>
-          <p className="text-xs text-gray-400 mb-4">Please select your franchise to enter the war room.</p>
+          <p className="text-xs text-slate-300 mb-4">Please select your franchise to continue in IPL Manager.</p>
           <button
             onClick={() => {
               gameAudio.playUiTap('select');
@@ -841,16 +841,16 @@ export default function PlayingXIPage() {
               <div className="p-3.5 sm:p-4 rounded-3xl bg-slate-900/90 border border-white/10 shadow-xl flex flex-col gap-3 animate-tab-enter">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
                   <div>
-                    <h3 className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
+                    <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-1.5">
                       <Calendar size={14} className="text-amber-400" />
                       IPL 2027 Schedule (74 Matches)
                     </h3>
-                    <p className="text-[11px] text-gray-400 font-mono">
-                      70 League Matches + 4 Playoff Knockouts (#71 - #74)
+                    <p className="text-xs text-slate-300 mt-0.5">
+                      70 League Matches + 4 Playoff Knockouts (#71 – #74)
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-white/10">
+                  <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-white/15">
                     <button
                       type="button"
                       onClick={() => {
@@ -858,8 +858,8 @@ export default function PlayingXIPage() {
                         triggerGameHaptic('light');
                         setScheduleFilter('all');
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer game-tap ${
-                        scheduleFilter === 'all' ? 'bg-amber-500 text-slate-950 font-black' : 'text-gray-400 hover:text-white'
+                      className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer game-tap ${
+                        scheduleFilter === 'all' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       All (74)
@@ -871,8 +871,8 @@ export default function PlayingXIPage() {
                         triggerGameHaptic('light');
                         setScheduleFilter('mine');
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer game-tap ${
-                        scheduleFilter === 'mine' ? 'bg-amber-500 text-slate-950 font-black' : 'text-gray-400 hover:text-white'
+                      className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer game-tap ${
+                        scheduleFilter === 'mine' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       My Team

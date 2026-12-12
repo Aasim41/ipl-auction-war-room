@@ -248,9 +248,9 @@ export function Navbar() {
                     key={phase.id}
                     onClick={() => triggerLockedAlert(phase.label, phase.isConcluded)}
                     title={phase.isConcluded ? "Concluded and locked by BCCI regulations" : "Complete current phase to unlock"}
-                    className="px-1 sm:px-2 py-0.5 rounded-md text-[8.5px] sm:text-[10px] font-bold flex items-center gap-0.5 sm:gap-1 shrink-0 bg-slate-900/40 text-gray-500 border border-white/5 cursor-not-allowed opacity-50"
+                    className="px-1.5 sm:px-2.5 py-0.5 rounded-md text-[9.5px] sm:text-[11px] font-bold flex items-center gap-1 shrink-0 bg-slate-900/85 text-slate-300 border border-white/15 cursor-not-allowed opacity-90 hover:border-white/25 transition-colors"
                   >
-                    <Lock size={8} className={phase.isConcluded ? "text-amber-500/60" : "text-gray-500"} />
+                    <Lock size={9} className={phase.isConcluded ? "text-amber-400" : "text-slate-400"} />
                     <span>{phase.shortLabel}</span>
                   </div>
                 )

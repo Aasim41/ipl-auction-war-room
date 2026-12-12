@@ -15,7 +15,7 @@ const BOOT_LOGS = [
   'Setting up stadium pitch conditions...',
   'Preparing rival franchise bidding bots...',
   'Generating 74-match tournament schedule...',
-  'Ready to enter War Room.'
+  'Ready to start IPL Manager.'
 ]
 
 export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoadingScreenProps) {
@@ -86,9 +86,9 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
             handleEnterWarRoom()
           }}
           className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.5)] cursor-pointer active:scale-95 transition-all border border-amber-300"
-          title="Skip or Enter War Room Immediately"
+          title="Start IPL Manager"
         >
-          <span>{isReady ? 'Enter War Room' : 'Skip & Enter'}</span>
+          <span>{isReady ? 'Enter Game' : 'Skip & Enter'}</span>
           <FastForward size={13} className="fill-slate-950" />
         </button>
       </div>
@@ -108,31 +108,31 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
 
         {/* Game Title */}
         <h1 className="font-display text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-white drop-shadow-2xl leading-none">
-          AUCTION<span className="text-amber-400 drop-shadow-[0_0_20px_rgba(251,191,36,0.8)]">XI</span>
+          IPL <span className="text-amber-400 drop-shadow-[0_0_20px_rgba(251,191,36,0.8)]">MANAGER</span>
         </h1>
-        <p className="text-[10px] sm:text-xs font-bold tracking-widest text-gray-300 uppercase mt-1 mb-2 sm:mb-3 font-mono">
-          Official IPL 2027 Franchise GM & Tactical War Room
+        <p className="text-[11px] sm:text-xs font-semibold tracking-wider text-slate-200 uppercase mt-1.5 mb-2 sm:mb-3">
+          Official IPL 2027 Franchise &amp; Auction Simulator
         </p>
 
         {/* Tactical Badges - Compact single flex row */}
         <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5 sm:mb-4">
-          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[9px] sm:text-[10px] font-mono text-gray-300 flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-[11px] font-medium text-slate-200 flex items-center gap-1">
             <Shield size={10} className="text-amber-400" /> ₹125 Cr Cap
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[9px] sm:text-[10px] font-mono text-gray-300 flex items-center gap-1">
-            <Zap size={10} className="text-sky-400" /> 10 AI War Rooms
+          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-[11px] font-medium text-slate-200 flex items-center gap-1">
+            <Zap size={10} className="text-sky-400" /> 10 AI Franchises
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[9px] sm:text-[10px] font-mono text-gray-300 flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-[11px] font-medium text-slate-200 flex items-center gap-1">
             <Activity size={10} className="text-emerald-400" /> 74-Match Season
           </span>
         </div>
 
         {/* Loading Progress Bar */}
         <div className="w-full max-w-md sm:max-w-lg bg-slate-900/90 border border-white/15 rounded-2xl p-2.5 sm:p-3 shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[11px] font-mono font-bold mb-1.5">
-            <span className="text-gray-300 flex items-center gap-1.5">
+          <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
+            <span className="text-slate-200 flex items-center gap-1.5">
               <Sparkles size={11} className="text-amber-400 animate-spin" />
-              <span>{isReady ? 'SYSTEM CALIBRATED' : 'CALIBRATING WAR ROOM'}</span>
+              <span>{isReady ? 'SEASON READY' : 'PREPARING SEASON'}</span>
             </span>
             <span className="text-amber-400 font-mono text-xs">{progress}%</span>
           </div>
@@ -164,14 +164,14 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
           }`}
         >
           <Play size={15} className={isReady ? 'fill-slate-950' : 'fill-white'} />
-          <span>{isReady ? 'ENTER WAR ROOM NOW ➔' : 'START SIMULATION ➔'}</span>
+          <span>{isReady ? 'START IPL MANAGER ➔' : 'START SIMULATION ➔'}</span>
         </button>
 
       </div>
 
       {/* Bottom Footer Credits */}
-      <div className="relative z-10 w-full text-center text-[9px] sm:text-[10px] text-gray-500 font-mono py-1 px-2">
-        BCCI IPL 2027 SIMULATION ENGINE • OFFLINE GM WAR ROOM • TAP ANYWHERE TO START
+      <div className="relative z-10 w-full text-center text-[10px] sm:text-[11px] text-slate-400 py-1 px-2">
+        IPL 2027 SIMULATION ENGINE • IPL MANAGER • TAP ANYWHERE TO START
       </div>
     </div>
   )

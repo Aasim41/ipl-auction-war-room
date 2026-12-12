@@ -908,29 +908,30 @@ export default function MiniAuctionPage() {
           }}
           className="p-2.5 sm:p-3 rounded-2xl bg-slate-900/95 border border-white/10 flex flex-wrap items-center justify-between gap-2 shadow-md"
         >
-          <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
-            <div className="flex items-center gap-1 text-white font-black">
-              <IndianRupee size={13} className="text-white" />
-              <span>₹{campaign.remainingPurse.toFixed(1)} Cr Purse</span>
+          <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-xs font-sans">
+            <div className="flex items-center gap-1 text-emerald-300 font-bold">
+              <span>Purse:</span>
+              <span className="font-mono font-black text-white">₹{campaign.remainingPurse.toFixed(1)} Cr</span>
             </div>
-            <span className="text-gray-400">•</span>
-            <div className="text-white font-bold">
-              <span>{activeSquadCount}/25 Squad</span>
+            <span className="text-slate-500">•</span>
+            <div className="text-slate-100 font-semibold">
+              <span className="font-mono font-bold text-white">{activeSquadCount}/25</span> Squad
               {activeSquadCount < 18 && (
-                <span className="text-amber-300 text-[10px] ml-1">(need {slotsNeededForMin18} for 18)</span>
+                <span className="text-amber-300 text-[11px] font-medium ml-1">(need {slotsNeededForMin18} for 18)</span>
               )}
             </div>
-            <span className="text-gray-400">•</span>
-            <div className={overseasCount >= 8 ? 'text-rose-400 font-bold' : 'text-sky-300'}>
-              {overseasCount}/8 OS
+            <span className="text-slate-500">•</span>
+            <div className={overseasCount >= 8 ? 'text-rose-300 font-bold' : 'text-sky-300 font-semibold'}>
+              <span className="font-mono font-bold">{overseasCount}/8</span> OS
             </div>
-            <span className="text-gray-400">•</span>
-            <div className={wkCount < 1 ? 'text-rose-400 font-bold' : 'text-emerald-300'}>
-              {wkCount} WK
+            <span className="text-slate-500">•</span>
+            <div className={wkCount < 1 ? 'text-rose-300 font-bold' : 'text-emerald-300 font-semibold'}>
+              <span className="font-mono font-bold">{wkCount}</span> WK
             </div>
-            <span className="text-gray-400">•</span>
-            <div className={bowlCount < 5 ? 'text-amber-300 font-bold' : 'text-emerald-300'}>
-              {bowlCount}/5 Bowl
+            <span className="text-slate-500">•</span>
+            <div className={bowlCount < 5 ? 'text-amber-300 font-bold' : 'text-emerald-300 font-semibold'}>
+              <span className="font-mono font-bold">{bowlCount}</span> Bowl
+              {bowlCount < 5 && <span className="text-amber-300 text-[11px] font-normal ml-1">(min 5)</span>}
             </div>
           </div>
         </div>
@@ -1156,9 +1157,13 @@ export default function MiniAuctionPage() {
                         {currentPlayer.name}
                       </h2>
                       
-                      <div className="flex items-center gap-2 mt-1 text-xs font-mono">
-                        <span className="text-gray-300">Base: <strong className="text-white font-black">₹{currentPlayer.basePrice} Cr</strong></span>
-                        <span className="text-white/70 text-[10px] ml-1 font-bold">{expandedLot ? 'Hide Details' : 'Player Details'}</span>
+                      <div className="flex items-center flex-wrap gap-2 mt-1.5 text-xs">
+                        <span className="text-slate-300 font-medium">
+                          Base: <strong className="text-white font-mono font-black">₹{currentPlayer.basePrice} Cr</strong>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-slate-100 text-[11px] font-semibold">
+                          {expandedLot ? 'Hide Details' : 'Player Details'}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1283,9 +1288,9 @@ export default function MiniAuctionPage() {
                   )}
 
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
-                    <div className="text-[11px] text-gray-300 text-center sm:text-left">
+                    <div className="text-xs text-slate-200 text-center sm:text-left">
                       <span>Purse: <strong className="text-emerald-400 font-mono">₹{campaign.remainingPurse.toFixed(2)} Cr</strong></span>
-                      <span className="block text-[10px] text-gray-500 font-mono">OS: {overseasCount}/8 • Squad: {activeSquadCount}/25</span>
+                      <span className="block text-[11px] text-slate-300 font-mono mt-0.5">OS: {overseasCount}/8 • Squad: {activeSquadCount}/25</span>
                     </div>
 
                     {/* Paddle Buttons (Active or tap-to-explain when restricted) */}
@@ -1296,7 +1301,7 @@ export default function MiniAuctionPage() {
                           background: `${myTheme.bgDeep}cc`,
                           borderColor: `${myTheme.primary}50`,
                         }}
-                        className="flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-black uppercase hover:bg-white/10 active:scale-95 text-white border cursor-pointer transition-all shadow-sm flex items-center justify-center gap-1"
+                        className="flex-1 sm:flex-none px-2.5 sm:px-3 py-2 rounded-xl text-xs font-black uppercase hover:bg-white/10 active:scale-95 text-white border cursor-pointer transition-all shadow-sm flex items-center justify-center gap-1 whitespace-nowrap"
                         title="Skip this player and see who buys them"
                       >
                         <SkipForward size={13} style={{ color: myTheme.primary }} />
@@ -1311,9 +1316,9 @@ export default function MiniAuctionPage() {
                           borderColor: myTheme.primary,
                           boxShadow: `0 0 10px ${myTheme.primary}50`,
                         } : {}}
-                        className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-black uppercase cursor-pointer game-tap shadow-md border ${
+                        className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-2 rounded-xl text-xs font-black uppercase cursor-pointer game-tap shadow-md border whitespace-nowrap ${
                           !getUserBiddingStatus().canBid
-                            ? 'bg-slate-800 text-gray-400 border-white/10 opacity-75'
+                            ? 'bg-slate-800 text-gray-300 border-white/15 opacity-80'
                             : ''
                         }`}
                         title={!getUserBiddingStatus().canBid ? (getUserBiddingStatus().reason || 'Bidding unavailable') : (highestBidder === 'BCCI Auctioneer' ? `Open Bid ₹${currentBid.toFixed(2)} Cr` : 'Bid +₹20L')}
@@ -1328,9 +1333,9 @@ export default function MiniAuctionPage() {
                           borderColor: myTheme.primary,
                           boxShadow: `0 0 12px ${myTheme.primary}60`,
                         } : {}}
-                        className={`flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs font-black uppercase cursor-pointer transition-all shadow-md border ${
+                        className={`flex-1 sm:flex-none px-2.5 sm:px-3 py-2 rounded-xl text-xs font-black uppercase cursor-pointer transition-all shadow-md border whitespace-nowrap ${
                           !getUserBiddingStatus().canBid
-                            ? 'bg-slate-800 text-gray-400 border-white/10 opacity-75'
+                            ? 'bg-slate-800 text-gray-300 border-white/15 opacity-80'
                             : 'hover:scale-105 active:scale-95'
                         }`}
                         title={!getUserBiddingStatus().canBid ? (getUserBiddingStatus().reason || 'Bidding unavailable') : 'Bid +₹50L'}
@@ -1345,14 +1350,14 @@ export default function MiniAuctionPage() {
                           borderColor: myTheme.primary,
                           boxShadow: `0 0 16px ${myTheme.primary}80`,
                         } : {}}
-                        className={`flex-1 sm:flex-none px-3.5 py-2 rounded-xl text-xs font-black uppercase cursor-pointer transition-all shadow-md border ${
+                        className={`flex-1 sm:flex-none px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-black uppercase cursor-pointer transition-all shadow-md border whitespace-nowrap ${
                           !getUserBiddingStatus().canBid
-                            ? 'bg-slate-800 text-gray-400 border-white/10 opacity-75'
+                            ? 'bg-slate-800 text-gray-300 border-white/15 opacity-80'
                             : 'hover:scale-105 active:scale-95'
                         }`}
-                        title={!getUserBiddingStatus().canBid ? (getUserBiddingStatus().reason || 'Bidding unavailable') : 'Bid +₹1.0 Cr'}
+                        title={!getUserBiddingStatus().canBid ? (getUserBiddingStatus().reason || 'Bidding unavailable') : 'Bid +₹1 Cr'}
                       >
-                        +₹1.0 Cr
+                        +₹1 Cr
                       </button>
                     </div>
                   </div>
@@ -1712,35 +1717,6 @@ export default function MiniAuctionPage() {
           </div>
 
         </div>
-
-        {/* Global Bottom Proceed Floating Bar when squad minimums satisfied */}
-        {activeSquadCount >= 18 && (
-          <div className="mt-3 p-3.5 rounded-2xl bg-slate-950/95 border border-emerald-500/40 shadow-2xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-black text-white flex items-center gap-2 flex-wrap">
-                  <span>Squad Ready for Matchday</span>
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-mono text-[10px] font-bold">
-                    {activeSquadCount}/25 Players
-                  </span>
-                </div>
-                <div className="text-[11px] text-gray-300 font-mono mt-0.5">
-                  BCCI Roster Rules Met • Remaining Purse: ₹{campaign.remainingPurse.toFixed(2)} Cr
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={handleFinishAuction}
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(16,185,129,0.35)] hover:scale-[1.01] active:scale-95 transition-all shrink-0"
-            >
-              <span>Proceed to Playing XI & Schedule</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-        )}
 
       </main>
 

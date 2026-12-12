@@ -283,7 +283,7 @@ export default function UnifiedTeamSelectHomePage() {
               <span className="text-[11px] text-gray-400 font-mono hidden sm:inline">10 Franchises • ₹125 Cr Cap</span>
             </div>
             <h1 className="text-base sm:text-lg font-black font-display text-white mt-0.5">
-              Select Franchise War Room
+              Select Your Franchise
             </h1>
           </div>
 

@@ -452,3 +452,48 @@ body::before {
   animation: shot-trace 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes bowler-runup {
+  0% { transform: translate(-50%, -62%) scale(0.95); }
+  55% { transform: translate(-50%, -35%) scale(1.12); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+.animate-bowler-runup {
+  animation: bowler-runup 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bat-swing-flash {
+  0% { opacity: 0.95; transform: rotate(-55deg) scale(0.8); }
+  60% { opacity: 1; transform: rotate(25deg) scale(1.15); }
+  100% { opacity: 0; transform: rotate(55deg) scale(1.25); }
+}
+
+.animate-bat-swing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bat-swing-flash 0.42s ease-out forwards;
+}
+
+@keyframes catch-burst {
+  0% { transform: scale(0.6); opacity: 0.95; }
+  70% { transform: scale(1.45); opacity: 0.85; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+.animate-catch-burst {
+  animation: catch-burst 0.65s ease-out forwards;
+}
+
+@keyframes stump-scatter {
+  0% { transform: translateY(0) rotate(0deg); }
+  30% { transform: translateY(-4px) rotate(-18deg); }
+  65% { transform: translateY(2px) rotate(14deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+.animate-stump-scatter {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: stump-scatter 0.55s ease-out forwards;
+}
+

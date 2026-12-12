@@ -8,8 +8,8 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CapacitorDeviceManager } from "../components/CapacitorDeviceManager";
 
 export const metadata: Metadata = {
-  title: "IPL GM: War Room — Franchise Simulator & Auction Arena",
-  description: "Elite IPL T20 Franchise GM War Room: Mega & Mini Auction, Dual Lineup Strategy, and 74-Match Championship.",
+  title: "IPL Manager — Franchise Auction & T20 Season Simulator",
+  description: "Build your franchise in Trade & Auction, manage retentions, and play the full 74-match IPL Manager T20 championship.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.png",

@@ -32,7 +32,9 @@ import {
   AlertCircle,
   Coins,
   Check,
-  Lock
+  Lock,
+  MessageSquare,
+  ArrowUpDown
 } from 'lucide-react';
 import { FranchiseData } from '../data/franchises';
 import { TournamentFixture, MatchScorecard } from '../data/scheduleGenerator';
@@ -475,6 +477,9 @@ export default function BallByBallMatchSimulator({
   const [showBattingOrderModal, setShowBattingOrderModal] = useState(false);
   const [showOpeningPairModal, setShowOpeningPairModal] = useState(false);
   const [showPastOversModal, setShowPastOversModal] = useState(false);
+  const [showCommentaryModal, setShowCommentaryModal] = useState(false);
+  const [commentaryInningsTab, setCommentaryInningsTab] = useState<1 | 2>(1);
+  const [commentarySortDesc, setCommentarySortDesc] = useState(true);
   const [expandedHUDCard, setExpandedHUDCard] = useState<'batter' | 'bowler' | null>(null);
   const [scorecardInningsView, setScorecardInningsView] = useState<1 | 2>(1);
 
@@ -885,6 +890,56 @@ export default function BallByBallMatchSimulator({
     return Math.floor(num);
   };
 
+  /**
+   * Default 4-over paired spell rotation:
+   * Alternates ends cleanly between the two operating bowlers until either reaches their 4-over quota,
+   * before rotating to the next frontline BOWL/AR option (while never repeating consecutive overs).
+   */
+  const pickNextSpellBowlerIdx = (
+    finishedIdx: number,
+    prevPartnerIdx: number | null,
+    bowlersList: Array<{ name: string; overs: string }>,
+    squad: any[],
+    open2Idx: number,
+    completedOversCount: number
+  ): number => {
+    const len = squad.length || 1;
+    if (completedOversCount === 1) {
+      const candidate = open2Idx % len;
+      if (candidate !== finishedIdx) return candidate;
+    }
+
+    if (
+      prevPartnerIdx !== null &&
+      prevPartnerIdx !== finishedIdx &&
+      prevPartnerIdx >= 0 &&
+      prevPartnerIdx < Math.min(11, len)
+    ) {
+      const partnerName = squad[prevPartnerIdx]?.name;
+      if (partnerName && getBowlerOversCount(bowlersList, partnerName) < 4) {
+        return prevPartnerIdx;
+      }
+    }
+
+    const candidateIndices: number[] = [];
+    squad.slice(0, 11).forEach((p, idx) => {
+      if (p.role === 'BOWL' || p.role === 'AR') candidateIndices.push(idx);
+    });
+    squad.slice(0, 11).forEach((_, idx) => {
+      if (!candidateIndices.includes(idx)) candidateIndices.push(idx);
+    });
+
+    for (const cIdx of candidateIndices) {
+      if (cIdx !== finishedIdx) {
+        const candidateName = squad[cIdx]?.name;
+        if (candidateName && getBowlerOversCount(bowlersList, candidateName) < 4) {
+          return cIdx;
+        }
+      }
+    }
+    return finishedIdx;
+  };
+
   // Trigger opening bowler selection at start of bowling innings (Overs 1 & 2)
   useEffect(() => {
     if (tossPhase === 'arena' && isUserBowling && !openingBowlersConfirmed && !matchDone) {
@@ -1149,82 +1204,40 @@ export default function BallByBallMatchSimulator({
     const newTotalRuns = activeInn.totalRuns + runs;
     const newTotalWickets = isWicket ? activeInn.totalWickets + 1 : activeInn.totalWickets;
 
-    // Trigger visual animations & Procedural Audio/Haptics
+    // Trigger visual animations & Procedural Audio/Haptics (no per-ball banner popup)
     setIsBallAnimating(true);
     setLastShotTraj(shotZone);
-    setTimeout(() => setIsBallAnimating(false), 600);
+    setTimeout(() => setIsBallAnimating(false), 650);
 
     if (isExtra) {
       gameAudio.playAppealHowzat();
       triggerGameHaptic('medium');
-      setEventBanner({
-        text: extraType === 'NB' ? 'NO BALL! FREE HIT NEXT' : 'WIDE BALL! +1 EXTRA',
-        subtext: extraType === 'NB' ? `Overstepped by ${bowler.name}! Free hit upcoming.` : `Down the leg side, umpire signals wide.`,
-        color: 'from-amber-500 to-orange-600'
-      });
-      setTimeout(() => setEventBanner(null), 1300);
     } else if (isSix) {
       gameAudio.playWillowCrack('six');
       gameAudio.playCrowdRoar('six');
       gameAudio.playBoundaryHorn();
       triggerGameHaptic('six');
-      setEventBanner({
-        text: 'MAXIMUM! 6 RUNS',
-        subtext: `${striker} hammers ${bowler.name} into the crowd`,
-        color: 'from-amber-500 to-amber-600'
-      });
-      setTimeout(() => setEventBanner(null), 1400);
     } else if (isFour) {
       gameAudio.playWillowCrack('four');
       gameAudio.playCrowdRoar('boundary');
       gameAudio.playBoundaryHorn();
       triggerGameHaptic('four');
-      setEventBanner({
-        text: 'BOUNDARY! 4 RUNS',
-        subtext: `${striker} pierces ${shotZone.name} to the rope`,
-        color: 'from-sky-500 to-sky-600'
-      });
-      setTimeout(() => setEventBanner(null), 1200);
     } else if (isWicket) {
       gameAudio.playAppealHowzat();
       gameAudio.playStumpShatter();
       gameAudio.playCrowdRoar('wicket');
       triggerGameHaptic('wicket');
-      setEventBanner({
-        text: isRunOut ? 'RUN OUT!' : 'WICKET! OUT',
-        subtext: `${striker} ${dismissal}`,
-        color: 'from-rose-600 to-red-700'
-      });
-      setTimeout(() => setEventBanner(null), 1600);
     } else if (runs === 2 || runs === 3) {
       gameAudio.playWillowCrack('single');
       gameAudio.playCrowdRoar('cheer');
       triggerGameHaptic('light');
-      setEventBanner({
-        text: `${runs} RUNS • Sharp Running`,
-        subtext: `${striker} & ${nonStriker} push hard between the wickets`,
-        color: 'from-emerald-500 to-teal-600'
-      });
-      setTimeout(() => setEventBanner(null), 1000);
     } else if (runs === 1) {
       gameAudio.playWillowCrack('single');
       triggerGameHaptic('light');
-      setEventBanner({
-        text: '1 RUN • Strike Rotated',
-        subtext: `${striker} works it into ${shotZone.name} for a single`,
-        color: 'from-slate-700 to-slate-800'
-      });
-      setTimeout(() => setEventBanner(null), 800);
     } else {
       gameAudio.playWillowCrack('dot');
       gameAudio.playBallWhoosh();
       gameAudio.playCrowdGasp();
-      setEventBanner({
-        text: isFreeHit ? 'FREE HIT SAVED • Dot Ball' : 'DOT BALL • Defended',
-        subtext: `Tight delivery from ${bowler.name}, no run`,
-        color: 'from-slate-800 to-slate-900'
-      });
-      setTimeout(() => setEventBanner(null), 800);
     }
 
     const newBall: SimulatedBall = {
@@ -1388,80 +1401,18 @@ export default function BallByBallMatchSimulator({
       const isMatchEnding = newTotalWickets >= 10 || (currentInnings === 2 && chaseTarget !== null && newTotalRuns >= chaseTarget);
 
       if (!isLastOverOfInnings && !isMatchEnding) {
-        if (currentOver === 0) {
-          // Over 1 finished -> Over 2 bowled by openingBowler2Idx
-          const nextIdx = openingBowler2Idx % (currentBowlSquad.length || 1);
-          setCurrentBowlerIdx(nextIdx);
-          setBowlerCurrentSpellOvers(1);
-          setEventBanner({
-            text: `OVER 2: ${currentBowlSquad[nextIdx]?.name || 'Opening Bowler 2'}`,
-            subtext: `Second opening bowler operates from opposite end`,
-            color: 'from-sky-500 to-cyan-600'
-          });
-          setTimeout(() => setEventBanner(null), 2000);
-        } else if (currentOver === 1) {
-          // Over 2 finished -> Over 3 bowled by openingBowler1Idx (Overs 1 & 3 tandem)
-          const nextIdx = openingBowler1Idx % (currentBowlSquad.length || 1);
-          setCurrentBowlerIdx(nextIdx);
-          setBowlerCurrentSpellOvers(2);
-          setEventBanner({
-            text: `OVER 3: ${currentBowlSquad[nextIdx]?.name || 'Opening Bowler 1'}`,
-            subtext: `Opening spell continues (2nd over)`,
-            color: 'from-amber-500 to-orange-600'
-          });
-          setTimeout(() => setEventBanner(null), 2000);
-        } else if (currentOver === 2) {
-          // Over 3 finished -> Over 4 bowled by openingBowler2Idx (Overs 2 & 4 tandem)
-          const nextIdx = openingBowler2Idx % (currentBowlSquad.length || 1);
-          setCurrentBowlerIdx(nextIdx);
-          setBowlerCurrentSpellOvers(2);
-          setEventBanner({
-            text: `OVER 4: ${currentBowlSquad[nextIdx]?.name || 'Opening Bowler 2'}`,
-            subtext: `Opening spell continues (2nd over)`,
-            color: 'from-sky-500 to-cyan-600'
-          });
-          setTimeout(() => setEventBanner(null), 2000);
-        } else {
-          // Over 4 or subsequent over finished:
-          // Check if the current bowler's spell is finished (2 overs in stint or 4-over quota)
-          const finishedName = currentBowlSquad[finishedBowlerIdx]?.name;
-          const finishedOvs = getBowlerOversCount(updatedBowlers, finishedName);
-          const isSpellDone = finishedOvs >= 4 || bowlerCurrentSpellOvers >= 2 || currentOver === 3;
-
-          // AI or fallback next bowler must NOT bowl consecutive overs!
-          const candidateIndices: number[] = [];
-          currentBowlSquad.slice(0, 11).forEach((p, idx) => {
-            if (p.role === 'BOWL' || p.role === 'AR') candidateIndices.push(idx);
-          });
-          currentBowlSquad.slice(0, 11).forEach((_, idx) => {
-            if (!candidateIndices.includes(idx)) candidateIndices.push(idx);
-          });
-
-          let chosenNextIdx = -1;
-          for (const cIdx of candidateIndices) {
-            if (cIdx !== finishedBowlerIdx) {
-              const candidateName = currentBowlSquad[cIdx]?.name;
-              const ovs = getBowlerOversCount(updatedBowlers, candidateName);
-              if (ovs < 4) {
-                chosenNextIdx = cIdx;
-                break;
-              }
-            }
-          }
-          if (chosenNextIdx !== -1) {
-            setCurrentBowlerIdx(chosenNextIdx);
-          }
-
-          if (isUserBowling) {
-            // Bowler popup ONLY appears when spell is over
-            if (isSpellDone) {
-              setBowlerCurrentSpellOvers(0);
-              setShowBowlerModal(true);
-            } else {
-              setBowlerCurrentSpellOvers(prev => prev + 1);
-            }
-          }
-        }
+        const nextIdx = pickNextSpellBowlerIdx(
+          finishedBowlerIdx,
+          lastBowlerIdx,
+          updatedBowlers,
+          currentBowlSquad,
+          openingBowler2Idx,
+          currentOver + 1
+        );
+        setCurrentBowlerIdx(nextIdx);
+        const nextName = currentBowlSquad[nextIdx]?.name;
+        const nextOvsDone = nextName ? getBowlerOversCount(updatedBowlers, nextName) : 0;
+        setBowlerCurrentSpellOvers(nextOvsDone + 1);
       }
     }
 
@@ -2204,52 +2155,17 @@ export default function BallByBallMatchSimulator({
       setLastBowlerIdx(finishedBowlerIdx);
 
       const completedOversCount = Math.floor(curLegalBalls / 6);
-      if (completedOversCount === 1) {
-        // Over 1 finished -> Over 2 bowled by openingBowler2Idx
-        nextBowlerIdx = openingBowler2Idx % (currentBowlSquad.length || 1);
-        setBowlerCurrentSpellOvers(1);
-      } else if (completedOversCount === 2) {
-        // Over 2 finished -> Over 3 bowled by openingBowler1Idx
-        nextBowlerIdx = openingBowler1Idx % (currentBowlSquad.length || 1);
-        setBowlerCurrentSpellOvers(2);
-      } else if (completedOversCount === 3) {
-        // Over 3 finished -> Over 4 bowled by openingBowler2Idx
-        nextBowlerIdx = openingBowler2Idx % (currentBowlSquad.length || 1);
-        setBowlerCurrentSpellOvers(2);
-      } else {
-        // Over 4 or later finished:
-        const candidateIndices: number[] = [];
-        currentBowlSquad.slice(0, 11).forEach((p, idx) => {
-          if (p.role === 'BOWL' || p.role === 'AR') candidateIndices.push(idx);
-        });
-        currentBowlSquad.slice(0, 11).forEach((_, idx) => {
-          if (!candidateIndices.includes(idx)) candidateIndices.push(idx);
-        });
-
-        for (const cIdx of candidateIndices) {
-          if (cIdx !== finishedBowlerIdx) {
-            const candidateName = currentBowlSquad[cIdx]?.name;
-            const ovs = getBowlerOversCount(curBowlers, candidateName);
-            if (ovs < 4) {
-              nextBowlerIdx = cIdx;
-              break;
-            }
-          }
-        }
-
-        const finishedName = currentBowlSquad[finishedBowlerIdx]?.name;
-        const finishedOvs = getBowlerOversCount(curBowlers, finishedName);
-        const isSpellDone = finishedOvs >= 4 || bowlerCurrentSpellOvers >= 2 || completedOversCount === 4;
-
-        if (isUserBowling) {
-          if (isSpellDone) {
-            setBowlerCurrentSpellOvers(0);
-            setShowBowlerModal(true);
-          } else {
-            setBowlerCurrentSpellOvers(prev => prev + 1);
-          }
-        }
-      }
+      nextBowlerIdx = pickNextSpellBowlerIdx(
+        finishedBowlerIdx,
+        lastBowlerIdx,
+        curBowlers,
+        currentBowlSquad,
+        openingBowler2Idx,
+        completedOversCount
+      );
+      const nextName = currentBowlSquad[nextBowlerIdx]?.name;
+      const nextOvsDone = nextName ? getBowlerOversCount(curBowlers, nextName) : 0;
+      setBowlerCurrentSpellOvers(nextOvsDone + 1);
     }
 
     // Safety Assertions: ensure dismissed player is NEVER at crease if wickets < 10
@@ -2309,13 +2225,6 @@ export default function BallByBallMatchSimulator({
       gameAudio.playWillowCrack('four');
       triggerGameHaptic('medium');
     }
-
-    setEventBanner({
-      text: `OVER COMPLETED • ${overRunsGained} RUNS${overWktsLost > 0 ? ` • ${overWktsLost} WKT` : ''}`,
-      subtext: `${bowler.name} finishes the over • Score: ${curTotalRuns}/${curTotalWickets}`,
-      color: 'from-amber-500 via-amber-600 to-slate-900'
-    });
-    setTimeout(() => setEventBanner(null), 1800);
 
     if (matchEnded) {
       finalizeMatch(updatedInn);
@@ -2514,6 +2423,28 @@ export default function BallByBallMatchSimulator({
   const wagonWheelShots = activeInnings.balls.filter(
     (b) => !b.isExtra && !b.isWicket && (b.runs === 1 || b.runs === 2 || b.runs === 4 || b.runs === 6)
   );
+
+  // Compute nearest chasing fielder and wicket delivery visuals for rich live animations
+  let nearestFielderIdx = -1;
+  if (lastShotTraj && !lastBall?.isExtra) {
+    let bestDist = Infinity;
+    dynamicFielders.forEach((f, idx) => {
+      const fx = parseFloat(f.x);
+      const fy = parseFloat(f.y);
+      const dist = Math.hypot(fx - lastShotTraj.x, fy - lastShotTraj.y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearestFielderIdx = idx;
+      }
+    });
+  }
+  const dismissalText = lastBall?.wicketType?.toLowerCase() || '';
+  const isWicketBowledOrLBW = Boolean(
+    lastBall?.isWicket &&
+    (dismissalText.startsWith('b ') || dismissalText.includes('bowled') || dismissalText.includes('lbw') || dismissalText.startsWith('st ') || dismissalText.includes('stump'))
+  );
+  const isWicketCaught = Boolean(lastBall?.isWicket && !isWicketBowledOrLBW && !dismissalText.includes('run out'));
+  const totalMatchBallsCount = inn1.balls.length + inn2.balls.length;
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-0 bg-slate-950 text-white overflow-hidden select-none">
@@ -3021,27 +2952,50 @@ export default function BallByBallMatchSimulator({
                       </div>
                     </div>
                   </div>
-                  {/* Persistent Latest Delivery Commentary Bar */}
-                  {lastBall && (
-                    <div className="mt-1 px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-white/10 flex items-center justify-between text-[10px] sm:text-[11px] font-mono shadow-sm">
-                      <div className="flex items-center gap-1.5 truncate">
-                        <span className={`px-2 py-0.5 rounded-md font-black text-[9px] sm:text-[10px] ${
-                          lastBall.isWicket ? 'bg-rose-600 text-white animate-pulse' :
-                          lastBall.isSix ? 'bg-amber-400 text-slate-950 font-black' :
-                          lastBall.isFour ? 'bg-sky-400 text-slate-950 font-black' :
-                          lastBall.runs > 0 ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-gray-300'
+                  {/* Clickable Persistent Latest Delivery Commentary Bar -> Opens Full Match Commentary */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      gameAudio.playUiTap('light');
+                      triggerGameHaptic('light');
+                      setCommentaryInningsTab(currentInnings);
+                      setShowCommentaryModal(true);
+                    }}
+                    className="mt-1 w-full px-2.5 py-2 rounded-xl bg-slate-950/95 hover:bg-slate-900 border border-white/15 hover:border-amber-400/50 flex items-center justify-between gap-2 text-xs shadow-sm transition-colors cursor-pointer text-left"
+                    title="Open complete ball-by-ball commentary since match start"
+                  >
+                    {lastBall ? (
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className={`px-2 py-0.5 rounded-md font-black text-[10px] shrink-0 ${
+                          lastBall.isWicket ? 'bg-rose-600 text-white' :
+                          lastBall.isSix ? 'bg-amber-400 text-slate-950' :
+                          lastBall.isFour ? 'bg-sky-400 text-slate-950' :
+                          lastBall.runs > 0 ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-200'
                         }`}>
-                          {lastBall.isWicket ? 'WICKET!' : lastBall.isSix ? 'SIX (6)' : lastBall.isFour ? 'FOUR (4)' : `${lastBall.runs} RUN${lastBall.runs !== 1 ? 'S' : ''}`}
+                          {lastBall.isWicket ? 'OUT' : lastBall.isSix ? '6' : lastBall.isFour ? '4' : lastBall.isExtra ? (lastBall.extraType || 'EX') : `${lastBall.runs}`}
                         </span>
-                        <span className="text-gray-200 truncate">
+                        <span className="text-slate-100 truncate font-medium">
                           {lastBall.commentary || `${lastBall.striker} faced ${lastBall.bowler}`}
                         </span>
                       </div>
-                      <span className="text-amber-300 font-bold text-[10px] shrink-0 ml-2">
-                        {lastBall.over}.{lastBall.ball} ov
+                    ) : (
+                      <div className="flex items-center gap-2 min-w-0 flex-1 text-slate-300 font-medium">
+                        <MessageSquare size={12} className="text-amber-400 shrink-0" />
+                        <span className="truncate">Match ready — tap anytime for full ball-by-ball commentary</span>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {lastBall && (
+                        <span className="text-amber-300 font-mono font-bold text-[10px]">
+                          {lastBall.over}.{lastBall.ball}
+                        </span>
+                      )}
+                      <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-slate-200 text-[10px] font-bold flex items-center gap-1">
+                        <MessageSquare size={10} className="text-amber-400" />
+                        <span>{totalMatchBallsCount > 0 ? totalMatchBallsCount : 'Log'}</span>
                       </span>
                     </div>
-                  )}
+                  </button>
                 </div>
 
                 {/* ─── IN-FLOW OVER/EVENT NOTIFICATION (NEVER OBSCORES SCORECARD HUD) ─── */}
@@ -3063,54 +3017,57 @@ export default function BallByBallMatchSimulator({
                 )}
 
                 {/* ─── ARENA FIELD POV: HYPER-REALISTIC BROADCAST STADIUM GROUND & 22-YARD PITCH ─── */}
-                <div className="relative my-0.5 h-[370px] sm:h-[410px] md:h-[450px] shrink-0 rounded-xl overflow-hidden border border-emerald-500/30 bg-[#05080c] shadow-2xl select-none">
+                <div className="relative my-0.5 h-[380px] sm:h-[420px] md:h-[460px] shrink-0 rounded-2xl overflow-hidden border border-white/15 bg-[#06090e] shadow-2xl select-none">
                   
                   {/* Mode Switcher: Field Positions vs Wagon Wheel (Top-Left) */}
-                  <div className="absolute top-2 left-3 z-30 flex items-center gap-1 bg-slate-950/90 p-0.5 rounded-lg border border-white/10 text-[9px] font-mono backdrop-blur-md shadow-md">
+                  <div className="absolute top-2.5 left-3 z-30 flex items-center gap-1 bg-slate-950/90 p-0.5 rounded-xl border border-white/15 text-[10px] font-sans backdrop-blur-md shadow-lg">
                     <button
                       onClick={() => {
                         setRadarViewMode('field');
                         gameAudio.playUiTap('light');
                       }}
-                      className={`px-2 py-0.5 rounded-md font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
-                        radarViewMode === 'field' ? 'bg-emerald-500 text-slate-950 shadow-sm' : 'text-gray-400 hover:text-white'
+                      className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
+                        radarViewMode === 'field' ? 'bg-emerald-500 text-slate-950 shadow-sm' : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      <Compass size={10} /> Field
+                      <Compass size={11} /> Field
                     </button>
                     <button
                       onClick={() => {
                         setRadarViewMode('wagon');
                         gameAudio.playUiTap('light');
                       }}
-                      className={`px-2 py-0.5 rounded-md font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
-                        radarViewMode === 'wagon' ? 'bg-amber-400 text-slate-950 shadow-sm' : 'text-gray-400 hover:text-white'
+                      className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer inline-flex items-center gap-1 ${
+                        radarViewMode === 'wagon' ? 'bg-amber-400 text-slate-950 shadow-sm' : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      <Target size={10} /> Wagon Wheel
+                      <Target size={11} /> Wagon Wheel
                     </button>
                   </div>
 
                   {/* Adaptive Field Strategy / Wagon Wheel Pill (Top-Right) */}
-                  <div className="absolute top-2 right-3 z-10 flex items-center gap-1.5 bg-slate-950/90 px-2.5 py-0.5 rounded-full border border-white/10 text-[9px] font-mono backdrop-blur-md shadow-md">
+                  <div className="absolute top-2.5 right-3 z-30 flex items-center gap-1.5 bg-slate-950/90 px-2.5 py-1 rounded-full border border-white/15 text-[10px] font-sans backdrop-blur-md shadow-lg">
                     {radarViewMode === 'wagon' ? (
                       <span className="text-amber-300 font-bold">{wagonWheelShots.length} Scoring Shots</span>
                     ) : (
-                      <span className={`font-bold flex items-center gap-1 ${
+                      <span className={`font-bold flex items-center gap-1.5 ${
                         activeFieldPosture === 'aggressive'
                           ? 'text-rose-300'
                           : activeFieldPosture === 'defensive'
                           ? 'text-sky-300'
                           : 'text-emerald-300'
                       }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${
+                          activeFieldPosture === 'aggressive' ? 'bg-rose-400' : activeFieldPosture === 'defensive' ? 'bg-sky-400' : 'bg-emerald-400'
+                        }`} />
                         <span>
                           {activeFieldPosture === 'aggressive'
-                            ? 'Aggressive Field'
+                            ? 'Attacking Ring'
                             : activeFieldPosture === 'defensive'
-                            ? 'Defensive Spread'
+                            ? 'Boundary Spread'
                             : 'Balanced Field'}
                         </span>
-                        <span className="text-gray-400">• {deepCount} Deep</span>
+                        <span className="text-slate-400 font-mono">({deepCount} deep)</span>
                       </span>
                     )}
                   </div>
@@ -3267,12 +3224,28 @@ export default function BallByBallMatchSimulator({
                     <rect x="505" y="120" width="3" height="12" rx="0.6" fill="#fef08a" stroke="#ca8a04" strokeWidth="0.4" />
                     <rect x="493" y="119" width="17" height="2" rx="0.5" fill="#fef08a" stroke="#b45309" strokeWidth="0.3" />
 
-                    {/* Batting End Stumps (Bottom) */}
-                    <line x1="492" y1="472" x2="508" y2="472" stroke="#000000" strokeWidth="2" opacity="0.4" />
-                    <rect x="494" y="470" width="3.5" height="16" rx="0.8" fill="#fef08a" stroke="#ca8a04" strokeWidth="0.4" />
-                    <rect x="500" y="470" width="3.5" height="16" rx="0.8" fill="#fef08a" stroke="#ca8a04" strokeWidth="0.4" />
-                    <rect x="506" y="470" width="3.5" height="16" rx="0.8" fill="#fef08a" stroke="#ca8a04" strokeWidth="0.4" />
-                    <rect x="492" y="484" width="20" height="2.5" rx="0.6" fill="#fef08a" stroke="#b45309" strokeWidth="0.3" />
+                    {/* Batting End Stumps (Bottom) — Animated scatter when bowled / stumped */}
+                    <g className={isBallAnimating && isWicketBowledOrLBW ? 'animate-stump-scatter' : ''}>
+                      <line x1="492" y1="472" x2="508" y2="472" stroke="#000000" strokeWidth="2" opacity="0.4" />
+                      <rect x="494" y="470" width="3.5" height="16" rx="0.8" fill="#fef08a" stroke="#ca8a04" strokeWidth="0.4" />
+                      <rect x="500" y="470" width="3.5" height="16" rx="0.8" fill="#fef08a" stroke="#ca8a04" strokeWidth="0.4" />
+                      <rect x="506" y="470" width="3.5" height="16" rx="0.8" fill="#fef08a" stroke="#ca8a04" strokeWidth="0.4" />
+                      <rect x="492" y="484" width="20" height="2.5" rx="0.6" fill="#fef08a" stroke="#b45309" strokeWidth="0.3" />
+                    </g>
+                    {isBallAnimating && isWicketBowledOrLBW && (
+                      <circle cx="501" cy="476" r="18" fill="#f43f5e" fillOpacity="0.25" stroke="#fb7185" strokeWidth="2.5" className="animate-ping" />
+                    )}
+                    {/* Bat Swing Arc Flash on Scoring Connection */}
+                    {isBallAnimating && !lastBall?.isExtra && !isWicketBowledOrLBW && (
+                      <path
+                        d="M 480 456 Q 504 432 526 446"
+                        fill="none"
+                        stroke={lastBall?.isSix ? '#fbbf24' : lastBall?.isFour ? '#38bdf8' : '#ffffff'}
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        className="animate-bat-swing"
+                      />
+                    )}
 
                     {/* Sight Screens */}
                     <rect x="475" y="40" width="50" height="6" rx="1.5" fill="#f8fafc" stroke="#64748b" strokeWidth="0.8" opacity="0.7" />
@@ -3440,9 +3413,9 @@ export default function BallByBallMatchSimulator({
                               />
 
                               {/* Polished Broadcast Zone Callout Pill */}
-                              <g transform={`translate(${Math.min(895, Math.max(105, endX))}, ${Math.min(565, Math.max(40, endY - 16))})`}>
-                                <rect x="-66" y="-11" width="132" height="17" rx="8.5" fill="#090a0e" fillOpacity="0.9" stroke={shotColor} strokeWidth="1" />
-                                <text x="0" y="1" fill="#ffffff" fontSize="8.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                              <g transform={`translate(${Math.min(875, Math.max(125, endX))}, ${Math.min(558, Math.max(46, endY - 18))})`}>
+                                <rect x="-70" y="-12" width="140" height="18" rx="9" fill="#090a0e" fillOpacity="0.92" stroke={shotColor} strokeWidth="1.2" />
+                                <text x="0" y="1" fill="#ffffff" fontSize="9" fontWeight="800" fontFamily="sans-serif" textAnchor="middle">
                                   {shotTag}
                                 </text>
                               </g>
@@ -3453,77 +3426,61 @@ export default function BallByBallMatchSimulator({
                     )}
                   </svg>
 
-                  {/* ─── CHARACTERS: BROADCAST RADAR TACTICAL CRESTS ─── */}
+                  {/* ─── CHARACTERS: CLEAN VECTOR JERSEY MEDALLIONS (ZERO EMOJIS) ─── */}
 
-                  {/* 1. STRIKER BATTER (At Batting Crease) */}
+                  {/* 1. STRIKER BATTER (At Batting Crease, Offset cleanly beside stumps) */}
                   <div 
                     className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-300"
-                    style={{ left: '52%', top: '72%', transform: 'translate(-50%, -50%)' }}
+                    style={{ left: '53.5%', top: '74%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className="mb-0.5 px-1.5 py-0.2 rounded-full bg-slate-950/90 border border-amber-400 text-[8px] font-mono font-bold text-amber-300 whitespace-nowrap shadow-md flex items-center gap-0.5 backdrop-blur-md">
-                      <span>🏏</span>
+                    <div className="mb-1 px-2 py-0.5 rounded-full bg-slate-950/95 border border-amber-400/80 text-[9px] font-sans font-bold text-amber-200 whitespace-nowrap shadow-md flex items-center gap-1 backdrop-blur-md">
                       <span>{formatPlayerInitial(strikerPlayer?.name) || 'Batter'}*</span>
-                      <span className="text-white text-[7.5px]">({activeInnings.battingScorecard.find(b => b.name === strikerPlayer?.name)?.runs || 0})</span>
+                      <span className="text-white font-mono text-[8.5px]">({activeInnings.battingScorecard.find(b => b.name === strikerPlayer?.name)?.runs || 0})</span>
                     </div>
-                    <div className={`relative flex items-center justify-center transition-transform duration-300 ${isBallAnimating ? 'scale-125' : ''}`}>
-                      <div className="absolute -inset-1 rounded-full bg-amber-400/30 blur-xs animate-pulse" />
+                    <div className={`relative flex items-center justify-center transition-transform duration-300 ${isBallAnimating ? 'scale-125 -translate-y-0.5' : ''}`}>
+                      <div className="absolute -inset-1 rounded-full bg-amber-400/25 blur-xs animate-pulse" />
                       <div 
-                        className="w-5.5 h-5.5 rounded-full border border-white flex items-center justify-center text-[10px] shadow-lg font-bold"
+                        className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-[9px] shadow-lg font-black text-white"
                         style={{ backgroundColor: battingTeamColor }}
                       >
-                        🏏
-                      </div>
-                      <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-950 flex items-center justify-center text-[6px] text-slate-950 font-black">
-                        ★
+                        S
                       </div>
                     </div>
                   </div>
 
-                  {/* CHARACTERS: Wicketkeeper, 1st Slip, Bowler, Runner, Dynamic Fielders ONLY IN FIELD MODE */}
+                  {/* CHARACTERS: Wicketkeeper, Bowler, Runner, Dynamic Fielders ONLY IN FIELD MODE */}
                   {radarViewMode === 'field' && (
                     <>
-                      {/* 2. WICKETKEEPER (Directly Behind Stumps) */}
+                      {/* 2. WICKETKEEPER (Cleanly Behind Stumps) */}
                       <div 
                         className="absolute z-10 flex flex-col items-center pointer-events-none"
-                        style={{ left: '50%', top: '86%', transform: 'translate(-50%, -50%)' }}
+                        style={{ left: '50%', top: '89%', transform: 'translate(-50%, -50%)' }}
                       >
                         <div 
-                          className="w-4.5 h-4.5 rounded-full border border-white/70 flex items-center justify-center text-[9px] shadow-sm"
+                          className={`w-5 h-5 rounded-full border border-white/80 flex items-center justify-center text-[8px] font-black text-white shadow-md transition-transform duration-300 ${
+                            isBallAnimating && lastBall?.isWicket && dismissalText.includes('st ') ? 'scale-125 ring-2 ring-rose-400' : ''
+                          }`}
                           style={{ backgroundColor: bowlingTeamColor }}
                         >
-                          🧤
+                          <Shield size={10} className="text-white" />
                         </div>
-                        <span className="text-[7px] font-mono text-gray-200 bg-slate-950/80 px-1 py-0.2 rounded border border-white/10 mt-0.5">
+                        <span className="text-[8px] font-sans font-bold text-slate-200 bg-slate-950/90 px-1.5 py-0.2 rounded-full border border-white/15 mt-0.5">
                           WK
                         </span>
                       </div>
 
-                      {/* 3. 1ST SLIP */}
+                      {/* 3. BOWLER (Next to Runner at Top Bowling Crease — Animated Run-Up on Delivery) */}
                       <div 
-                        className="absolute z-10 flex flex-col items-center pointer-events-none"
-                        style={{ left: '40%', top: '85%', transform: 'translate(-50%, -50%)' }}
+                        className={`absolute z-20 flex flex-col items-center pointer-events-none ${isBallAnimating ? 'animate-bowler-runup' : 'transition-all duration-300'}`}
+                        style={{ left: '41%', top: '20.5%', transform: 'translate(-50%, -50%)' }}
                       >
-                        <div 
-                          className="w-4 h-4 rounded-full border border-white/50 flex items-center justify-center text-[8px] shadow-xs opacity-90"
-                          style={{ backgroundColor: bowlingTeamColor }}
-                        >
-                          ⚡
+                        <div className="mb-1 px-2 py-0.5 rounded-full bg-slate-950/95 border border-rose-500/80 text-[8.5px] font-sans font-bold text-rose-200 whitespace-nowrap shadow-md backdrop-blur-md">
+                          {formatPlayerInitial(bowlerPlayer?.name) || 'Bowler'}
                         </div>
-                        <span className="text-[7px] font-mono text-gray-300">Slip</span>
-                      </div>
-
-                      {/* 4. BOWLER (Next to Runner at Top Bowling Crease - Inside Pitch Strip Side) */}
-                      <div 
-                        className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-300"
-                        style={{ left: '42%', top: '23%', transform: 'translate(-50%, -50%)' }}
-                      >
-                        <div className="mb-0.5 px-1.5 py-0.2 rounded-full bg-slate-950/90 border border-rose-500 text-[8px] font-mono font-bold text-rose-300 whitespace-nowrap shadow-md flex items-center gap-0.5 backdrop-blur-md">
-                          <span>{formatPlayerInitial(bowlerPlayer?.name) || 'Bowler'}</span>
-                        </div>
-                        <div className={`relative flex items-center justify-center transition-transform duration-300 ${isBallAnimating ? 'scale-125 translate-y-1.5' : ''}`}>
-                          <div className="absolute -inset-1 rounded-full bg-rose-500/30 blur-xs animate-pulse" />
+                        <div className="relative flex items-center justify-center">
+                          <div className="absolute -inset-1 rounded-full bg-rose-500/25 blur-xs animate-pulse" />
                           <div 
-                            className="w-5.5 h-5.5 rounded-full border border-white flex items-center justify-center text-[9px] shadow-lg font-black text-white"
+                            className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-[9px] shadow-lg font-black text-white"
                             style={{ backgroundColor: bowlingTeamColor }}
                           >
                             B
@@ -3531,49 +3488,72 @@ export default function BallByBallMatchSimulator({
                         </div>
                       </div>
 
-                      {/* 5. NON-STRIKER / RUNNER (Next to Bowler on Opposite Side of Top Crease) */}
+                      {/* 4. NON-STRIKER / RUNNER (Next to Bowler at Top Crease) */}
                       <div 
-                        className="absolute z-20 flex flex-col items-center pointer-events-none"
-                        style={{ left: '58%', top: '24%', transform: 'translate(-50%, -50%)' }}
+                        className="absolute z-20 flex flex-col items-center pointer-events-none transition-transform duration-300"
+                        style={{ left: '59%', top: '22.5%', transform: 'translate(-50%, -50%)' }}
                       >
-                        <div className="mb-0.5 text-[7.5px] font-mono font-bold text-amber-200 bg-slate-950/90 px-1.5 py-0.2 rounded-full border border-amber-400/50 whitespace-nowrap shadow-sm">
+                        <div className="mb-1 text-[8.5px] font-sans font-bold text-amber-200 bg-slate-950/95 px-2 py-0.5 rounded-full border border-amber-400/60 whitespace-nowrap shadow-sm">
                           {formatPlayerInitial(nonStrikerPlayer?.name) || 'Runner'}
                         </div>
                         <div 
-                          className="w-4.5 h-4.5 rounded-full border border-amber-400/80 flex items-center justify-center text-[8px] shadow-xs font-black text-white"
+                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-300 ${
+                            isBallAnimating && (lastBall?.runs === 1 || lastBall?.runs === 2) ? 'translate-y-3' : ''
+                          }`}
                           style={{ backgroundColor: battingTeamColor }}
                         >
                           R
                         </div>
                       </div>
 
-                      {/* ─── 9 DYNAMIC BROADCAST FIELDERS (COMPACT TACTICAL MARKERS) ─── */}
-                      {dynamicFielders.map((f, idx) => (
-                        <div 
-                          key={idx}
-                          className="absolute z-10 flex flex-col items-center pointer-events-none transition-all duration-700 ease-out"
-                          style={{ left: f.x, top: f.y, transform: 'translate(-50%, -50%)' }}
-                        >
-                          <div className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shadow-md ${
-                            f.isDeep 
-                              ? 'border-rose-400 bg-rose-950 ring-1 ring-rose-500/50' 
-                              : 'border-emerald-400 bg-slate-950'
-                          }`}>
-                            <div 
-                              className="w-2 h-2 rounded-full"
-                              style={{ backgroundColor: bowlingTeamColor }}
-                            />
+                      {/* ─── 9 DYNAMIC BROADCAST FIELDERS (WITH LIVE INTERCEPT / CATCH ANIMATION) ─── */}
+                      {dynamicFielders.map((f, idx) => {
+                        const isChaser = isBallAnimating && idx === nearestFielderIdx && lastShotTraj && !lastBall?.isExtra;
+                        const fx = parseFloat(f.x);
+                        const fy = parseFloat(f.y);
+                        // Move closest fielder partway (or full way for catches) toward the shot trajectory
+                        const chaseRatio = isChaser ? (isWicketCaught ? 0.85 : 0.42) : 0;
+                        const dispX = isChaser && lastShotTraj ? `${fx + (lastShotTraj.x - fx) * chaseRatio}%` : f.x;
+                        const dispY = isChaser && lastShotTraj ? `${fy + (lastShotTraj.y - fy) * chaseRatio}%` : f.y;
+
+                        return (
+                          <div 
+                            key={idx}
+                            className={`absolute flex flex-col items-center pointer-events-none transition-all duration-500 ease-out ${
+                              isChaser ? 'z-30 scale-115' : 'z-10'
+                            }`}
+                            style={{ left: dispX, top: dispY, transform: 'translate(-50%, -50%)' }}
+                          >
+                            {isChaser && isWicketCaught && (
+                              <>
+                                <div className="absolute -inset-2 rounded-full border-2 border-rose-400 animate-catch-burst pointer-events-none" />
+                                <span className="mb-0.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[8px] font-black uppercase tracking-wider shadow-lg">
+                                  CAUGHT!
+                                </span>
+                              </>
+                            )}
+                            <div className={`w-4 h-4 rounded-full border flex items-center justify-center shadow-md ${
+                              isChaser && isWicketCaught
+                                ? 'border-rose-300 bg-rose-950 ring-2 ring-rose-400'
+                                : f.isDeep 
+                                ? 'border-amber-400/90 bg-slate-950 ring-1 ring-amber-500/40' 
+                                : 'border-emerald-400/90 bg-slate-950'
+                            }`}>
+                              <div 
+                                className="w-2.5 h-2.5 rounded-full"
+                                style={{ backgroundColor: bowlingTeamColor }}
+                              />
+                            </div>
+                            <span className={`mt-0.5 text-[8px] font-sans font-semibold px-1.5 py-0.2 rounded-full shadow-md whitespace-nowrap border backdrop-blur-md ${
+                              f.isDeep 
+                                ? 'bg-slate-950/90 text-amber-200 border-amber-500/50' 
+                                : 'bg-slate-950/90 text-slate-200 border-white/15'
+                            }`}>
+                              {f.name}
+                            </span>
                           </div>
-                          <span className={`mt-0.5 text-[7.5px] font-bold font-mono px-1 py-0.2 rounded-full shadow-md flex items-center gap-0.5 whitespace-nowrap border backdrop-blur-md ${
-                            f.isDeep 
-                              ? 'bg-rose-950/90 text-rose-200 border-rose-500/80' 
-                              : 'bg-slate-950/90 text-emerald-200 border-emerald-500/70'
-                          }`}>
-                            {f.isDeep && <span>🚩</span>}
-                            <span>{f.name}</span>
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </>
                   )}
 
@@ -4035,17 +4015,31 @@ export default function BallByBallMatchSimulator({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5 text-gray-200">
-                          {currentScoreInn.bowlingFigures.map((bw, i) => (
-                            <tr key={i} className="hover:bg-white/5 transition-colors">
-                              <td className="py-2 px-3 font-sans font-bold text-white text-xs sm:text-sm">
-                                {formatPlayerInitial(bw.name)}
-                              </td>
-                              <td className="py-2 px-2 text-right font-bold text-gray-300">{bw.overs}</td>
-                              <td className="py-2 px-2 text-right text-rose-300 font-black">{bw.runs}</td>
-                              <td className="py-2 px-2 text-right font-black text-emerald-400 text-xs sm:text-sm">{bw.wickets}</td>
-                              <td className="py-2 px-3 text-right text-gray-300">{bw.economy}</td>
-                            </tr>
-                          ))}
+                          {(() => {
+                            const bowledFigures = currentScoreInn.bowlingFigures.filter(
+                              (bw) => (parseFloat(bw.overs) || 0) > 0 || bw.runs > 0 || bw.wickets > 0
+                            );
+                            if (bowledFigures.length === 0) {
+                              return (
+                                <tr>
+                                  <td colSpan={5} className="py-4 px-3 text-center text-slate-400 font-sans text-xs">
+                                    No deliveries bowled in this innings yet.
+                                  </td>
+                                </tr>
+                              );
+                            }
+                            return bowledFigures.map((bw, i) => (
+                              <tr key={i} className="hover:bg-white/5 transition-colors">
+                                <td className="py-2 px-3 font-sans font-bold text-white text-xs sm:text-sm">
+                                  {formatPlayerInitial(bw.name)}
+                                </td>
+                                <td className="py-2 px-2 text-right font-bold text-gray-300">{bw.overs}</td>
+                                <td className="py-2 px-2 text-right text-rose-300 font-black">{bw.runs}</td>
+                                <td className="py-2 px-2 text-right font-black text-emerald-400 text-xs sm:text-sm">{bw.wickets}</td>
+                                <td className="py-2 px-3 text-right text-gray-300">{bw.economy}</td>
+                              </tr>
+                            ));
+                          })()}
                         </tbody>
                       </table>
                     </div>
@@ -4697,6 +4691,152 @@ export default function BallByBallMatchSimulator({
                 className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase cursor-pointer"
               >
                 Back to Match
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── MODAL: COMPLETE MATCH COMMENTARY FEED (SINCE BALL 0.1) ─── */}
+      {showCommentaryModal && (
+        <div className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+          <div className="w-full max-w-lg bg-slate-900 border border-white/20 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0 gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                  <MessageSquare size={16} />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-black text-white font-display">Full Match Commentary</h3>
+                  <p className="text-[11px] text-slate-300 truncate">
+                    Complete ball-by-ball log since match start ({totalMatchBallsCount} deliveries)
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowCommentaryModal(false)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            {/* Innings Tabs + Sort Order */}
+            <div className="flex items-center justify-between gap-2 py-2.5 border-b border-white/10 shrink-0">
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setCommentaryInningsTab(1)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                    commentaryInningsTab === 1
+                      ? 'bg-amber-500 text-slate-950 font-black'
+                      : 'bg-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  1st Inn ({inn1.teamShort}: {inn1.totalRuns}/{inn1.totalWickets})
+                </button>
+                <button
+                  onClick={() => setCommentaryInningsTab(2)}
+                  disabled={inn2.balls.length === 0 && currentInnings === 1}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                    inn2.balls.length === 0 && currentInnings === 1
+                      ? 'opacity-40 cursor-not-allowed bg-slate-950 text-slate-500'
+                      : commentaryInningsTab === 2
+                      ? 'bg-amber-500 text-slate-950 font-black'
+                      : 'bg-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  2nd Inn ({inn2.teamShort}: {inn2.totalRuns}/{inn2.totalWickets})
+                </button>
+              </div>
+
+              <button
+                onClick={() => setCommentarySortDesc(prev => !prev)}
+                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer border border-white/10 shrink-0"
+                title="Toggle newest first or chronological since ball 0.1"
+              >
+                <ArrowUpDown size={11} className="text-amber-400" />
+                <span>{commentarySortDesc ? 'Latest' : 'From 0.1'}</span>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2 py-3 pr-1">
+              {(() => {
+                const sourceInn = commentaryInningsTab === 1 ? inn1 : inn2;
+                const ballsList = commentarySortDesc
+                  ? [...sourceInn.balls].reverse()
+                  : [...sourceInn.balls];
+
+                if (ballsList.length === 0) {
+                  return (
+                    <div className="py-10 text-center text-slate-400 text-xs">
+                      No balls bowled in this innings yet.
+                    </div>
+                  );
+                }
+
+                return ballsList.map((b, idx) => (
+                  <div
+                    key={`${b.over}_${b.ball}_${idx}`}
+                    className={`p-2.5 rounded-xl border flex items-start gap-2.5 ${
+                      b.isWicket
+                        ? 'bg-rose-950/40 border-rose-500/40'
+                        : b.isSix
+                        ? 'bg-amber-950/30 border-amber-500/40'
+                        : b.isFour
+                        ? 'bg-sky-950/30 border-sky-500/35'
+                        : 'bg-slate-950/80 border-white/10'
+                    }`}
+                  >
+                    <div className="flex flex-col items-center gap-1 shrink-0 pt-0.5">
+                      <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black font-mono ${
+                        b.isWicket
+                          ? 'bg-rose-600 text-white'
+                          : b.isSix
+                          ? 'bg-amber-400 text-slate-950'
+                          : b.isFour
+                          ? 'bg-sky-400 text-slate-950'
+                          : b.isExtra
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          : b.runs > 0
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-800 text-slate-300'
+                      }`}>
+                        {b.isWicket ? 'W' : b.isExtra ? (b.extraType || 'EX') : b.runs === 0 ? '•' : b.runs}
+                      </span>
+                      <span className="text-[10px] font-mono font-bold text-amber-300">
+                        {b.over}.{b.ball}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-bold text-white truncate">
+                          {formatPlayerInitial(b.bowler)} to {formatPlayerInitial(b.striker)}
+                        </span>
+                        <span className="font-mono text-slate-400 shrink-0">
+                          {b.totalRuns}/{b.totalWickets}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-200 mt-0.5 leading-snug">
+                        {b.commentary}
+                      </p>
+                      {b.isWicket && b.wicketType && (
+                        <p className="text-[11px] text-rose-300 font-semibold mt-0.5">
+                          {formatPlayerInitial(b.striker)} — {b.wicketType}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ));
+              })()}
+            </div>
+
+            <div className="pt-3 border-t border-white/10 shrink-0 flex justify-end">
+              <button
+                onClick={() => setShowCommentaryModal(false)}
+                className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

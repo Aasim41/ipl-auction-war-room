@@ -146,51 +146,51 @@ export default function SquadRetainReleasePage() {
           <div 
             className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col justify-between shadow-md"
           >
-            <span className="text-[10px] font-mono text-gray-400 uppercase font-black tracking-wider">Purse</span>
+            <span className="text-[11px] text-slate-300 uppercase font-bold tracking-wider">Purse</span>
             <div className="text-lg font-black text-emerald-400 font-mono my-0.5">
-              ₹{campaign.remainingPurse.toFixed(1)} <span className="text-xs text-gray-300 font-bold">Cr</span>
+              ₹{campaign.remainingPurse.toFixed(1)} <span className="text-xs text-slate-200 font-bold">Cr</span>
             </div>
-            <span className="text-[10px] text-emerald-400/90 font-mono font-bold">+₹{releasedPurseGain.toFixed(1)} Cr back</span>
+            <span className="text-[11px] text-emerald-300 font-medium">+₹<span className="font-mono font-bold">{releasedPurseGain.toFixed(1)}</span> Cr back</span>
           </div>
 
           <div 
             className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col justify-between shadow-md"
           >
-            <span className="text-[10px] font-mono text-gray-400 uppercase font-black tracking-wider">Squad</span>
+            <span className="text-[11px] text-slate-300 uppercase font-bold tracking-wider">Squad</span>
             <div className="text-lg font-black text-white font-mono my-0.5">
-              {retainedPlayers.length} <span className="text-xs text-gray-400 font-bold">/ 25</span>
+              {retainedPlayers.length} <span className="text-xs text-slate-300 font-bold">/ 25</span>
             </div>
             <span 
               style={{ color: myTheme.accent }}
-              className="text-[10px] font-mono font-bold"
+              className="text-[11px] font-semibold"
             >
-              {25 - retainedPlayers.length} open
+              {25 - retainedPlayers.length} slots open
             </span>
           </div>
 
           <div 
             className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col justify-between shadow-md"
           >
-            <span className="text-[10px] font-mono text-gray-400 uppercase font-black tracking-wider">Overseas</span>
+            <span className="text-[11px] text-slate-300 uppercase font-bold tracking-wider">Overseas</span>
             <div className={`text-lg font-black font-mono my-0.5 ${overseasCount >= 8 ? 'text-rose-400' : 'text-sky-300'}`}>
-              {overseasCount} <span className="text-xs text-gray-400 font-bold">/ 8</span>
+              {overseasCount} <span className="text-xs text-slate-300 font-bold">/ 8</span>
             </div>
-            <span className="text-[10px] text-gray-400 font-mono font-bold">{8 - overseasCount} open</span>
+            <span className="text-[11px] text-slate-300 font-medium">{8 - overseasCount} slots open</span>
           </div>
 
           <div 
             className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col justify-between shadow-md"
           >
-            <span className="text-[10px] font-mono text-gray-400 uppercase font-black tracking-wider">Composition</span>
-            <div className="text-[11px] font-bold text-white font-mono flex items-center gap-1 flex-wrap my-0.5">
+            <span className="text-[11px] text-slate-300 uppercase font-bold tracking-wider">Composition</span>
+            <div className="text-xs font-bold text-white font-mono flex items-center gap-1 flex-wrap my-0.5">
               <span className={wkCount >= 2 ? 'text-emerald-400 font-black' : 'text-amber-300 font-black'}>{wkCount} WK</span>
-              <span className="text-gray-500">•</span>
+              <span className="text-slate-500">•</span>
               <span className="text-sky-300 font-black">{batCount} BAT</span>
-              <span className="text-gray-500">•</span>
+              <span className="text-slate-500">•</span>
               <span className="text-rose-300 font-black">{bowlCount} BOWL</span>
             </div>
-            <span className={`text-[10px] font-mono font-bold ${wkCount >= 2 ? 'text-emerald-400' : 'text-amber-300'}`}>
-              {wkCount >= 2 ? 'Satisfied' : 'Need 2+ WK'}
+            <span className={`text-[11px] font-bold ${wkCount >= 2 ? 'text-emerald-400' : 'text-amber-300'}`}>
+              {wkCount >= 2 ? 'Minimums Met' : 'Need 2+ WK'}
             </span>
           </div>
         </div>

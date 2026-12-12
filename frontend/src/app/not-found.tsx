@@ -18,8 +18,8 @@ export default function NotFound() {
           <h1 className="text-2xl sm:text-3xl font-black font-display tracking-tight text-white">
             Page Not Found
           </h1>
-          <p className="text-xs sm:text-sm text-gray-400 leading-relaxed">
-            The screen you requested is not part of the IPL War Room or has been moved.
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            The screen you requested is not part of IPL Manager or has been moved.
           </p>
         </div>
 

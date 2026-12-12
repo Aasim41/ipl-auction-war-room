@@ -322,10 +322,10 @@ export default function TradeWindowPage() {
           <div className="flex items-center gap-2.5">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-mono font-black uppercase">
+                <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold uppercase tracking-wider">
                   TRADE WINDOW
                 </span>
-                <span className="text-[11px] text-gray-400 font-mono hidden sm:inline">10 Franchises Open</span>
+                <span className="text-xs text-slate-300 hidden sm:inline">10 Franchises Open</span>
               </div>
               <h1 className="text-base sm:text-lg font-black font-display text-white">
                 Player Trading Desk
@@ -361,7 +361,7 @@ export default function TradeWindowPage() {
               </div>
               <div>
                 <strong className="text-amber-300 block">TRADE WINDOW OFFICIALLY CLOSED</strong>
-                <span className="text-gray-400 text-[11px]">
+                <span className="text-slate-300 text-xs">
                   BCCI trade deadline has concluded for this season. You cannot make trades after advancing the cycle.
                 </span>
               </div>
@@ -384,8 +384,8 @@ export default function TradeWindowPage() {
         {/* Rival Franchise Toggle Selector Strip - Prominently Displayed for Mobile & Phone screens */}
         <div className="mb-2 p-1.5 sm:p-2 rounded-2xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2 overflow-x-auto scrollbar-none shrink-0 shadow-lg">
           <div className="flex items-center gap-1.5 shrink-0 pl-1">
-            <span className="text-[10px] font-mono font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1">
-              <ArrowLeftRight size={11} className="text-amber-400" />
+            <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1">
+              <ArrowLeftRight size={12} className="text-amber-400" />
               <span className="hidden sm:inline">Trade Partner:</span>
               <span className="sm:hidden">Rival:</span>
             </span>
