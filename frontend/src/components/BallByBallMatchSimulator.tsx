@@ -1582,7 +1582,7 @@ export default function BallByBallMatchSimulator({
         totalWickets: fInn1.totalWickets,
         oversPlayed: fInn1.oversPlayed,
         battingScorecard: fInn1.battingScorecard,
-        bowlingFigures: fInn1.bowlingFigures
+        bowlingFigures: fInn1.bowlingFigures.filter((bw) => (parseFloat(bw.overs) || 0) > 0)
       },
       inn2: {
         teamName: fInn2.teamName,
@@ -1592,7 +1592,7 @@ export default function BallByBallMatchSimulator({
         totalWickets: fInn2.totalWickets,
         oversPlayed: fInn2.oversPlayed,
         battingScorecard: fInn2.battingScorecard,
-        bowlingFigures: fInn2.bowlingFigures
+        bowlingFigures: fInn2.bowlingFigures.filter((bw) => (parseFloat(bw.overs) || 0) > 0)
       }
     };
     (summary as any).scorecard = fullScorecard;
@@ -4017,7 +4017,7 @@ export default function BallByBallMatchSimulator({
                         <tbody className="divide-y divide-white/5 text-gray-200">
                           {(() => {
                             const bowledFigures = currentScoreInn.bowlingFigures.filter(
-                              (bw) => (parseFloat(bw.overs) || 0) > 0 || bw.runs > 0 || bw.wickets > 0
+                              (bw) => (parseFloat(bw.overs) || 0) > 0
                             );
                             if (bowledFigures.length === 0) {
                               return (

@@ -219,7 +219,7 @@ export default function MatchScorecardModal({
                 </thead>
                 <tbody className="divide-y divide-white/5 text-gray-200">
                   {activeInn.bowlingFigures
-                    .filter((bw) => (parseFloat(bw.overs) || 0) > 0 || bw.runs > 0 || bw.wickets > 0)
+                    .filter((bw) => (parseFloat(bw.overs) || 0) > 0)
                     .map((bw, idx) => (
                     <tr key={idx} className="hover:bg-white/5 transition-colors">
                       <td className="py-1.5 px-3 font-sans font-bold text-white truncate">
