@@ -449,7 +449,7 @@ body::before {
 .animate-shot-trace {
   stroke-dasharray: 650;
   stroke-dashoffset: 0;
-  animation: shot-trace 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: shot-trace 2.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes bowler-runup {
@@ -459,7 +459,7 @@ body::before {
 }
 
 .animate-bowler-runup {
-  animation: bowler-runup 1.5s cubic-bezier(0.45, 0, 0.55, 1) forwards;
+  animation: bowler-runup 1.8s cubic-bezier(0.45, 0, 0.55, 1) forwards;
 }
 
 @keyframes bat-swing-flash {
@@ -471,7 +471,7 @@ body::before {
 .animate-bat-swing {
   transform-box: fill-box;
   transform-origin: center;
-  animation: bat-swing-flash 1.1s ease-out forwards;
+  animation: bat-swing-flash 1.25s ease-out forwards;
 }
 
 @keyframes catch-burst {
@@ -481,7 +481,7 @@ body::before {
 }
 
 .animate-catch-burst {
-  animation: catch-burst 2.1s cubic-bezier(0.45, 0, 0.55, 1) forwards;
+  animation: catch-burst 2.45s cubic-bezier(0.45, 0, 0.55, 1) forwards;
 }
 
 @keyframes stump-scatter {
@@ -494,7 +494,7 @@ body::before {
 .animate-stump-scatter {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: stump-scatter 1.6s ease-out forwards;
+  animation: stump-scatter 1.85s ease-out forwards;
 }
 
 /* ─── Directional Flowing Swipe-Tab Transitions ─── */

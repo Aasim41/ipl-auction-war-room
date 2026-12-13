@@ -1321,7 +1321,7 @@ export default function BallByBallMatchSimulator({
     }
     setIsBallAnimating(true);
     setLastShotTraj(shotZone);
-    ballAnimTimerRef.current = setTimeout(() => setIsBallAnimating(false), 2700);
+    ballAnimTimerRef.current = setTimeout(() => setIsBallAnimating(false), 3100);
 
     if (isExtra) {
       gameAudio.playAppealHowzat();
@@ -3658,7 +3658,7 @@ export default function BallByBallMatchSimulator({
 
                               {/* Animated Cricket Ball Projectile along the Curved Arc (Calm Readable Pace) */}
                               <circle r={lastBall?.isSix ? 5.5 : 4.5} fill="#ffffff" stroke={shotColor} strokeWidth="1.8">
-                                <animateMotion dur="1.9s" repeatCount="1" fill="freeze" path={arcPath} />
+                                <animateMotion dur="2.25s" repeatCount="1" fill="freeze" path={arcPath} />
                               </circle>
 
                               {/* LBW Pad Impact Pulse on Stumps Line */}
@@ -3729,7 +3729,7 @@ export default function BallByBallMatchSimulator({
                           top: '89%',
                           transform: 'translate(-50%, -50%)',
                           transitionProperty: 'left, top, transform',
-                          transitionDuration: '1600ms',
+                          transitionDuration: '1900ms',
                           transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.55, 1)',
                         }}
                       >
@@ -3764,7 +3764,7 @@ export default function BallByBallMatchSimulator({
                           top: isBallAnimating && isWicketCaughtAndBowled ? '24%' : '20.5%',
                           transform: 'translate(-50%, -50%)',
                           transitionProperty: 'left, top, transform',
-                          transitionDuration: '1800ms',
+                          transitionDuration: '2100ms',
                           transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.55, 1)',
                         }}
                       >
@@ -3798,7 +3798,7 @@ export default function BallByBallMatchSimulator({
                           top: '22.5%',
                           transform: 'translate(-50%, -50%)',
                           transitionProperty: 'transform',
-                          transitionDuration: '1600ms',
+                          transitionDuration: '1900ms',
                           transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.55, 1)',
                         }}
                       >
@@ -3806,7 +3806,7 @@ export default function BallByBallMatchSimulator({
                           {formatPlayerInitial(nonStrikerPlayer?.name) || 'Runner'}
                         </div>
                         <div 
-                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-[1600ms] ease-in-out ${
+                          className={`w-5 h-5 rounded-full border border-amber-300 flex items-center justify-center text-[8.5px] shadow-md font-black text-white transition-transform duration-[1900ms] ease-in-out ${
                             isBallAnimating && (lastBall?.runs === 1 || lastBall?.runs === 2) ? 'translate-y-2' : ''
                           }`}
                           style={{ backgroundColor: battingTeamColor }}
@@ -3826,8 +3826,8 @@ export default function BallByBallMatchSimulator({
                           const dx = lastShotTraj.x - fx;
                           const dy = lastShotTraj.y - fy;
                           const dist = Math.hypot(dx, dy) || 1;
-                          const maxStep = isWicketCaught ? 4.5 : (lastBall?.isFour || lastBall?.isSix) ? 2.6 : 4.0;
-                          const moveDist = Math.min(maxStep, dist * (isWicketCaught ? 0.55 : 0.25));
+                          const maxStep = isWicketCaught ? 3.5 : (lastBall?.isFour || lastBall?.isSix) ? 2.0 : 3.0;
+                          const moveDist = Math.min(maxStep, dist * (isWicketCaught ? 0.45 : 0.2));
                           dispX = `${fx + (dx / dist) * moveDist}%`;
                           dispY = `${fy + (dy / dist) * moveDist}%`;
                         }
@@ -3843,7 +3843,7 @@ export default function BallByBallMatchSimulator({
                               top: dispY,
                               transform: 'translate(-50%, -50%)',
                               transitionProperty: 'left, top, transform',
-                              transitionDuration: '2200ms',
+                              transitionDuration: '2800ms',
                               transitionTimingFunction: 'cubic-bezier(0.45, 0, 0.55, 1)',
                             }}
                           >

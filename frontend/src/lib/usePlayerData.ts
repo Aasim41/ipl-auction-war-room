@@ -4,6 +4,7 @@ import { useEffect, useCallback, useMemo } from 'react'
 import { useStore } from '../store/useStore'
 import { IPL_FRANCHISES, RELEASED_AUCTION_POOL } from '../data/franchises'
 import { EXTRA_DB_PLAYERS } from '../data/dbPlayersPool'
+import { getPlayerCareerStats } from '../data/playerStatsDB'
 import { getDetailedPlayerRole } from './bowlerClassification'
 
 export interface Player {
@@ -42,8 +43,12 @@ export function getBundledPlayerPool(): Player[] {
       if (!seen.has(lower)) {
         seen.add(lower)
         const pi = Number(p.Power_Index) || 80
-        const isBat = p.role === 'BAT' || p.role === 'WK' || p.role === 'AR'
-        const isBowl = p.role === 'BOWL' || p.role === 'AR'
+        const career = getPlayerCareerStats(p.name)
+        const s26 = career?.ipl2026
+        const bat = career?.batting
+        const bowl = career?.bowling
+        const seasons = career?.seasons ?? (p.is_uncapped ? 1 : 5)
+        const matchesEst = Math.max(1, bat?.inns || bowl?.inns || s26?.mat || 1)
         all.push({
           player_id: p.player_id || `${franchise.id}_${idx + 1}`,
           name: p.name,
@@ -57,11 +62,11 @@ export function getBundledPlayerPool(): Player[] {
           Power_Index: pi,
           is_retained: true,
           capped_status: p.is_uncapped ? 'Uncapped' : 'Capped',
-          seasons_played: p.is_uncapped ? 2 : 6,
-          batting_sr: isBat ? Number((122 + (pi - 70) * 1.4).toFixed(1)) : null,
-          batting_avg: isBat ? Number((24 + (pi - 70) * 0.7).toFixed(1)) : null,
-          bowling_econ: isBowl ? Number(Math.max(6.4, 9.6 - (pi - 70) * 0.08).toFixed(2)) : null,
-          bowling_wpm: isBowl ? Number((0.8 + (pi - 70) * 0.025).toFixed(2)) : null,
+          seasons_played: seasons,
+          batting_sr: bat ? bat.sr : s26?.batSr ?? null,
+          batting_avg: bat ? bat.avg : s26?.batAvg ?? null,
+          bowling_econ: bowl ? bowl.econ : s26?.econ ?? null,
+          bowling_wpm: bowl ? Number((bowl.wkts / matchesEst).toFixed(2)) : s26?.wkts !== undefined ? Number((s26.wkts / Math.max(1, s26.mat)).toFixed(2)) : null,
           statsSummary: p.statsSummary
         })
       }
@@ -74,8 +79,11 @@ export function getBundledPlayerPool(): Player[] {
     if (!seen.has(lower)) {
       seen.add(lower)
       const pi = Number(p.powerIndex) || 85
-      const isBat = p.role === 'BAT' || p.role === 'WK' || p.role === 'AR'
-      const isBowl = p.role === 'BOWL' || p.role === 'AR'
+      const career = getPlayerCareerStats(p.name)
+      const s26 = career?.ipl2026
+      const bat = career?.batting
+      const bowl = career?.bowling
+      const matchesEst = Math.max(1, bat?.inns || bowl?.inns || s26?.mat || 1)
       all.push({
         player_id: `rel_${idx + 1}`,
         name: p.name,
@@ -89,11 +97,11 @@ export function getBundledPlayerPool(): Player[] {
         Power_Index: pi,
         is_retained: false,
         capped_status: 'Capped',
-        seasons_played: 5,
-        batting_sr: isBat ? Number((122 + (pi - 70) * 1.4).toFixed(1)) : null,
-        batting_avg: isBat ? Number((24 + (pi - 70) * 0.7).toFixed(1)) : null,
-        bowling_econ: isBowl ? Number(Math.max(6.4, 9.6 - (pi - 70) * 0.08).toFixed(2)) : null,
-        bowling_wpm: isBowl ? Number((0.8 + (pi - 70) * 0.025).toFixed(2)) : null,
+        seasons_played: career?.seasons ?? 4,
+        batting_sr: bat ? bat.sr : s26?.batSr ?? null,
+        batting_avg: bat ? bat.avg : s26?.batAvg ?? null,
+        bowling_econ: bowl ? bowl.econ : s26?.econ ?? null,
+        bowling_wpm: bowl ? Number((bowl.wkts / matchesEst).toFixed(2)) : s26?.wkts !== undefined ? Number((s26.wkts / Math.max(1, s26.mat)).toFixed(2)) : null,
         statsSummary: p.reason
       })
     }
@@ -105,8 +113,11 @@ export function getBundledPlayerPool(): Player[] {
     if (!seen.has(lower)) {
       seen.add(lower)
       const pi = Number(p.Power_Index) || 75
-      const isBat = p.role === 'BAT' || p.role === 'WK' || p.role === 'AR'
-      const isBowl = p.role === 'BOWL' || p.role === 'AR'
+      const career = getPlayerCareerStats(p.name)
+      const s26 = career?.ipl2026
+      const bat = career?.batting
+      const bowl = career?.bowling
+      const matchesEst = Math.max(1, bat?.inns || bowl?.inns || s26?.mat || 1)
       all.push({
         player_id: p.player_id,
         name: p.name,
@@ -120,11 +131,11 @@ export function getBundledPlayerPool(): Player[] {
         Power_Index: pi,
         is_retained: false,
         capped_status: 'Capped',
-        seasons_played: 4,
-        batting_sr: isBat ? Number((122 + (pi - 70) * 1.4).toFixed(1)) : null,
-        batting_avg: isBat ? Number((24 + (pi - 70) * 0.7).toFixed(1)) : null,
-        bowling_econ: isBowl ? Number(Math.max(6.4, 9.6 - (pi - 70) * 0.08).toFixed(2)) : null,
-        bowling_wpm: isBowl ? Number((0.8 + (pi - 70) * 0.025).toFixed(2)) : null,
+        seasons_played: career?.seasons ?? 3,
+        batting_sr: bat ? bat.sr : s26?.batSr ?? null,
+        batting_avg: bat ? bat.avg : s26?.batAvg ?? null,
+        bowling_econ: bowl ? bowl.econ : s26?.econ ?? null,
+        bowling_wpm: bowl ? Number((bowl.wkts / matchesEst).toFixed(2)) : s26?.wkts !== undefined ? Number((s26.wkts / Math.max(1, s26.mat)).toFixed(2)) : null,
         statsSummary: p.statsSummary
       })
     }

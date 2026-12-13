@@ -48,7 +48,20 @@ import { getFranchiseAI } from '../../data/franchiseAI'
 import TeamLogo from '../../components/TeamLogo'
 import { getDetailedPlayerRole, getCompactRoleBadge } from '../../lib/bowlerClassification'
 import { getTeamTheme, NEUTRAL_THEME } from '../../data/teamThemes'
+import { PlayerCollectiveStatsPanel } from '../../components/PlayerCollectiveStatsPanel'
 const BOT_TEAMS = ['rcb', 'csk', 'mi', 'kkr', 'srh', 'rr', 'dc', 'pbks', 'lsg', 'gt']
+
+function getRealisticBaseCeiling(powerIndex: number, basePrice: number): number {
+  const pi = Number(powerIndex) || 76
+  let val = 1.0
+  if (pi >= 96) val = 12.0 + (pi - 96) * 0.65
+  else if (pi >= 92) val = 8.25 + (pi - 92) * 0.85
+  else if (pi >= 87) val = 4.75 + (pi - 87) * 0.65
+  else if (pi >= 82) val = 2.4 + (pi - 82) * 0.45
+  else if (pi >= 77) val = 1.1 + (pi - 77) * 0.25
+  else val = 0.5 + Math.max(0, pi - 70) * 0.08
+  return Math.max(basePrice || 0.3, Math.round(val * 100) / 100)
+}
 
 export default function MiniAuctionPage() {
   const router = useRouter()
@@ -239,7 +252,7 @@ export default function MiniAuctionPage() {
       
       if (availableBots.length > 0) {
         const interestedBots = availableBots.filter((botId) => {
-          const increment = currentBid < 5 ? 0.25 : currentBid < 10 ? 0.5 : 1.0
+          const increment = currentBid < 3 ? 0.2 : currentBid < 7 ? 0.25 : 0.5
           const candidateBid = Math.round((currentBid + increment) * 100) / 100
 
           // Strict financial and squad compliance
@@ -252,25 +265,26 @@ export default function MiniAuctionPage() {
           const slotsToMin18 = Math.max(0, 18 - botSquad.length)
           const reserveNeeded = Math.max(0, slotsToMin18 - 1) * 0.30
           const maxAffordable = Math.max(0, botPurse - reserveNeeded)
+          const shareCap = currentPlayer.powerIndex >= 93 ? botPurse * 0.45 : botPurse * 0.28
 
-          let valuation = (currentPlayer.powerIndex / 10) * 1.5
+          let valuation = getRealisticBaseCeiling(currentPlayer.powerIndex, currentPlayer.basePrice)
           if (ai.id === 'csk') {
             const isSpinOrAnchor = currentPlayer.role === 'BAT' || currentPlayer.role === 'AR'
-            if (isSpinOrAnchor) valuation *= 1.2
+            if (isSpinOrAnchor) valuation *= 1.08
           } else if (ai.id === 'srh' || ai.id === 'mi') {
-            const isPacerOrHitter = currentPlayer.role === 'BOWL' || currentPlayer.powerIndex > 80
-            if (isPacerOrHitter) valuation *= 1.35
+            const isPacerOrHitter = currentPlayer.role === 'BOWL' || currentPlayer.powerIndex > 86
+            if (isPacerOrHitter) valuation *= 1.12
           } else if (ai.id === 'rr') {
-            valuation *= 1.05
+            valuation *= 1.04
           }
 
-          const maxBid = Math.min(maxAffordable, valuation)
-          return candidateBid <= maxBid && Math.random() > 0.35
+          const maxBid = Math.min(maxAffordable, shareCap, valuation)
+          return candidateBid <= maxBid && Math.random() > 0.38
         })
 
         if (interestedBots.length > 0) {
           const chosenBot = interestedBots[Math.floor(Math.random() * interestedBots.length)]
-          const increment = currentBid < 5 ? 0.25 : currentBid < 10 ? 0.5 : 1.0
+          const increment = currentBid < 3 ? 0.2 : currentBid < 7 ? 0.25 : 0.5
           const newBid = Math.round((currentBid + increment) * 100) / 100
 
           gameAudio.playBiddingPaddle()
@@ -495,17 +509,17 @@ export default function MiniAuctionPage() {
         const reserveNeeded = Math.max(0, slotsNeeded - 1) * 0.30;
         if (purse - currentPlayer.basePrice < reserveNeeded) return false;
 
-        // Interest valuation check based on powerIndex and random factor
-        const valuation = Math.max(currentPlayer.basePrice, (currentPlayer.powerIndex / 10) * 1.5);
+        // Interest valuation check based on realistic tier ceiling and random factor
+        const valuation = getRealisticBaseCeiling(currentPlayer.powerIndex, currentPlayer.basePrice);
         return currentPlayer.basePrice <= valuation && Math.random() > 0.25;
       });
 
       if (eligibleBots.length > 0) {
         winningBot = eligibleBots[Math.floor(Math.random() * eligibleBots.length)];
-        const valuation = Math.max(currentPlayer.basePrice, (currentPlayer.powerIndex / 10) * 1.5);
+        const valuation = getRealisticBaseCeiling(currentPlayer.powerIndex, currentPlayer.basePrice);
         const maxAffordable = getTeamPurse(winningBot);
         const targetPrice = Math.min(maxAffordable, valuation);
-        const randomFactor = 0.85 + Math.random() * 0.35;
+        const randomFactor = 0.65 + Math.random() * 0.3;
         finalPrice = Math.min(maxAffordable, Math.max(currentPlayer.basePrice, Math.round(targetPrice * randomFactor * 100) / 100));
       }
     }
@@ -646,9 +660,9 @@ export default function MiniAuctionPage() {
         // Skip if already auctioned in soldLog
         if (newSoldLog.some((item) => item.player.id === p.id)) continue
 
-        const baseVal = (p.powerIndex / 10) * 1.5
+        const baseVal = getRealisticBaseCeiling(p.powerIndex, p.basePrice)
         const estimatedPrice = Math.round(
-          Math.max(p.basePrice, p.basePrice + Math.random() * Math.max(0.2, (baseVal - p.basePrice) * 0.75)) * 100
+          Math.max(p.basePrice, p.basePrice + Math.random() * Math.max(0.2, (baseVal - p.basePrice) * 0.72)) * 100
         ) / 100
 
         const slotsToMin18 = Math.max(0, 18 - simSquad.length)
@@ -1233,9 +1247,21 @@ export default function MiniAuctionPage() {
                         <span className="text-slate-300 font-medium">
                           Base: <strong className="text-white font-mono font-black">₹{currentPlayer.basePrice} Cr</strong>
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-slate-100 text-[11px] font-semibold">
-                          {expandedLot ? 'Hide Details' : 'Player Details'}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpandedLot(!expandedLot);
+                            gameAudio.playUiTap('light');
+                          }}
+                          className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold cursor-pointer transition-all ${
+                            expandedLot
+                              ? 'bg-amber-500 text-slate-950 border-amber-400 font-black shadow'
+                              : 'bg-white/10 hover:bg-white/20 border-white/20 text-slate-100'
+                          }`}
+                        >
+                          {expandedLot ? 'Hide Stats' : 'Player Details'}
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1281,25 +1307,10 @@ export default function MiniAuctionPage() {
                   </div>
                 </div>
 
-                {/* Expandable Lot Telemetry Tray */}
+                {/* Expandable Role-Based Collective Player Stats Tray */}
                 {expandedLot && (
-                  <div className="p-3 rounded-2xl bg-slate-950/90 border border-amber-500/30 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono animate-fadeIn">
-                    <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                      <span className="text-[9px] text-gray-400 block">Role Spec</span>
-                      <span className="text-white font-bold">{getDetailedPlayerRole(currentPlayer)}</span>
-                    </div>
-                    <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                      <span className="text-[9px] text-gray-400 block">Cap Impact</span>
-                      <span className="text-amber-300 font-bold">~{((currentBid / ((campaign as any)?.remaining_budget || (campaign as any)?.purse || 125)) * 100).toFixed(1)}% Purse</span>
-                    </div>
-                    <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                      <span className="text-[9px] text-gray-400 block">Total Bids</span>
-                      <span className="text-sky-300 font-bold">{bidHistory.length} paddles</span>
-                    </div>
-                    <div className="p-1.5 rounded-lg bg-white/5 border border-white/5">
-                      <span className="text-[9px] text-gray-400 block">Team Fit</span>
-                      <span className="text-emerald-400 font-bold">91% Match</span>
-                    </div>
+                  <div className="animate-fadeIn">
+                    <PlayerCollectiveStatsPanel player={currentPlayer} />
                   </div>
                 )}
               </div>
@@ -1843,9 +1854,9 @@ export default function MiniAuctionPage() {
               </div>
             </div>
 
-            <p className="text-xs text-gray-300 leading-relaxed mb-4">
-              {previewPlayer.statsSummary}
-            </p>
+            <div className="mb-4">
+              <PlayerCollectiveStatsPanel player={previewPlayer} compact />
+            </div>
 
             <button
               onClick={() => setPreviewPlayer(null)}
