@@ -1,7 +1,7 @@
 /**
- * Bowler Style & Role Classification Utilities
- * Accurately identifies Fast Bowlers vs Spin Bowlers across all tournament rosters.
+ * Bowler Style, Left/Right Batting Stance & Stat-Weighted Skill Utilities
  */
+import { getPlayerCareerStats } from '../data/playerStatsDB'
 
 const KNOWN_SPINNERS = new Set([
   'Rashid Khan',
@@ -129,40 +129,111 @@ export function getCompactRoleBadge(player: { name?: string; role?: string; bowl
   return 'BAT'
 }
 
-/**
- * Role-calibrated Batting Skill (1 - 100):
- * Prevents elite bowlers with high overall Power_Index (e.g. Pat Cummins 92, Bumrah 96)
- * from batting like specialist top-order batters.
- */
-export function getEffectiveBattingSkill(player: { role?: string; Power_Index?: number; power_index?: number } | null | undefined): number {
-  const pi = Number(player?.Power_Index ?? player?.power_index ?? 78) || 78
-  const role = (player?.role || 'BAT').toUpperCase()
-
-  if (role === 'BOWL' || role === 'BOWLER') {
-    // Specialist bowlers / bowling ARs cap realistically at tailender level (~44 - 62)
-    return Math.round(Math.min(62, Math.max(42, 45 + (pi - 72) * 0.45)))
-  }
-  if (role === 'AR' || role === 'ALL-ROUNDER') {
-    return Math.round(Math.min(86, Math.max(66, pi * 0.92)))
-  }
-  return Math.round(Math.min(98, Math.max(68, pi)))
+export function isLeftHandedBatter(player: { name?: string; battingStyle?: string } | null | undefined): boolean {
+  if (!player) return false
+  if (player.battingStyle?.toLowerCase().includes('left')) return true
+  const name = (player.name || '').toLowerCase()
+  const LEFT_HAND_KEYWORDS = [
+    'rishabh pant', 'yashasvi jaiswal', 'tilak varma', 'sai sudharsan', 'ishan kishan',
+    'abhishek sharma', 'travis head', 'nicholas pooran', 'quinton de kock', 'shivam dube',
+    'ravindra jadeja', 'axar patel', 'nitish rana', 'rinku singh', 'devdutt padikkal',
+    'shimron hetmyer', 'david miller', 'venkatesh iyer', 'rahul tewatia', 'washington sundar',
+    'sam curran', 'rachin ravindra', 'devon conway', 'dp conway', 'vaibhav suryavanshi',
+    'vaibhav sooryavanshi', 'priyansh arya', 'nehal wadhera', 'krunal pandya', 'harpreet brar',
+    'shikhar dhawan', 's dhawan', 'david warner', 'da warner', 'sunil narine', 'moeen ali',
+    'mm ali', 'trent boult', 'mitchell starc', 'arshdeep singh', 'khaleel ahmed',
+    't natarajan', 't. natarajan', 'kuldeep yadav', 'mitchell santner', 'jacob bethell',
+    'cooper connolly', 'ben duckett', 'ryan rickelton', 'shahbaz ahmed', 'sai kishore',
+    'sherfane rutherford', 'vivrant sharma', 'kamindu mendis', 'bhanuka rajapaksa', 'pbb rajapaksa',
+    'jason behrendorff', 'jp behrendorff', 'fazalhaq farooqi', 'mukesh choudhary', 'yash dayal',
+    'mustafizur rahman', 'nandre burger', 'chetan sakariya', 'c sakariya'
+  ]
+  return LEFT_HAND_KEYWORDS.some((kw) => name.includes(kw))
 }
 
 /**
- * Role-calibrated Bowling Skill (1 - 100):
- * Frontline bowlers get full rating; batters/WK are treated as part-timers.
+ * Stat-Weighted Role-Calibrated Batting Skill (1 - 100):
+ * Combines Power_Index with real IPL career & IPL 2026 batting Avg, SR, and Runs,
+ * so high-performing batters score consistently while specialist bowlers bat like tailenders.
  */
-export function getEffectiveBowlingSkill(player: { role?: string; Power_Index?: number; power_index?: number } | null | undefined): number {
+export function getEffectiveBattingSkill(player: { name?: string; role?: string; Power_Index?: number; power_index?: number } | null | undefined): number {
   const pi = Number(player?.Power_Index ?? player?.power_index ?? 78) || 78
   const role = (player?.role || 'BAT').toUpperCase()
 
+  const career = getPlayerCareerStats(player?.name)
+  const bat = career?.batting
+  const s26 = career?.ipl2026
+  let statAdj = 0
+
+  if (bat && bat.inns >= 5) {
+    const avg = bat.avg || 20
+    const sr = bat.sr || 125
+    if (avg >= 40) statAdj += 6
+    else if (avg >= 33) statAdj += 3.5
+    else if (avg >= 27) statAdj += 1.5
+    else if (avg < 20) statAdj -= 3.5
+
+    if (sr >= 158) statAdj += 5.5
+    else if (sr >= 145) statAdj += 3
+    else if (sr >= 134) statAdj += 1
+    else if (sr < 120) statAdj -= 3.5
+
+    if (bat.runs >= 3500) statAdj += 2.5
+  }
+  if (s26 && s26.runs !== undefined) {
+    if (s26.runs >= 450 && (s26.batSr || 0) >= 145) statAdj += 3
+    else if (s26.mat >= 8 && s26.runs < 110 && (role === 'BAT' || role === 'WK')) statAdj -= 2
+  }
+
   if (role === 'BOWL' || role === 'BOWLER') {
-    return Math.round(Math.min(98, Math.max(70, pi)))
+    const tailStatBonus = bat && bat.inns >= 10 && bat.sr >= 135 ? 3 : 0
+    return Math.round(Math.min(62, Math.max(42, 45 + (pi - 72) * 0.45 + tailStatBonus)))
   }
   if (role === 'AR' || role === 'ALL-ROUNDER') {
-    return Math.round(Math.min(87, Math.max(66, pi * 0.92)))
+    return Math.round(Math.min(90, Math.max(64, pi * 0.91 + statAdj * 0.65)))
   }
-  return Math.round(Math.min(60, Math.max(44, 46 + (pi - 72) * 0.35)))
+  return Math.round(Math.min(99, Math.max(64, pi + statAdj * 0.8)))
+}
+
+/**
+ * Stat-Weighted Role-Calibrated Bowling Skill (1 - 100):
+ * Uses real IPL career & IPL 2026 Economy, Bowling SR, and Wicket totals alongside Power_Index.
+ */
+export function getEffectiveBowlingSkill(player: { name?: string; role?: string; Power_Index?: number; power_index?: number } | null | undefined): number {
+  const pi = Number(player?.Power_Index ?? player?.power_index ?? 78) || 78
+  const role = (player?.role || 'BAT').toUpperCase()
+
+  const career = getPlayerCareerStats(player?.name)
+  const bowl = career?.bowling
+  const s26 = career?.ipl2026
+  let statAdj = 0
+
+  if (bowl && bowl.inns >= 5) {
+    const econ = bowl.econ || 8.5
+    const bsr = bowl.sr || 20
+    if (econ <= 7.4) statAdj += 6
+    else if (econ <= 8.1) statAdj += 3.5
+    else if (econ <= 8.75) statAdj += 1
+    else if (econ >= 9.6) statAdj -= 4
+
+    if (bsr > 0 && bsr <= 16.5) statAdj += 4.5
+    else if (bsr > 0 && bsr <= 19.5) statAdj += 2
+    else if (bsr > 24) statAdj -= 2.5
+
+    if (bowl.wkts >= 120) statAdj += 2.5
+  }
+  if (s26 && s26.wkts !== undefined) {
+    if (s26.wkts >= 16 && (s26.econ || 10) <= 8.8) statAdj += 3
+    else if (s26.mat >= 8 && s26.wkts <= 4) statAdj -= 2
+  }
+
+  if (role === 'BOWL' || role === 'BOWLER') {
+    return Math.round(Math.min(99, Math.max(66, pi + statAdj * 0.85)))
+  }
+  if (role === 'AR' || role === 'ALL-ROUNDER') {
+    return Math.round(Math.min(90, Math.max(64, pi * 0.91 + statAdj * 0.65)))
+  }
+  return Math.round(Math.min(58, Math.max(42, 46 + (pi - 72) * 0.35)))
 }
 
 const KNOWN_T20_OPENERS = [

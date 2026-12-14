@@ -189,150 +189,130 @@ export default function SelectTeamPage() {
 
       <div className="relative z-10 max-w-6xl mx-auto w-full text-center">
         
-        {/* Header */}
+        {/* Clean Minimal Header */}
         <div className="mb-4">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-[10px] sm:text-xs font-semibold text-gray-300 mb-2 tracking-wider uppercase">
-            <Shield size={12} className="text-amber-400" />
-            <span>CHOOSE YOUR GAME MODE &amp; FRANCHISE</span>
-          </div>
-
-          <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight text-white mb-1.5">
-            SELECT YOUR <span style={{ color: activeTeam?.color || (isScratch ? '#10b981' : '#f59e0b') }} className="transition-colors duration-300">FRANCHISE</span>
+          <h1 className="font-display text-2xl sm:text-4xl font-black tracking-tight text-white mb-1">
+            Select Your <span style={{ color: activeTeam?.color || (isScratch ? '#10b981' : '#f59e0b') }} className="transition-colors duration-300">Mode &amp; Franchise</span>
           </h1>
-          <p className="text-xs sm:text-sm text-gray-400 max-w-xl mx-auto font-light">
-            Pick between official 2026/27 squads or building a new team from scratch via the 3-round Foundation Draft.
+          <p className="text-xs sm:text-sm text-gray-400 max-w-xl mx-auto">
+            Pick a game mode, then tap any team below to preview its stadium and confirm.
           </p>
         </div>
 
-        {/* Mode Selector: Official Squads vs New Team Draft */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-3xl mx-auto mb-3.5 text-left">
+        {/* 2 Well-Formatted Game Mode Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-4xl mx-auto mb-3.5 text-left">
           <button
             type="button"
             onClick={() => handleSelectMode('official_season')}
-            className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
               !isScratch
-                ? 'bg-amber-500/15 border-amber-400 shadow-lg ring-1 ring-amber-400/40'
+                ? 'bg-amber-500/12 border-amber-400 shadow-lg ring-1 ring-amber-400/40'
                 : 'bg-slate-900/85 border-white/10 hover:border-white/25'
             }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+            <div className="flex items-start gap-3 min-w-0">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                 !isScratch ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-amber-400'
               }`}>
-                <Trophy size={17} />
+                <Trophy size={18} />
               </div>
               <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
-                  <span>Official Squads</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono">₹125 Cr</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-bold text-white">Official Squads</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">₹125 Cr Cap</span>
                 </div>
-                <div className="text-[10.5px] text-gray-400 truncate">Trade • Retain &amp; Release • Mini-Auction</div>
+                <p className="text-xs text-gray-300 mt-1 leading-snug">
+                  Keep 2026/27 squads, negotiate trades, release players for purse, then bid in the Mini-Auction.
+                </p>
+                <div className="text-[11px] text-amber-300/90 mt-1.5 font-medium">
+                  Trade → Retain → Mini-Auction → Play 12
+                </div>
               </div>
             </div>
-            {!isScratch && <Check size={16} className="text-amber-400 shrink-0" />}
+            {!isScratch && <Check size={16} className="text-amber-400 shrink-0 mt-1" />}
           </button>
 
           <button
             type="button"
             onClick={() => handleSelectMode('scratch_inception')}
-            className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+            className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
               isScratch
-                ? 'bg-emerald-500/15 border-emerald-400 shadow-lg ring-1 ring-emerald-400/40'
+                ? 'bg-emerald-500/12 border-emerald-400 shadow-lg ring-1 ring-emerald-400/40'
                 : 'bg-slate-900/85 border-white/10 hover:border-white/25'
             }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+            <div className="flex items-start gap-3 min-w-0">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                 isScratch ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-emerald-400'
               }`}>
-                <Sparkles size={17} />
+                <Sparkles size={18} />
               </div>
               <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5">
-                  <span>New Team Draft</span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono">₹120 Cr</span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-bold text-white">New Team Draft</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">₹120 Cr Cap</span>
                 </div>
-                <div className="text-[10.5px] text-gray-400 truncate">No Trade / Retain • 3-Round Draft → Mega Auction</div>
+                <p className="text-xs text-gray-300 mt-1 leading-snug">
+                  All 10 teams start empty. Draft 3 core stars first, then build your squad from the full DB auction.
+                </p>
+                <div className="text-[11px] text-emerald-300/90 mt-1.5 font-medium">
+                  No Trade/Retain • 3-Round Draft → Mega Auction → Play 12
+                </div>
               </div>
             </div>
-            {isScratch && <Check size={16} className="text-emerald-400 shrink-0" />}
+            {isScratch && <Check size={16} className="text-emerald-400 shrink-0 mt-1" />}
           </button>
         </div>
 
-        {/* Dynamic Selection Guide & Rules Strip (Updates Live Based on Mode + Franchise Selection) */}
-        <div className="mb-4 p-3 rounded-2xl border border-white/10 bg-slate-900/90 max-w-3xl mx-auto text-left flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-black text-white">
-              <BookOpen size={13} className={isScratch ? 'text-emerald-400' : 'text-amber-400'} />
-              <span>
-                {isScratch ? 'New Team Draft Guide & Rules' : 'Official Season Guide & Rules'}
-                {activeTeam ? ` • ${activeTeam.short}` : ''}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-200">
-                {isScratch ? '₹120 Cr Cap • 0 Retained' : '₹125 Cr Cap • Retained Stars'}
-              </span>
-              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-200">
-                18–25 Squad • Max 8 OS
-              </span>
-            </div>
-          </div>
-          <div className="text-[11px] text-gray-300 leading-snug">
-            {isScratch
-              ? 'No Trade Desk & No Retain/Release: 1. Foundation Draft (pick Icon ₹18 Cr, Marquee ₹14 Cr, Anchor ₹11 Cr) → 2. ₹120 Cr Mega Auction → 3. Pick 12 & Play.'
-              : '1. Trade Desk (swap/buy stars) → 2. Retain & Release (reclaim purse) → 3. Mini-Auction → 4. Pick 12 & Play.'}
-          </div>
-        </div>
-
-        {/* Active Fortress Preview Strip */}
-        {activeTeam && activeStadium ? (
-          <div className="mb-4 p-3 rounded-2xl border border-white/10 bg-slate-900/90 max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-left transition-all duration-300">
-            <div className="flex items-center gap-3.5">
+        {/* Single Combined Selection Preview & Rules Strip */}
+        <div className="mb-4 p-3.5 rounded-2xl border border-white/10 bg-slate-900/90 max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left">
+          {activeTeam && activeStadium ? (
+            <div className="flex items-center gap-3 min-w-0">
               <div 
-                className="w-12 h-12 rounded-xl flex items-center justify-center border p-1 shrink-0"
+                className="w-11 h-11 rounded-xl flex items-center justify-center border p-1 shrink-0"
                 style={{
                   backgroundColor: `${activeTeam.color}20`,
                   borderColor: `${activeTeam.color}60`,
                 }}
               >
-                <TeamLogo teamId={activeTeam.id} size={32} />
+                <TeamLogo teamId={activeTeam.id} size={30} />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-xl font-bold text-white">{activeTeam.name}</span>
-                  <span className="text-xs px-2 py-0.5 rounded font-bold text-black" style={{ backgroundColor: activeTeam.color }}>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-display text-base sm:text-lg font-bold text-white truncate">{activeTeam.name}</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded font-bold text-black shrink-0" style={{ backgroundColor: activeTeam.color }}>
                     {activeTeam.short}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
-                  <MapPin size={12} className="text-amber-400" />
-                  <span>{activeStadium.name} ({activeStadium.city})</span>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-400 mt-0.5">
+                  <MapPin size={12} className="text-amber-400 shrink-0" />
+                  <span>{activeStadium.name}</span>
                   <span>•</span>
-                  <span className="text-amber-400 font-semibold">{activeStadium.soilType}</span>
+                  <span className="text-amber-300 font-medium">{activeStadium.soilType}</span>
+                  <span>•</span>
+                  <span className="text-emerald-400 font-medium">Par {activeStadium.avgFirstInnings}</span>
                 </div>
               </div>
             </div>
-
-            <div className="flex items-center gap-4 text-xs font-mono shrink-0">
-              <div>
-                <span className="text-gray-500 block text-[10px]">CAPACITY</span>
-                <span className="text-white font-bold">{activeStadium.capacity}</span>
-              </div>
-              <div>
-                <span className="text-gray-500 block text-[10px]">PAR SCORE</span>
-                <span className="text-emerald-400 font-bold">{activeStadium.avgFirstInnings}</span>
-              </div>
+          ) : (
+            <div className="flex items-center gap-2 text-xs text-gray-300">
+              <Shield size={15} className="text-amber-400 shrink-0" />
+              <span>Tap any franchise card below to inspect its home ground before confirming.</span>
             </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-200 font-medium">
+              {isScratch ? '₹120 Cr Cap • 0 Retained' : '₹125 Cr Cap • Official Rosters'}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-200 font-medium">
+              18–25 Players • Max 8 OS
+            </span>
           </div>
-        ) : (
-          <div className="mb-4 p-3 rounded-2xl border border-white/10 bg-slate-900/80 max-w-3xl mx-auto text-center text-xs text-gray-400 font-mono">
-            Tap any franchise below to inspect its home ground, then confirm at the bottom to start.
-          </div>
-        )}
+        </div>
 
         {/* 10 Franchises Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 max-w-6xl mx-auto">
           {teams.map((team) => {
             const isSelected = selectedTeam === team.id
             const stadium = STADIUMS[team.id] || STADIUMS.rcb
@@ -349,7 +329,7 @@ export default function SelectTeamPage() {
                 onMouseEnter={() => setHoveredTeam(team.id)}
                 onMouseLeave={() => setHoveredTeam(null)}
                 onClick={() => handleSelectCard(team.id)}
-                className={`gsap-team-card relative p-3 sm:p-4 rounded-2xl border transition-all duration-200 cursor-pointer text-left flex flex-col justify-between group hover:-translate-y-1 game-tap ${
+                className={`gsap-team-card relative p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer text-left flex flex-col justify-between group hover:-translate-y-1 game-tap ${
                   isSelected
                     ? 'bg-slate-800 shadow-2xl scale-[1.02]'
                     : 'border-white/10 bg-slate-900/90 hover:border-white/30 hover:bg-slate-800/80'
@@ -375,12 +355,12 @@ export default function SelectTeamPage() {
                     <TeamLogo teamId={team.id} size={28} />
                     <div className="flex items-center gap-1">
                       {existingCampaign && (
-                        <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[8px] font-black uppercase border border-amber-500/40">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold capitalize border border-amber-500/40">
                           {existingCampaign.currentPhase.replace('_', ' ')}
                         </span>
                       )}
                       <span 
-                        className="px-2 py-0.5 rounded text-[10px] font-black tracking-wider"
+                        className="px-2 py-0.5 rounded text-[10px] font-black tracking-wide"
                         style={{
                           backgroundColor: `${team.color}25`,
                           color: team.color,
@@ -393,25 +373,25 @@ export default function SelectTeamPage() {
                   </div>
 
                   {/* Team Name */}
-                  <h3 className="font-bold text-sm text-white leading-tight mb-1 group-hover:text-amber-300 transition-colors">
+                  <h3 className="font-bold text-sm text-white leading-snug mb-1 group-hover:text-amber-300 transition-colors">
                     {team.name}
                   </h3>
 
                   {/* Honors */}
-                  <div className="text-[11px] font-medium text-gray-400 mb-3 flex items-center gap-1">
-                    <Trophy size={11} className="text-amber-400" />
-                    {team.titles}
+                  <div className="text-[11px] text-gray-400 mb-3 flex items-center gap-1">
+                    <Trophy size={11} className="text-amber-400 shrink-0" />
+                    <span>{team.titles}</span>
                   </div>
                 </div>
 
                 {/* Stadium Fortress Footnote */}
-                <div className="pt-2.5 border-t border-white/5 text-[11px] text-gray-400">
-                  <div className="flex items-center gap-1 text-gray-300 font-semibold truncate">
+                <div className="pt-2 border-t border-white/10 text-[11px] text-gray-400">
+                  <div className="flex items-center gap-1 text-gray-200 font-medium truncate">
                     <MapPin size={10} className="text-emerald-400 shrink-0" />
                     <span className="truncate">{stadium.shortName}</span>
                   </div>
-                  <div className="text-[10px] text-gray-500 mt-0.5 truncate">
-                    {stadium.soilType} • {stadium.capacity}
+                  <div className="text-[10.5px] text-gray-400 mt-0.5 truncate">
+                    {stadium.soilType} • Par {stadium.avgFirstInnings}
                   </div>
                 </div>
               </div>
@@ -425,10 +405,10 @@ export default function SelectTeamPage() {
             type="button"
             disabled={!confirmedTeam}
             onClick={handleConfirmProceed}
-            className={`px-10 py-3.5 rounded-2xl font-display text-base sm:text-lg font-bold tracking-wider flex items-center gap-3 game-tap shadow-2xl ${
+            className={`px-8 py-3 rounded-2xl font-display text-sm sm:text-base font-bold tracking-wide flex items-center gap-2.5 game-tap shadow-2xl ${
               confirmedTeam
                 ? 'text-black cursor-pointer'
-                : 'bg-slate-800 text-gray-500 border border-white/10 cursor-not-allowed'
+                : 'bg-slate-800 text-gray-400 border border-white/10 cursor-not-allowed'
             }`}
             style={confirmedTeam ? {
               backgroundColor: confirmedTeam.color,
@@ -438,11 +418,11 @@ export default function SelectTeamPage() {
             <span>
               {confirmedTeam
                 ? isScratch
-                  ? `CONFIRM & ENTER DRAFT (${confirmedTeam.short})`
-                  : `CONFIRM & MANAGE ${confirmedTeam.short}`
-                : 'SELECT A FRANCHISE TO CONTINUE'}
+                  ? `Enter Draft with ${confirmedTeam.short}`
+                  : `Manage ${confirmedTeam.short}`
+                : 'Select a Franchise to Continue'}
             </span>
-            <ArrowRight size={20} />
+            <ArrowRight size={18} />
           </button>
         </div>
 

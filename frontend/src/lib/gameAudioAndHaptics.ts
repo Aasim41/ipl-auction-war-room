@@ -7,6 +7,11 @@ class ProceduralCricketAudio {
   private masterGain: GainNode | null = null;
   private muted: boolean = false;
   private isUnlocked: boolean = false;
+  private cachedRoarBuffer: AudioBuffer | null = null;
+  private cachedTransientBuffer: AudioBuffer | null = null;
+  private activeRoarGain: GainNode | null = null;
+  private activeRoarSrc: AudioBufferSourceNode | null = null;
+  private pendingTimeouts: Array<ReturnType<typeof setTimeout>> = [];
 
   constructor() {
     this.muted = false; // Enabled at full volume by default per user specification
@@ -57,6 +62,67 @@ class ProceduralCricketAudio {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    this.ensureBuffers();
+  }
+
+  private ensureBuffers() {
+    if (!this.ctx) return;
+    if (!this.cachedRoarBuffer) {
+      const len = Math.floor(this.ctx.sampleRate * 3.0);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const out = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        const swell = 0.84 + 0.16 * Math.sin(i / (this.ctx.sampleRate * 0.09));
+        out[i] = (b0 + b1 + b2 + white * 0.24) * 0.42 * swell;
+      }
+      this.cachedRoarBuffer = buf;
+    }
+    if (!this.cachedTransientBuffer) {
+      const len = Math.floor(this.ctx.sampleRate * 0.12);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const out = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        out[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      }
+      this.cachedTransientBuffer = buf;
+    }
+  }
+
+  /** Cancels delayed audio timers from rapid previous clicks so new clicks sound crystal clear */
+  public clearPendingMatchAudio() {
+    while (this.pendingTimeouts.length > 0) {
+      const tid = this.pendingTimeouts.shift();
+      if (tid) clearTimeout(tid);
+    }
+    if (this.ctx && this.activeRoarGain) {
+      try {
+        const t = this.ctx.currentTime;
+        this.activeRoarGain.gain.cancelScheduledValues(t);
+        this.activeRoarGain.gain.setValueAtTime(Math.max(0.001, this.activeRoarGain.gain.value), t);
+        this.activeRoarGain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+        const oldSrc = this.activeRoarSrc;
+        if (oldSrc) {
+          setTimeout(() => { try { oldSrc.stop(); } catch {} }, 55);
+        }
+      } catch {
+        // ignore
+      }
+      this.activeRoarGain = null;
+      this.activeRoarSrc = null;
+    }
+  }
+
+  private scheduleTimer(fn: () => void, delayMs: number) {
+    const tid = setTimeout(() => {
+      this.pendingTimeouts = this.pendingTimeouts.filter((id) => id !== tid);
+      fn();
+    }, delayMs);
+    this.pendingTimeouts.push(tid);
   }
 
   /**
@@ -159,38 +225,35 @@ class ProceduralCricketAudio {
       osc.start(now);
       osc.stop(now + 0.16);
 
-      // Layer B: High willow wood crack (transient noise burst)
-      const bufferSize = Math.floor(this.ctx.sampleRate * 0.045);
-      const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const output = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      // Layer B: High willow wood crack (cached transient noise burst for instant rapid replay)
+      this.ensureBuffers();
+      if (this.cachedTransientBuffer) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.cachedTransientBuffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(type === 'six' ? 1950 : 1680, now);
+        filter.Q.setValueAtTime(1.4, now);
+
+        const noiseGain = this.ctx.createGain();
+        const noiseVol = type === 'six' ? 0.68 : type === 'four' ? 0.6 : 0.42;
+        noiseGain.gain.setValueAtTime(noiseVol, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + (type === 'six' ? 0.06 : 0.04));
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(dest);
+        noise.start(now);
+        noise.stop(now + 0.07);
       }
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = noiseBuffer;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(type === 'six' ? 1950 : 1680, now);
-      filter.Q.setValueAtTime(1.4, now);
-
-      const noiseGain = this.ctx.createGain();
-      const noiseVol = type === 'six' ? 0.68 : type === 'four' ? 0.6 : 0.42;
-      noiseGain.gain.setValueAtTime(noiseVol, now);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + (type === 'six' ? 0.06 : 0.04));
-
-      noise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(dest);
-      noise.start(now);
-      noise.stop(now + 0.07);
     } catch {
       // Audio not permitted or unaccelerated
     }
   }
 
-  // 2. Crowd Roar / Stadium Atmosphere Surge (Loud, Immersive Wankhede Roar + Cheering Swells)
-  public playCrowdRoar(intensity: 'boundary' | 'six' | 'wicket' | 'cheer') {
+  // 2. Crowd Roar / Stadium Atmosphere Surge (Zero-allocation cached pink-noise buffer + claps)
+  public playCrowdRoar(intensity: 'boundary' | 'six' | 'wicket' | 'cheer', delaySec: number = 0) {
     if (this.muted) return;
     try {
       this.initContext();
@@ -198,73 +261,70 @@ class ProceduralCricketAudio {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      this.ensureBuffers();
+      if (!this.cachedRoarBuffer) return;
 
-      const now = this.ctx.currentTime + 0.005;
+      const now = this.ctx.currentTime + 0.005 + Math.max(0, delaySec);
       const dest = this.getDestination();
-      const duration = intensity === 'six' ? 2.6 : intensity === 'wicket' ? 2.5 : intensity === 'boundary' ? 1.9 : 1.3;
-      const bufferSize = Math.floor(this.ctx.sampleRate * duration);
-      const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const output = noiseBuffer.getChannelData(0);
+      const duration = intensity === 'six' ? 2.5 : intensity === 'wicket' ? 2.4 : intensity === 'boundary' ? 1.8 : 1.2;
 
-      // Rich multi-band stadium crowd roar + smooth cheering modulation
-      let b0 = 0, b1 = 0, b2 = 0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        const swell = 0.84 + 0.16 * Math.sin(i / (this.ctx.sampleRate * 0.09));
-        output[i] = (b0 + b1 + b2 + white * 0.25) * 0.42 * swell;
+      // Gently duck any previous crowd swell so back-to-back taps never pile up
+      if (this.activeRoarGain) {
+        try {
+          const prevT = this.ctx.currentTime;
+          this.activeRoarGain.gain.cancelScheduledValues(prevT);
+          this.activeRoarGain.gain.setValueAtTime(Math.max(0.001, this.activeRoarGain.gain.value), prevT);
+          this.activeRoarGain.gain.exponentialRampToValueAtTime(0.001, prevT + 0.045);
+          const oldSrc = this.activeRoarSrc;
+          if (oldSrc) {
+            setTimeout(() => { try { oldSrc.stop(); } catch {} }, 60);
+          }
+        } catch {}
       }
 
       const whiteNoise = this.ctx.createBufferSource();
-      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.buffer = this.cachedRoarBuffer;
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.Q.setValueAtTime(0.85, now);
       filter.frequency.setValueAtTime(620, now);
-      filter.frequency.exponentialRampToValueAtTime(intensity === 'six' ? 2050 : intensity === 'boundary' ? 1800 : 1650, now + 0.32);
+      filter.frequency.exponentialRampToValueAtTime(intensity === 'six' ? 2050 : intensity === 'boundary' ? 1800 : 1650, now + 0.3);
       filter.frequency.exponentialRampToValueAtTime(700, now + duration);
 
       const gain = this.ctx.createGain();
-      const peakVol = intensity === 'six' ? 0.68 : intensity === 'wicket' ? 0.62 : intensity === 'boundary' ? 0.56 : 0.42;
-      gain.gain.setValueAtTime(0.02, now);
-      gain.gain.linearRampToValueAtTime(peakVol, now + 0.26);
+      const peakVol = intensity === 'six' ? 0.68 : intensity === 'wicket' ? 0.64 : intensity === 'boundary' ? 0.56 : 0.42;
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(peakVol, now + 0.24);
       gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
       whiteNoise.connect(filter);
       filter.connect(gain);
       gain.connect(dest);
 
-      whiteNoise.start(now);
-      whiteNoise.stop(now + duration + 0.05);
+      this.activeRoarGain = gain;
+      this.activeRoarSrc = whiteNoise;
 
-      // Layer celebratory crowd clap bursts on Boundaries (4s & 6s)
-      if (intensity === 'boundary' || intensity === 'six') {
+      whiteNoise.start(now, 0, duration + 0.05);
+
+      // Layer celebratory crowd clap bursts on Boundaries (4s & 6s) and Wickets
+      if ((intensity === 'boundary' || intensity === 'six' || intensity === 'wicket') && this.cachedTransientBuffer) {
         const clapCount = intensity === 'six' ? 4 : 3;
         for (let c = 0; c < clapCount; c++) {
-          const t = now + 0.18 + c * 0.22;
-          const cLen = Math.floor(this.ctx.sampleRate * 0.05);
-          const cBuf = this.ctx.createBuffer(1, cLen, this.ctx.sampleRate);
-          const cOut = cBuf.getChannelData(0);
-          for (let j = 0; j < cLen; j++) {
-            cOut[j] = (Math.random() * 2 - 1) * (1 - j / cLen);
-          }
+          const t = now + 0.14 + c * 0.21;
           const cSrc = this.ctx.createBufferSource();
-          cSrc.buffer = cBuf;
+          cSrc.buffer = this.cachedTransientBuffer;
           const cFilt = this.ctx.createBiquadFilter();
           cFilt.type = 'bandpass';
           cFilt.Q.setValueAtTime(1.2, t);
           cFilt.frequency.setValueAtTime(1400 + c * 130, t);
           const cGain = this.ctx.createGain();
-          cGain.gain.setValueAtTime(intensity === 'six' ? 0.26 : 0.18, t);
+          cGain.gain.setValueAtTime(intensity === 'six' ? 0.28 : 0.2, t);
           cGain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
           cSrc.connect(cFilt);
           cFilt.connect(cGain);
           cGain.connect(dest);
-          cSrc.start(t);
-          cSrc.stop(t + 0.07);
+          cSrc.start(t, 0, 0.065);
         }
       }
     } catch {
@@ -272,7 +332,7 @@ class ProceduralCricketAudio {
     }
   }
 
-  // 3. Stumps Cartwheel & Timber Clatter
+  // 3. Stumps Cartwheel & Timber Hit Sound (Leather Impact + Resonant Ash-Wood Stumps + Flying Bails)
   public playStumpShatter() {
     if (this.muted) return;
     try {
@@ -281,75 +341,126 @@ class ProceduralCricketAudio {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      this.ensureBuffers();
 
       const now = this.ctx.currentTime + 0.005;
       const dest = this.getDestination();
 
-      // Sharp wooden timber strikes + resonant flying bail chime (filtered triangle + sine)
-      const woodLowpass = this.ctx.createBiquadFilter();
-      woodLowpass.type = 'lowpass';
-      woodLowpass.frequency.setValueAtTime(2200, now);
-      woodLowpass.connect(dest);
+      // A. Hard leather ball hitting solid timber (punchy wooden thwack)
+      const hitOsc = this.ctx.createOscillator();
+      const hitGain = this.ctx.createGain();
+      hitOsc.type = 'triangle';
+      hitOsc.frequency.setValueAtTime(235, now);
+      hitOsc.frequency.exponentialRampToValueAtTime(64, now + 0.09);
+      hitGain.gain.setValueAtTime(0.75, now);
+      hitGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      hitOsc.connect(hitGain);
+      hitGain.connect(dest);
+      hitOsc.start(now);
+      hitOsc.stop(now + 0.12);
 
-      [580, 820, 340, 2100].forEach((freq, idx) => {
+      if (this.cachedTransientBuffer) {
+        const crack = this.ctx.createBufferSource();
+        crack.buffer = this.cachedTransientBuffer;
+        const woodSnapFilter = this.ctx.createBiquadFilter();
+        woodSnapFilter.type = 'bandpass';
+        woodSnapFilter.frequency.setValueAtTime(1280, now);
+        woodSnapFilter.Q.setValueAtTime(2.6, now);
+        const crackGain = this.ctx.createGain();
+        crackGain.gain.setValueAtTime(0.85, now);
+        crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        crack.connect(woodSnapFilter);
+        woodSnapFilter.connect(crackGain);
+        crackGain.connect(dest);
+        crack.start(now, 0, 0.085);
+      }
+
+      // B. Tumbling hollow timber stumps + flying bails clatter
+      const woodBand = this.ctx.createBiquadFilter();
+      woodBand.type = 'bandpass';
+      woodBand.frequency.setValueAtTime(1120, now);
+      woodBand.Q.setValueAtTime(1.6, now);
+      woodBand.connect(dest);
+
+      [
+        { delay: 0.032, f0: 840, f1: 210, type: 'triangle' as OscillatorType, vol: 0.62 },
+        { delay: 0.088, f0: 1180, f1: 310, type: 'triangle' as OscillatorType, vol: 0.56 },
+        { delay: 0.145, f0: 590, f1: 140, type: 'triangle' as OscillatorType, vol: 0.52 },
+        { delay: 0.195, f0: 2380, f1: 1280, type: 'sine' as OscillatorType, vol: 0.36 },
+        { delay: 0.255, f0: 1920, f1: 980, type: 'sine' as OscillatorType, vol: 0.28 },
+      ].forEach((hit) => {
         if (!this.ctx) return;
-        const t = now + idx * 0.042;
+        const t = now + hit.delay;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-
-        osc.type = idx === 3 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(freq, t);
-        osc.frequency.exponentialRampToValueAtTime(idx === 3 ? 680 : 95, t + 0.15);
-
-        const vol = idx === 3 ? 0.42 : 0.56;
-        gain.gain.setValueAtTime(vol, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-
+        osc.type = hit.type;
+        osc.frequency.setValueAtTime(hit.f0, t);
+        osc.frequency.exponentialRampToValueAtTime(hit.f1, t + 0.11);
+        gain.gain.setValueAtTime(hit.vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
         osc.connect(gain);
-        gain.connect(woodLowpass);
-
+        gain.connect(woodBand);
         osc.start(t);
-        osc.stop(t + 0.22);
+        osc.stop(t + 0.15);
       });
     } catch {
       // Ignored
     }
   }
 
-  // 3b. Distinct Dismissal Sound 1: BOWLED (Timber rattle + flying bails + stadium roar)
+  // 3b. Distinct Dismissal Sound 1: BOWLED (Ball smashing timber stumps + flying bails + stadium roar)
   public playDismissalBowled() {
     this.playStumpShatter();
-    setTimeout(() => this.playCrowdRoar('wicket'), 180);
+    this.playCrowdRoar('wicket', 0.28);
   }
 
-  // 3c. Distinct Dismissal Sound 2: LBW (Heavy pad thud + umpire appeal howl + erupting crowd)
+  // 3c. Distinct Dismissal Sound 2: LBW (Deep padded leg-guard thud + urgent HOWZAT appeal + stadium roar)
   public playDismissalLbw() {
     if (this.muted) return;
     try {
       this.initContext();
       if (this.ctx) {
         if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        this.ensureBuffers();
         const now = this.ctx.currentTime + 0.005;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(150, now);
-        osc.frequency.exponentialRampToValueAtTime(52, now + 0.15);
-        gain.gain.setValueAtTime(0.75, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
-        osc.connect(gain);
-        gain.connect(this.getDestination());
-        osc.start(now);
-        osc.stop(now + 0.18);
+        const dest = this.getDestination();
+
+        // Deep heavy pad thud (completely distinct from wood/bat)
+        const padOsc = this.ctx.createOscillator();
+        const padGain = this.ctx.createGain();
+        padOsc.type = 'sine';
+        padOsc.frequency.setValueAtTime(118, now);
+        padOsc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+        padGain.gain.setValueAtTime(0.85, now);
+        padGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        padOsc.connect(padGain);
+        padGain.connect(dest);
+        padOsc.start(now);
+        padOsc.stop(now + 0.19);
+
+        if (this.cachedTransientBuffer) {
+          const puff = this.ctx.createBufferSource();
+          puff.buffer = this.cachedTransientBuffer;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(320, now);
+          const puffGain = this.ctx.createGain();
+          puffGain.gain.setValueAtTime(0.55, now);
+          puffGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          puff.connect(lp);
+          lp.connect(puffGain);
+          puffGain.connect(dest);
+          puff.start(now, 0, 0.1);
+        }
       }
     } catch {
       // Ignored
     }
-    setTimeout(() => this.playAppealHowzat(), 120);
-    setTimeout(() => this.playCrowdRoar('wicket'), 360);
+    this.scheduleTimer(() => this.playAppealHowzat(), 130);
+    this.playCrowdRoar('wicket', 0.45);
   }
 
-  // 3d. Distinct Dismissal Sound 3: CAUGHT & BOWLED (Sharp chip + reflex grab thwack + cheer)
+  // 3d. Distinct Dismissal Sound 3: CAUGHT & BOWLED (Sharp check-drive + reflex palm grab + crowd roar)
   public playDismissalCaughtAndBowled() {
     if (this.muted) return;
     try {
@@ -358,16 +469,15 @@ class ProceduralCricketAudio {
         if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
         const now = this.ctx.currentTime + 0.005;
         const dest = this.getDestination();
-        // Quick willow chip + clean leather catch slap into palms
-        [0, 0.17].forEach((offset, i) => {
+        [0, 0.18].forEach((offset, i) => {
           if (!this.ctx) return;
           const t = now + offset;
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
           osc.type = i === 0 ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(i === 0 ? 540 : 230, t);
-          osc.frequency.exponentialRampToValueAtTime(i === 0 ? 160 : 82, t + 0.08);
-          g.gain.setValueAtTime(0.62, t);
+          osc.frequency.setValueAtTime(i === 0 ? 540 : 210, t);
+          osc.frequency.exponentialRampToValueAtTime(i === 0 ? 160 : 75, t + 0.08);
+          g.gain.setValueAtTime(0.65, t);
           g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
           osc.connect(g);
           g.connect(dest);
@@ -378,40 +488,38 @@ class ProceduralCricketAudio {
     } catch {
       // Ignored
     }
-    setTimeout(() => this.playCrowdRoar('wicket'), 320);
+    this.playCrowdRoar('wicket', 0.32);
   }
 
-  // 3e. Distinct Dismissal Sound 4: CAUGHT (Crisp edge/crack + airborne whoosh + outfield catch snap + roar)
+  // 3e. Distinct Dismissal Sound 4: CAUGHT (Crisp edge/loft + rising stadium gasp + glove snap + huge wicket roar)
   public playDismissalCaught() {
     this.playWillowCrack('four');
-    setTimeout(() => this.playBallWhoosh(), 160);
-    if (!this.muted) {
-      setTimeout(() => {
-        try {
-          this.initContext();
-          if (!this.ctx) return;
-          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-          const now = this.ctx.currentTime + 0.005;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(280, now);
-          osc.frequency.exponentialRampToValueAtTime(95, now + 0.075);
-          gain.gain.setValueAtTime(0.68, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-          osc.connect(gain);
-          gain.connect(this.getDestination());
-          osc.start(now);
-          osc.stop(now + 0.095);
-        } catch {
-          // Ignored
-        }
-      }, 480);
-    }
-    setTimeout(() => this.playCrowdRoar('wicket'), 620);
+    this.scheduleTimer(() => this.playCrowdGasp(), 120);
+    this.scheduleTimer(() => {
+      if (this.muted) return;
+      try {
+        this.initContext();
+        if (!this.ctx) return;
+        this.ensureBuffers();
+        const now = this.ctx.currentTime + 0.005;
+        const dest = this.getDestination();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(78, now + 0.075);
+        gain.gain.setValueAtTime(0.72, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      } catch {}
+    }, 390);
+    this.playCrowdRoar('wicket', 0.50);
   }
 
-  // 3f. Distinct Dismissal Sound 5: STUMPED (Fast keeper glove snap + sharp single bail ping + appeal + roar)
+  // 3f. Distinct Dismissal Sound 5: STUMPED (Fast keeper glove snap + sharp bail ping + appeal + roar)
   public playDismissalStumped() {
     if (this.muted) return;
     try {
@@ -420,7 +528,6 @@ class ProceduralCricketAudio {
         if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
         const now = this.ctx.currentTime + 0.005;
         const dest = this.getDestination();
-        // Clean leather glove snap + crisp single stump-bail ping
         const lp = this.ctx.createBiquadFilter();
         lp.type = 'lowpass';
         lp.frequency.setValueAtTime(2000, now);
@@ -444,8 +551,8 @@ class ProceduralCricketAudio {
     } catch {
       // Ignored
     }
-    setTimeout(() => this.playAppealHowzat(), 140);
-    setTimeout(() => this.playCrowdRoar('wicket'), 320);
+    this.scheduleTimer(() => this.playAppealHowzat(), 140);
+    this.playCrowdRoar('wicket', 0.34);
   }
 
   // 3g. Distinct Dismissal Sound 6: RUN OUT (Direct hit wooden ping + urgent crowd gasp + roar)
@@ -471,8 +578,8 @@ class ProceduralCricketAudio {
     } catch {
       // Ignored
     }
-    setTimeout(() => this.playCrowdGasp(), 140);
-    setTimeout(() => this.playCrowdRoar('wicket'), 320);
+    this.scheduleTimer(() => this.playCrowdGasp(), 140);
+    this.playCrowdRoar('wicket', 0.34);
   }
 
   // 4. Subtle Ball Release / Whistle
@@ -614,8 +721,8 @@ class ProceduralCricketAudio {
     }
   }
 
-  // 4d. Stadium IPL Horn Fanfare (Warm Brass Triad Fanfare)
-  public playBoundaryHorn() {
+  // 4d. Stadium IPL Horn Fanfare (Distinct 3-note Four Sting vs 4-note Six Fanfare)
+  public playBoundaryHorn(type: 'four' | 'six' = 'six', delaySec: number = 0) {
     if (this.muted) return;
     try {
       this.initContext();
@@ -623,14 +730,14 @@ class ProceduralCricketAudio {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-      const now = this.ctx.currentTime + 0.005;
+      const now = this.ctx.currentTime + 0.005 + Math.max(0, delaySec);
       const dest = this.getDestination();
       const hornFilter = this.ctx.createBiquadFilter();
       hornFilter.type = 'lowpass';
-      hornFilter.frequency.setValueAtTime(1600, now);
+      hornFilter.frequency.setValueAtTime(type === 'six' ? 1650 : 1450, now);
       hornFilter.connect(dest);
 
-      const notes = [440, 554.37, 659.25, 880];
+      const notes = type === 'six' ? [440, 554.37, 659.25, 880] : [523.25, 659.25, 783.99];
       notes.forEach((freq, idx) => {
         if (!this.ctx) return;
         const t = now + idx * 0.085;
@@ -644,7 +751,7 @@ class ProceduralCricketAudio {
         overtone.frequency.setValueAtTime(freq * 2, t);
 
         gain.gain.setValueAtTime(0.01, t);
-        gain.gain.linearRampToValueAtTime(0.24, t + 0.02);
+        gain.gain.linearRampToValueAtTime(type === 'six' ? 0.24 : 0.18, t + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
 
         osc.connect(gain);
@@ -668,34 +775,31 @@ class ProceduralCricketAudio {
 
   public playDotPlayAndMiss() {
     this.playBallWhoosh();
-    setTimeout(() => this.playCrowdGasp(), 140);
+    this.scheduleTimer(() => this.playCrowdGasp(), 130);
   }
 
   public playDotRingStop() {
     this.playWillowCrack('single');
-    if (!this.muted) {
-      setTimeout(() => {
-        try {
-          this.initContext();
-          if (!this.ctx) return;
-          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-          const now = this.ctx.currentTime + 0.005;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(160, now);
-          osc.frequency.exponentialRampToValueAtTime(60, now + 0.06);
-          gain.gain.setValueAtTime(0.32, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-          osc.connect(gain);
-          gain.connect(this.getDestination());
-          osc.start(now);
-          osc.stop(now + 0.08);
-        } catch {
-          // Ignored
-        }
-      }, 260);
-    }
+    this.scheduleTimer(() => {
+      if (this.muted) return;
+      try {
+        this.initContext();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        const now = this.ctx.currentTime + 0.005;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(60, now + 0.06);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain);
+        gain.connect(this.getDestination());
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } catch {}
+    }, 240);
   }
 
   // 4e. Crowd Gasp (Play & Miss or Dot Pressure)

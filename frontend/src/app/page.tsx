@@ -517,24 +517,36 @@ export default function UnifiedTeamSelectHomePage() {
               </div>
             </div>
 
-            {/* Marquee Core Stars & Trophy Room Row */}
+            {/* Marquee Core Stars / Mode Info & Trophy Room Row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div className="p-2.5 rounded-xl bg-slate-950/70 border border-white/5">
-                <span className="text-[9px] font-mono font-bold text-gray-400 uppercase tracking-wider block mb-1 flex items-center gap-1">
-                  <Shield size={11} className="text-amber-400" />
-                  <span>Key Retained Stars</span>
-                </span>
-                <div className="flex flex-wrap gap-1">
-                  {activeFranchiseAI.untouchables.map((star, idx) => (
-                    <span 
-                      key={idx}
-                      className="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[10.5px] font-bold text-white flex items-center gap-1"
-                    >
-                      <Star size={9} className="text-amber-400 fill-amber-400" /> {star}
-                    </span>
-                  ))}
+              {selectedGameMode === 'scratch_inception' ? (
+                <div className="p-2.5 rounded-xl bg-slate-950/70 border border-emerald-500/20">
+                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block mb-1 flex items-center gap-1">
+                    <Sparkles size={11} />
+                    <span>New Team Draft Flow</span>
+                  </span>
+                  <p className="text-[11px] text-gray-300 leading-snug">
+                    No Trade Desk or Retain/Release. Pick 3 stars in the Draft, then sign your squad from the full DB Mega Auction.
+                  </p>
                 </div>
-              </div>
+              ) : (
+                <div className="p-2.5 rounded-xl bg-slate-950/70 border border-white/5">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1 flex items-center gap-1">
+                    <Shield size={11} className="text-amber-400" />
+                    <span>Key Retained Stars</span>
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {activeFranchiseAI.untouchables.map((star, idx) => (
+                      <span 
+                        key={idx}
+                        className="px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[10.5px] font-bold text-white flex items-center gap-1"
+                      >
+                        <Star size={9} className="text-amber-400 fill-amber-400" /> {star}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <Link
                 href="/trophies"
@@ -550,27 +562,12 @@ export default function UnifiedTeamSelectHomePage() {
                   </div>
                   <div className="min-w-0">
                     <div className="text-[11px] font-black text-white truncate">Trophy Cabinet</div>
-                    <div className="text-[9.5px] text-gray-400 font-mono truncate">Titles, Caps &amp; Honors</div>
+                    <div className="text-[10px] text-gray-400 truncate">Titles, Caps &amp; Honors</div>
                   </div>
                 </div>
                 <ChevronRight size={13} className="text-gray-400 group-hover:text-amber-400 shrink-0" />
               </Link>
             </div>
-
-            {/* Key Strengths (Compact Pill Row) */}
-            {activeFranchise.strengths && activeFranchise.strengths.length > 0 && (
-              <div className="mt-2 p-2 rounded-xl bg-slate-950/70 border border-white/5 flex flex-wrap items-center gap-1.5">
-                <Compass size={11} className="text-sky-400 shrink-0" />
-                {activeFranchise.strengths.map((str, sIdx) => (
-                  <span 
-                    key={sIdx}
-                    className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-gray-300 font-medium"
-                  >
-                    {str}
-                  </span>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Single High-Impact Primary CTA */}

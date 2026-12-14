@@ -44,7 +44,7 @@ import TeamLogo from './TeamLogo';
 import { lockOrientation } from '../lib/orientationManager';
 import { formatPlayerInitial } from '../lib/nameFormatter';
 import { useCampaignStore } from '../store/useCampaignStore';
-import { getDetailedPlayerRole, isPlayerSpinner, getEffectiveBattingSkill, getEffectiveBowlingSkill, calibrateT20Lineup } from '../lib/bowlerClassification';
+import { getDetailedPlayerRole, isPlayerSpinner, isLeftHandedBatter, getEffectiveBattingSkill, getEffectiveBowlingSkill, calibrateT20Lineup } from '../lib/bowlerClassification';
 import { getTeamTheme } from '../data/teamThemes';
 import { ImpactPlayerSubModal } from './ImpactPlayerSubModal';
 import { legalBallsToOversFloat, legalBallsToOversString } from '../lib/cricketMath';
@@ -500,7 +500,9 @@ export default function BallByBallMatchSimulator({
   const [simControlMode, setSimControlMode] = useState<'ball_by_ball' | 'full_over'>('ball_by_ball');
   const [bowlerCurrentSpellOvers, setBowlerCurrentSpellOvers] = useState<number>(0);
   const [isFreeHit, setIsFreeHit] = useState<boolean>(false);
+  const [wicketPauseActive, setWicketPauseActive] = useState<boolean>(false);
   const ballAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wicketModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Flowing Swipeable Tab Controllers
   const arenaTabsSwipe = useSwipeTabs<'arena' | 'scorecard'>(
@@ -532,7 +534,11 @@ export default function BallByBallMatchSimulator({
       if (e?.detail) setIsMuted(e.detail.isMuted);
     };
     window.addEventListener('auctionxi_sound_change', handleSoundChange);
-    return () => window.removeEventListener('auctionxi_sound_change', handleSoundChange);
+    return () => {
+      window.removeEventListener('auctionxi_sound_change', handleSoundChange);
+      if (ballAnimTimerRef.current) clearTimeout(ballAnimTimerRef.current);
+      if (wicketModalTimerRef.current) clearTimeout(wicketModalTimerRef.current);
+    };
   }, []);
 
   // Maintain Portrait Screen Orientation for ergonomic mobile gameplay
@@ -1270,6 +1276,7 @@ export default function BallByBallMatchSimulator({
       : { posture: 'normal' as AdaptiveBowlingPosture, hotZone: null, aggressionRatio: 0.45 };
 
     // Unified Competitive Coach/Umpire Ball Engine
+    const batterIsLeftHanded = isLeftHandedBatter(strikerObj);
     const outcome = computeBallOutcome(
       activeBatTactic,
       activeBowlTactic,
@@ -1287,17 +1294,11 @@ export default function BallByBallMatchSimulator({
           legalBallsBowled,
           isPlayerSpinner(bowler),
           activeBowlTactic,
-          Boolean(
-            strikerObj?.battingStyle?.toLowerCase().includes('left') ||
-            ['Rishabh Pant', 'Nicholas Pooran', 'Shivam Dube', 'Shikhar Dhawan', 'Ravindra Jadeja', 'Quinton de Kock', 'Abhishek Sharma', 'Rinku Singh', 'Devdutt Padikkal', 'Phil Salt', 'Travis Head'].some(n => striker?.includes(n))
-          ),
+          batterIsLeftHanded,
           activeBatTactic,
           liveAdaptive.posture
         ).fielders,
-        isLeftHanded: Boolean(
-          strikerObj?.battingStyle?.toLowerCase().includes('left') ||
-          ['Rishabh Pant', 'Nicholas Pooran', 'Shivam Dube', 'Shikhar Dhawan', 'Ravindra Jadeja', 'Quinton de Kock', 'Abhishek Sharma', 'Rinku Singh', 'Devdutt Padikkal', 'Phil Salt', 'Travis Head'].some(n => striker?.includes(n))
-        ),
+        isLeftHanded: batterIsLeftHanded,
         isUserBattingSide: isUserBatting
       }
     );
@@ -1323,18 +1324,21 @@ export default function BallByBallMatchSimulator({
     setLastShotTraj(shotZone);
     ballAnimTimerRef.current = setTimeout(() => setIsBallAnimating(false), 3100);
 
+    // Clear any stale audio timers from rapid clicking so every click sounds crisp
+    gameAudio.clearPendingMatchAudio();
+
     if (isExtra) {
       gameAudio.playAppealHowzat();
       triggerGameHaptic('medium');
     } else if (isSix) {
       gameAudio.playWillowCrack('six');
-      setTimeout(() => gameAudio.playCrowdRoar('six'), 160);
-      setTimeout(() => gameAudio.playBoundaryHorn(), 280);
+      gameAudio.playCrowdRoar('six', 0.14);
+      gameAudio.playBoundaryHorn('six', 0.25);
       triggerGameHaptic('six');
     } else if (isFour) {
       gameAudio.playWillowCrack('four');
-      setTimeout(() => gameAudio.playCrowdRoar('boundary'), 160);
-      setTimeout(() => gameAudio.playBoundaryHorn(), 280);
+      gameAudio.playCrowdRoar('boundary', 0.13);
+      gameAudio.playBoundaryHorn('four', 0.24);
       triggerGameHaptic('four');
     } else if (isWicket) {
       if (isRunOut) {
@@ -1353,7 +1357,7 @@ export default function BallByBallMatchSimulator({
       triggerGameHaptic('wicket');
     } else if (runs === 2 || runs === 3) {
       gameAudio.playWillowCrack('single');
-      setTimeout(() => gameAudio.playCrowdRoar('cheer'), 160);
+      gameAudio.playCrowdRoar('cheer', 0.14);
       triggerGameHaptic('light');
     } else if (runs === 1) {
       gameAudio.playWillowCrack('single');
@@ -1502,6 +1506,7 @@ export default function BallByBallMatchSimulator({
 
     // End of Legal Over (only triggers on legal 6th ball)
     const overJustEnded = isLegalDelivery && nextLegalBalls > 0 && nextLegalBalls % 6 === 0;
+    let shouldOpenBowlerModal = false;
     if (overJustEnded) {
       // Switch strike at end of over
       const temp = curStrikerIdx;
@@ -1526,7 +1531,7 @@ export default function BallByBallMatchSimulator({
         if (isUserBowling && spellResult.needsUserPick) {
           // Do not auto-pick a brand new bowler without user approval once operating spell quota completes
           setBowlerSelectionRequired(true);
-          setShowBowlerModal(true);
+          shouldOpenBowlerModal = true;
         } else {
           setCurrentBowlerIdx(spellResult.nextIdx);
           const nextName = currentBowlSquad[spellResult.nextIdx]?.name;
@@ -1537,15 +1542,14 @@ export default function BallByBallMatchSimulator({
       }
     }
 
-    if (isWicket && newTotalWickets < 10 && isUserBatting) {
-      const isLastBallWktMatchDone =
-        (currentInnings === 2 && chaseTarget !== null && newTotalRuns >= chaseTarget) ||
-        (isLegalDelivery && nextLegalBalls >= 120);
-      if (!isLastBallWktMatchDone) {
-        setDismissedBatterName(currentBatSquad[strikerIdx]?.name || 'Batter');
-        setDismissedBatterSlot(overJustEnded ? 'nonStriker' : 'striker');
-        setShowNextBatterModal(true);
-      }
+    const isLastBallWktMatchDone =
+      (currentInnings === 2 && chaseTarget !== null && newTotalRuns >= chaseTarget) ||
+      (isLegalDelivery && nextLegalBalls >= 120);
+    const shouldOpenNextBatterModal = Boolean(isWicket && newTotalWickets < 10 && isUserBatting && !isLastBallWktMatchDone);
+
+    if (shouldOpenNextBatterModal) {
+      setDismissedBatterName(currentBatSquad[strikerIdx]?.name || 'Batter');
+      setDismissedBatterSlot(overJustEnded ? 'nonStriker' : 'striker');
     }
 
     // Safety Assertions: ensure dismissed player is NEVER at crease if wickets < 10
@@ -1577,9 +1581,28 @@ export default function BallByBallMatchSimulator({
     const isTargetChased = currentInnings === 2 && chaseTarget !== null && newTotalRuns >= chaseTarget;
     const isAllOut = newTotalWickets >= 10;
     const isOversFinished = isLegalDelivery && nextLegalBalls >= 120;
+    const inningsShouldEnd = isTargetChased || isAllOut || isOversFinished;
 
-    if (isTargetChased || isAllOut || isOversFinished) {
-      handleInningsTransition(updatedInnings);
+    if (wicketModalTimerRef.current) {
+      clearTimeout(wicketModalTimerRef.current);
+      wicketModalTimerRef.current = null;
+    }
+
+    // Let full wicket animation play cleanly on the field BEFORE showing Next Batter / Innings / Result popup!
+    if (isWicket && (shouldOpenNextBatterModal || shouldOpenBowlerModal || inningsShouldEnd)) {
+      setWicketPauseActive(true);
+      wicketModalTimerRef.current = setTimeout(() => {
+        setWicketPauseActive(false);
+        if (inningsShouldEnd) {
+          handleInningsTransition(updatedInnings);
+        } else {
+          if (shouldOpenBowlerModal) setShowBowlerModal(true);
+          if (shouldOpenNextBatterModal) setShowNextBatterModal(true);
+        }
+      }, 1950);
+    } else {
+      if (shouldOpenBowlerModal) setShowBowlerModal(true);
+      if (inningsShouldEnd) handleInningsTransition(updatedInnings);
     }
   };
 
@@ -1824,16 +1847,16 @@ export default function BallByBallMatchSimulator({
     let commentary = '';
     let shotZone = { x: rawZone.x, y: rawZone.y, name: rawZone.name };
 
-    // Skill Differential using Role-Calibrated Batting vs Bowling skills
+    // Stat-Weighted Skill Differential: good career/2026 batters & bowlers shine noticeably in match outcomes
     const effBatter = ctx?.batterPower || 82;
     const effBowler = ctx?.bowlerPower || 82;
-    const skillEdge = (effBatter - effBowler) * 0.0025;
+    const skillEdge = (effBatter - effBowler) * 0.0042;
     const posture = ctx?.posture || 'normal';
     const isAggBat = batTactic === '4' || batTactic === '6' || batTactic === 'ATTACK' || batTactic === 'ATTACK_OVER' || batTactic === 'MAXIMUM';
     const isPassBat = batTactic === '0' || batTactic === '1' || batTactic === 'DEFEND' || batTactic === 'DEFEND_OVER';
 
-    let wicketMod = effBatter < 65 ? 0.08 : 0;
-    let shift = skillEdge;
+    let wicketMod = effBatter < 65 ? 0.08 : (effBowler >= 90 ? 0.018 : 0) - (effBatter >= 90 ? 0.014 : 0);
+    let shift = skillEdge + (effBatter >= 92 ? 0.025 : 0) - (effBowler >= 92 ? 0.02 : 0);
 
     let difficulty = effBatter < 65 ? 0.14 : 0;
     if (bowlTactic === 'YORKER' && isAggBat) {
@@ -2252,6 +2275,7 @@ export default function BallByBallMatchSimulator({
       );
       if (isUserBatting) setBowlingTactic(effectiveBowlTactic);
 
+      const overBatterIsLeftHanded = isLeftHandedBatter(strikerObj);
       const outcome = computeBallOutcome(
         effectiveBatTactic,
         effectiveBowlTactic,
@@ -2269,17 +2293,11 @@ export default function BallByBallMatchSimulator({
             curLegalBalls,
             isPlayerSpinner(bowler),
             effectiveBowlTactic,
-            Boolean(
-              strikerObj?.battingStyle?.toLowerCase().includes('left') ||
-              ['Rishabh Pant', 'Nicholas Pooran', 'Shivam Dube', 'Shikhar Dhawan', 'Ravindra Jadeja', 'Quinton de Kock', 'Abhishek Sharma', 'Rinku Singh', 'Devdutt Padikkal', 'Phil Salt', 'Travis Head'].some(n => strikerPlayer?.includes(n))
-            ),
+            overBatterIsLeftHanded,
             effectiveBatTactic,
             liveAdaptive.posture
           ).fielders,
-          isLeftHanded: Boolean(
-            strikerObj?.battingStyle?.toLowerCase().includes('left') ||
-            ['Rishabh Pant', 'Nicholas Pooran', 'Shivam Dube', 'Shikhar Dhawan', 'Ravindra Jadeja', 'Quinton de Kock', 'Abhishek Sharma', 'Rinku Singh', 'Devdutt Padikkal', 'Phil Salt', 'Travis Head'].some(n => strikerPlayer?.includes(n))
-          ),
+          isLeftHanded: overBatterIsLeftHanded,
           isUserBattingSide: isUserBatting
         }
       );
@@ -2695,15 +2713,9 @@ export default function BallByBallMatchSimulator({
   const battingTeamColor = battingTheme.primary;
   const bowlingTeamColor = bowlingTheme.primary;
 
-  const isStrikerLeftHanded = Boolean(
-    strikerPlayer?.battingStyle?.toLowerCase().includes('left') || 
-    ['Rishabh Pant', 'Nicholas Pooran', 'Shivam Dube', 'Shikhar Dhawan', 'Ravindra Jadeja', 'Quinton de Kock', 'Abhishek Sharma', 'Rinku Singh', 'Devdutt Padikkal', 'Phil Salt', 'Travis Head'].some(n => strikerPlayer?.name?.includes(n))
-  );
+  const isStrikerLeftHanded = isLeftHandedBatter(strikerPlayer);
 
-  const isBowlerSpinner = Boolean(
-    bowlerPlayer?.bowlingStyle?.toLowerCase().includes('spin') || bowlerPlayer?.role === 'SPIN' || 
-    ['Rashid Khan', 'Ravi Bishnoi', 'Yuzvendra Chahal', 'Kuldeep Yadav', 'Varun Chakaravarthy', 'Axar Patel', 'Ravindra Jadeja', 'Sunil Narine', 'R. Ashwin', 'Krunal Pandya', 'Suyash Sharma', 'Rahul Chahar', 'Noor Ahmad', 'Maheesh Theekshana', 'Wanindu Hasaranga'].some(n => bowlerPlayer?.name?.includes(n))
-  );
+  const isBowlerSpinner = isPlayerSpinner(bowlerPlayer);
 
   const adaptiveInfo = isUserBatting
     ? analyzeAdaptiveBowling(activeInnings, battingTactic)
@@ -3332,6 +3344,20 @@ export default function BallByBallMatchSimulator({
 
                 {/* ─── ARENA FIELD POV: HYPER-REALISTIC BROADCAST STADIUM GROUND & 22-YARD PITCH ─── */}
                 <div className="relative my-0.5 h-[380px] sm:h-[420px] md:h-[460px] shrink-0 rounded-2xl overflow-hidden border border-white/15 bg-[#06090e] shadow-2xl select-none">
+
+                  {/* Subtle Stance & Field Orientation Indicator (Confirms LHB/RHB Mirroring) */}
+                  <div className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-full bg-slate-950/85 border border-white/15 text-[9px] font-mono font-bold text-slate-200 backdrop-blur-sm pointer-events-none">
+                    {isStrikerLeftHanded ? '◀ OFF SIDE • LHB' : 'RHB • OFF SIDE ▶'}
+                  </div>
+
+                  {/* On-Field Bowled / LBW / Run-Out Wicket Celebration Badge BEFORE Modal Appears */}
+                  {isBallAnimating && (isWicketBowled || isWicketLBW || dismissalText.includes('run out')) && (
+                    <div className="absolute left-1/2 top-[67%] -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
+                      <span className="px-2.5 py-1 rounded-full bg-rose-600 border border-rose-300 text-white text-[9.5px] font-black uppercase tracking-wider shadow-xl">
+                        {isWicketBowled ? 'TIMBER! BOWLED!' : isWicketLBW ? 'LBW • OUT!' : 'RUN OUT!'}
+                      </span>
+                    </div>
+                  )}
                   
                   {/* SVG Stadium Field Turf & Marking Rings */}
                   <svg className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox="0 0 1000 600">
@@ -3494,12 +3520,21 @@ export default function BallByBallMatchSimulator({
                       <rect x="492" y="484" width="20" height="2.5" rx="0.6" fill="#fef08a" stroke="#b45309" strokeWidth="0.3" />
                     </g>
                     {isBallAnimating && isWicketBowledOrLBW && (
-                      <circle cx="501" cy="476" r="18" fill="#f43f5e" fillOpacity="0.25" stroke="#fb7185" strokeWidth="2.5" className="animate-ping" />
+                      <>
+                        <circle cx="501" cy="476" r="22" fill="#f43f5e" fillOpacity="0.28" stroke="#fb7185" strokeWidth="2.8" className="animate-ping" />
+                        {/* Flying scattered bails for bowled/stumped */}
+                        {(isWicketBowled || isWicketStumped) && (
+                          <g className="animate-stump-scatter">
+                            <rect x="478" y="458" width="12" height="2.6" rx="1" fill="#fde047" transform="rotate(-28 484 459)" />
+                            <rect x="514" y="456" width="12" height="2.6" rx="1" fill="#fde047" transform="rotate(34 520 457)" />
+                          </g>
+                        )}
+                      </>
                     )}
-                    {/* Bat Swing Arc Flash on Scoring Connection */}
+                    {/* Bat Swing Arc Flash on Scoring Connection (Mirrored for LHB/RHB) */}
                     {isBallAnimating && !lastBall?.isExtra && !isWicketBowledOrLBW && (
                       <path
-                        d="M 480 456 Q 504 432 526 446"
+                        d={isStrikerLeftHanded ? 'M 520 456 Q 496 432 474 446' : 'M 480 456 Q 504 432 526 446'}
                         fill="none"
                         stroke={lastBall?.isSix ? '#fbbf24' : lastBall?.isFour ? '#38bdf8' : '#ffffff'}
                         strokeWidth="4"
@@ -3525,30 +3560,46 @@ export default function BallByBallMatchSimulator({
                         <line x1="500" y1="450" x2="900" y2="410" stroke="#ffffff" strokeWidth="1.2" strokeDasharray="4 4" strokeOpacity="0.35" />
                         <line x1="500" y1="450" x2="800" y2="535" stroke="#ffffff" strokeWidth="1.2" strokeDasharray="4 4" strokeOpacity="0.35" />
 
-                        {/* Zone Labels with subtle dark pills for maximum readability */}
+                        {/* Zone Labels aligned strictly with active Batter Handedness (RHB: Off=Right, LHB: Off=Left) */}
                         <rect x="145" y="538" width="80" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
-                        <text x="185" y="551" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">THIRD MAN</text>
+                        <text x="185" y="551" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                          {isStrikerLeftHanded ? 'THIRD MAN' : 'FINE LEG'}
+                        </text>
 
-                        <rect x="35" y="398" width="55" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
-                        <text x="62" y="411" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">POINT</text>
+                        <rect x="28" y="398" width="76" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
+                        <text x="66" y="411" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                          {isStrikerLeftHanded ? 'POINT' : 'SQUARE LEG'}
+                        </text>
 
-                        <rect x="75" y="185" width="60" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
-                        <text x="105" y="198" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">COVER</text>
+                        <rect x="65" y="185" width="80" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
+                        <text x="105" y="198" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                          {isStrikerLeftHanded ? 'COVER' : 'MID-WICKET'}
+                        </text>
 
                         <rect x="315" y="48" width="75" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
-                        <text x="352" y="61" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">LONG-OFF</text>
+                        <text x="352" y="61" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                          {isStrikerLeftHanded ? 'LONG-OFF' : 'LONG-ON'}
+                        </text>
 
                         <rect x="610" y="48" width="75" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
-                        <text x="647" y="61" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">LONG-ON</text>
+                        <text x="647" y="61" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                          {isStrikerLeftHanded ? 'LONG-ON' : 'LONG-OFF'}
+                        </text>
 
                         <rect x="850" y="185" width="80" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
-                        <text x="890" y="198" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">MID-WICKET</text>
+                        <text x="890" y="198" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                          {isStrikerLeftHanded ? 'MID-WICKET' : 'COVER'}
+                        </text>
 
                         <rect x="890" y="398" width="85" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
-                        <text x="932" y="411" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">SQUARE LEG</text>
+                        <text x="932" y="411" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                          {isStrikerLeftHanded ? 'SQUARE LEG' : 'POINT'}
+                        </text>
 
-                        <rect x="765" y="538" width="75" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
-                        <text x="802" y="551" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">FINE LEG</text>
+                        <rect x="765" y="538" width="80" height="18" rx="4" fill="#020617" fillOpacity="0.8" stroke="#ffffff" strokeWidth="0.5" strokeOpacity="0.2" />
+                        <text x="805" y="551" fill="#cbd5e1" fontSize="9.5" fontWeight="900" fontFamily="monospace" textAnchor="middle">
+                          {isStrikerLeftHanded ? 'FINE LEG' : 'THIRD MAN'}
+                        </text>
 
                         {/* Wagon Wheel Rays: Strictly Singles (1), Doubles (2), Fours (4), Sixes (6) */}
                         {wagonWheelShots.map((b, bIdx) => {
@@ -3987,11 +4038,11 @@ export default function BallByBallMatchSimulator({
                           triggerGameHaptic('light');
                           executeBall(b.val as BattingTactic);
                         }}
-                        disabled={matchDone}
+                        disabled={matchDone || wicketPauseActive}
                         style={b.val === '6' || b.val === '4' ? {
                           borderColor: battingTheme.cardBorder,
                         } : {}}
-                        className={`py-2.5 px-1 rounded-xl text-center border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-md ${b.color} hover:brightness-125`}
+                        className={`py-2.5 px-1 rounded-xl text-center border flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-md ${b.color} hover:brightness-125 disabled:opacity-50 disabled:cursor-not-allowed`}
                       >
                         <span className="text-sm font-black font-mono leading-none">{b.label}</span>
                       </button>
@@ -4002,21 +4053,21 @@ export default function BallByBallMatchSimulator({
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
                       onClick={() => handleSimulateOver('DEFEND_OVER', undefined)}
-                      disabled={matchDone}
-                      className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
+                      disabled={matchDone || wicketPauseActive}
+                      className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
                       <div className="text-xs font-bold text-gray-200">Defend Over</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver('NORMAL_OVER', undefined)}
-                      disabled={matchDone}
-                      className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
+                      disabled={matchDone || wicketPauseActive}
+                      className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
                       <div className="text-xs font-bold text-emerald-300">Normal Over</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver('ATTACK_OVER', undefined)}
-                      disabled={matchDone}
+                      disabled={matchDone || wicketPauseActive}
                       style={{
                         backgroundColor: battingTheme.pillBg,
                         color: battingTheme.pillText,
@@ -4036,8 +4087,8 @@ export default function BallByBallMatchSimulator({
                         triggerGameHaptic('light');
                         executeBall('DEFEND');
                       }}
-                      disabled={matchDone}
-                      className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-sky-500/40 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
+                      disabled={matchDone || wicketPauseActive}
+                      className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-sky-500/40 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
                       <div className="text-xs font-bold text-sky-300">Defensive Line</div>
                     </button>
@@ -4046,8 +4097,8 @@ export default function BallByBallMatchSimulator({
                         triggerGameHaptic('light');
                         executeBall('NORMAL');
                       }}
-                      disabled={matchDone}
-                      className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-emerald-500/40 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
+                      disabled={matchDone || wicketPauseActive}
+                      className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-emerald-500/40 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
                       <div className="text-xs font-bold text-emerald-300">Good Length</div>
                     </button>
@@ -4056,7 +4107,7 @@ export default function BallByBallMatchSimulator({
                         triggerGameHaptic('light');
                         executeBall('ATTACK');
                       }}
-                      disabled={matchDone}
+                      disabled={matchDone || wicketPauseActive}
                       style={{
                         backgroundColor: bowlingTheme.pillBg,
                         color: bowlingTheme.pillText,
@@ -4071,21 +4122,21 @@ export default function BallByBallMatchSimulator({
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
                       onClick={() => handleSimulateOver(undefined, 'DEFEND')}
-                      disabled={matchDone}
-                      className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
+                      disabled={matchDone || wicketPauseActive}
+                      className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
                       <div className="text-xs font-bold text-sky-300">Defend Over</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver(undefined, 'NORMAL')}
-                      disabled={matchDone}
-                      className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm"
+                      disabled={matchDone || wicketPauseActive}
+                      className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
                       <div className="text-xs font-bold text-emerald-300">Normal Over</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver(undefined, 'ATTACK')}
-                      disabled={matchDone}
+                      disabled={matchDone || wicketPauseActive}
                       style={{
                         backgroundColor: bowlingTheme.pillBg,
                         color: bowlingTheme.pillText,

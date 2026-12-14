@@ -111,19 +111,17 @@ export default function GameModeSelectionModal({
         className="relative w-full max-w-3xl bg-slate-900/95 border border-white/15 rounded-3xl p-4 sm:p-7 shadow-2xl flex flex-col gap-4 overflow-hidden my-auto max-h-[96vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header: Purely Method to Play */}
+        {/* Modal Header */}
         <div className="relative z-10 flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg">
               <Trophy size={20} className="text-slate-950 fill-slate-950" />
             </div>
             <div>
-              <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono">
-                METHOD TO PLAY
-              </span>
-              <h2 className="text-lg sm:text-2xl font-black font-display text-white mt-0.5">
-                HOW DO YOU WANT TO PLAY?
+              <h2 className="text-lg sm:text-2xl font-black font-display text-white">
+                Choose Game Mode
               </h2>
+              <p className="text-xs text-gray-400">Pick how you want to build your franchise</p>
             </div>
           </div>
 
@@ -138,11 +136,6 @@ export default function GameModeSelectionModal({
             <X size={16} />
           </button>
         </div>
-
-        {/* Context Note */}
-        <p className="text-xs text-gray-300 font-mono leading-relaxed shrink-0">
-          Select your tournament game mode below. You will choose your franchise and review stadium pitch analytics on the next screen.
-        </p>
 
         {/* Mobile Segmented Toggle */}
         <div className="md:hidden flex items-center gap-1 bg-slate-950 p-1 rounded-2xl border border-white/10 shrink-0">
@@ -197,97 +190,91 @@ export default function GameModeSelectionModal({
                     <h3 className="text-base sm:text-lg font-black text-white font-display">
                       Play Official Squads
                     </h3>
-                    <p className="text-[10px] text-amber-300 font-mono font-bold">
-                      Official 2026/27 Retained Rosters
+                    <p className="text-[11px] text-amber-300 font-medium">
+                      2026/27 Retained Rosters • ₹125 Cr Cap
                     </p>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-mono font-bold">
-                  SEASON MODE
-                </span>
               </div>
 
               <p className="text-xs text-gray-300 leading-relaxed">
-                Take command of any real franchise with their official retained stars and marquee signings. Engage in mid-season player trades, finalize your 6-player retention ledger, patch squad holes in the mini-auction, and compete for the trophy.
+                Start with a franchise&apos;s real squad, swap stars in the trade window, release players to free purse, and patch gaps in the Mini-Auction.
               </p>
 
-              {/* Sequential Phase Roadmap */}
-              <div className="space-y-1.5 text-[11px] font-mono text-gray-300 bg-slate-900/80 p-3 rounded-2xl border border-white/5">
-                <div className="flex items-center gap-2 text-emerald-300">
-                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
-                  <span>1. Player Trading Desk (10 Franchises)</span>
+              {/* Clean Sequential Path */}
+              <div className="space-y-1.5 text-xs text-gray-200 bg-slate-900/80 p-3 rounded-2xl border border-white/5">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={14} className="shrink-0 text-amber-400" />
+                  <span>1. Trade Window across 10 teams</span>
                 </div>
-                <div className="flex items-center gap-2 text-emerald-300">
-                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
-                  <span>2. Retain & Release (Reclaim Purse)</span>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={14} className="shrink-0 text-amber-400" />
+                  <span>2. Retain &amp; Release to reclaim purse</span>
                 </div>
-                <div className="flex items-center gap-2 text-emerald-300">
-                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
-                  <span>3. Mini-Auction Live Bidding Arena</span>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={14} className="shrink-0 text-amber-400" />
+                  <span>3. Mini-Auction against rival bots</span>
                 </div>
-                <div className="flex items-center gap-2 text-emerald-300">
-                  <CheckCircle2 size={13} className="shrink-0 text-emerald-400" />
-                  <span>4. Playing 11 Tactics & 74-Match Schedule</span>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={14} className="shrink-0 text-amber-400" />
+                  <span>4. Select 12 &amp; play the 74-match season</span>
                 </div>
               </div>
             </div>
 
             <button
               onClick={handleChooseOfficialMode}
-              className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 active:scale-95 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition-all"
+              className="w-full py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer transition-all"
             >
               <span>Play Official Squads</span>
               <ArrowRight size={15} />
             </button>
           </div>
 
-          {/* ─── OPTION 2: BUILD FROM SCRATCH ─── */}
+          {/* ─── OPTION 2: BUILD FROM SCRATCH / NEW TEAM DRAFT ─── */}
           <div 
-            className={`p-4 sm:p-5 rounded-3xl bg-slate-950/80 border border-sky-500/40 flex flex-col justify-between gap-4 shadow-xl transition-all ${
+            className={`p-4 sm:p-5 rounded-3xl bg-slate-950/80 border border-emerald-500/40 flex flex-col justify-between gap-4 shadow-xl transition-all ${
               activeTab === 'scratch' ? 'flex' : 'hidden md:flex'
             }`}
           >
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
-                    <Zap size={20} />
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <Sparkles size={20} />
                   </div>
                   <div>
                     <h3 className="text-base sm:text-lg font-black text-white font-display">
-                      Build From Scratch
+                      New Team Draft
                     </h3>
-                    <p className="text-[10px] text-sky-300 font-mono font-bold">
-                      Inaugural Draft + Full Mega Auction
+                    <p className="text-[11px] text-emerald-300 font-medium">
+                      Build From Scratch • ₹120 Cr Cap
                     </p>
                   </div>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-mono font-bold">
-                  ₹120 CR CAP
-                </span>
               </div>
 
               <p className="text-xs text-gray-300 leading-relaxed">
-                Build your franchise dynasty from ground zero. All 10 teams start with zero players and ₹120.0 Cr. Experience the historic 3-round Foundation Draft to lock in your core talismans, followed by a full 200+ player Mega Auction.
+                Every franchise starts with zero players. Skip trades and retentions, draft 3 marquee icons first, then bid for all remaining DB players in the Mega Auction.
               </p>
 
-              {/* Sequential Phase Roadmap */}
-              <div className="space-y-1.5 text-[11px] font-mono text-gray-300 bg-slate-900/80 p-3 rounded-2xl border border-white/5">
-                <div className="flex items-center gap-2 text-sky-300">
-                  <Zap size={13} className="shrink-0 text-sky-400" />
-                  <span>1. Foundation Draft (Icon, Marquee, Anchor)</span>
+              {/* Clean Sequential Path */}
+              <div className="space-y-1.5 text-xs text-gray-200 bg-slate-900/80 p-3 rounded-2xl border border-white/5">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={14} className="shrink-0 text-emerald-400" />
+                  <span>1. No Trade &amp; No Retain/Release needed</span>
                 </div>
-                <div className="flex items-center gap-2 text-sky-300">
-                  <Zap size={13} className="shrink-0 text-sky-400" />
-                  <span>2. ₹120 Cr Full Mega Auction (10 Teams)</span>
+                <div className="flex items-center gap-2">
+                  <Zap size={14} className="shrink-0 text-emerald-400" />
+                  <span>2. 3-Round Foundation Draft (Icon, Marquee, Anchor)</span>
                 </div>
-                <div className="flex items-center gap-2 text-sky-300">
-                  <Zap size={13} className="shrink-0 text-sky-400" />
-                  <span>3. Dynamic Playing 11 (Bat-First vs Bowl-First)</span>
+                <div className="flex items-center gap-2">
+                  <Zap size={14} className="shrink-0 text-emerald-400" />
+                  <span>3. ₹120 Cr Full DB Mega Auction</span>
                 </div>
-                <div className="flex items-center gap-2 text-sky-300">
-                  <Zap size={13} className="shrink-0 text-sky-400" />
-                  <span>4. 74-Match Championship Simulator</span>
+                <div className="flex items-center gap-2">
+                  <Zap size={14} className="shrink-0 text-emerald-400" />
+                  <span>4. Select 12 &amp; play the 74-match season</span>
                 </div>
               </div>
             </div>
@@ -297,7 +284,7 @@ export default function GameModeSelectionModal({
               className="w-full py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all"
             >
               <Sparkles size={15} />
-              <span>Build From Scratch</span>
+              <span>Enter New Team Draft</span>
               <ArrowRight size={15} />
             </button>
           </div>
