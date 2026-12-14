@@ -804,6 +804,18 @@ export default function MiniAuctionPage() {
     })
   }, [auctionPool, poolSearch, poolRoleFilter, campaign?.mode])
 
+  const poolIndexById = useMemo(() => {
+    const map = new Map<string, number>()
+    auctionPool.forEach((ap, idx) => map.set(ap.id, idx))
+    return map
+  }, [auctionPool])
+
+  const soldByPlayerId = useMemo(() => {
+    const map = new Map<string, { player: DynamicAuctionPlayer; winner: string; price: number }>()
+    soldLog.forEach((s) => map.set(s.player.id, s))
+    return map
+  }, [soldLog])
+
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -1596,9 +1608,9 @@ export default function MiniAuctionPage() {
                     </div>
                   ) : (
                     filteredAuctionPool.map((p, pIdx) => {
-                      const originalIndex = auctionPool.findIndex((ap) => ap.id === p.id)
+                      const originalIndex = poolIndexById.get(p.id) ?? pIdx
                       const isLiveNow = originalIndex === currentIndex
-                      const soldRecord = soldLog.find((s) => s.player.id === p.id)
+                      const soldRecord = soldByPlayerId.get(p.id)
 
                       return (
                         <div
@@ -1869,7 +1881,7 @@ export default function MiniAuctionPage() {
         </div>
       )}
 
-      {/* MODAL 2: Full 64-Player Auction Pool Grid */}
+      {/* MODAL 2: Full Expanded Auction Pool Grid */}
       {showFullPoolModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto touch-pan-y">
           <div className="p-3 sm:p-5 rounded-2xl sm:rounded-3xl bg-slate-900 border border-white/15 max-w-4xl w-full max-h-[96dvh] flex flex-col shadow-2xl relative animate-scale-up">
@@ -1925,9 +1937,9 @@ export default function MiniAuctionPage() {
             <div className="flex-1 overflow-y-auto space-y-2 pr-1">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {filteredAuctionPool.map((p, pIdx) => {
-                  const originalIndex = auctionPool.findIndex((ap) => ap.id === p.id)
+                  const originalIndex = poolIndexById.get(p.id) ?? pIdx
                   const isLiveNow = originalIndex === currentIndex
-                  const soldRecord = soldLog.find((s) => s.player.id === p.id)
+                  const soldRecord = soldByPlayerId.get(p.id)
 
                   return (
                     <div

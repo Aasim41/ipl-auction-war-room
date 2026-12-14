@@ -3083,13 +3083,13 @@ export function generateDynamicAuctionPool(
     'axar patel', 'kuldeep yadav', 'tristan stubbs',
     'nicholas pooran', 'mayank yadav', 'ravi bishnoi',
     'rashid khan', 'sai sudharsan', 'shashank singh', 'prabhsimran singh',
-    'rajat patidar', 'matheesha pathirana', 'shivam dube', 'tilak varma',
+    'rajat patidar', 'shivam dube', 'tilak varma',
     'harshit rana', 'ramandeep singh', 'nitish kumar reddy', 'ayush badoni',
     'phil salt', 'venkatesh iyer', 'shreyas iyer', 'rishabh pant',
     'kl rahul', 'jos buttler', 'arshdeep singh', 'yuzvendra chahal', 'mohammed siraj',
-    'mitchell starc', 'trent boult', 'mohammed shami', 'jofra archer', 'david miller',
+    'mitchell starc', 'mohammed shami', 'jofra archer', 'david miller',
     'ishan kishan', 'marcus stoinis', 'sam curran',
-    'liam livingstone', 'quinton de kock', 'anrich nortje', 'kagiso rabada'
+    'liam livingstone', 'quinton de kock', 'kagiso rabada'
   ])
 
   // Collect active names from ALL rival teams so players currently on team rosters are NOT added to the auction pool!
@@ -3215,6 +3215,44 @@ export function generateDynamicAuctionPool(
         formerTeam: mp.formerTeam,
         statsSummary: mp.reason,
         releaseReason: 'Mega Auction Open Lot'
+      })
+    }
+  })
+
+  // 5. Add Unattached Draft Prospects not currently on any active roster
+  INAUGURAL_DRAFT_POOL.forEach((dp, idx) => {
+    if (canEnterOfficialAuction(dp.name)) {
+      markOccupied(dp.name)
+      pool.push({
+        id: `prospect_${idx + 1}`,
+        name: dp.name,
+        role: dp.role,
+        nationality: dp.nationality,
+        is_overseas: dp.is_overseas,
+        basePrice: getStatAdjustedBasePrice({ name: dp.name, role: dp.role, powerIndex: dp.powerIndex }),
+        powerIndex: dp.powerIndex,
+        formerTeam: dp.iplHeritage,
+        statsSummary: dp.tacticalTag,
+        releaseReason: 'Open Draft Prospect Lot'
+      })
+    }
+  })
+
+  // 6. Expand Mini-Auction Pool with Remaining Verified DB Players not currently on any active roster
+  EXTRA_DB_PLAYERS.forEach((dbp) => {
+    if (canEnterOfficialAuction(dbp.name)) {
+      markOccupied(dbp.name)
+      pool.push({
+        id: dbp.player_id,
+        name: dbp.name,
+        role: dbp.role,
+        nationality: dbp.nationality,
+        is_overseas: dbp.is_overseas,
+        basePrice: getStatAdjustedBasePrice({ name: dbp.name, role: dbp.role, Power_Index: dbp.Power_Index }),
+        powerIndex: dbp.Power_Index,
+        formerTeam: 'Auction DB',
+        statsSummary: dbp.statsSummary,
+        releaseReason: 'Full DB Registered Lot'
       })
     }
   })
