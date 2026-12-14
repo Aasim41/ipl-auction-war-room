@@ -59,25 +59,6 @@ export interface PlayerCareerStats {
 }
 
 export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
-  "a manohar": {
-    "debutYear": 2022,
-    "lastYear": 2025,
-    "seasons": 4,
-    "teams": "Gujarat Titans, Sunrisers Hyderabad",
-    "batting": {
-      "inns": 20,
-      "notOuts": 1,
-      "runs": 292,
-      "hs": 43,
-      "avg": 15.37,
-      "sr": 124.3,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 23,
-      "sixes": 14
-    },
-    "statsScope": "IPL"
-  },
   "a mishra": {
     "debutYear": 2008,
     "lastYear": 2024,
@@ -915,52 +896,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "bowlAvg": 25.93,
       "bowlSr": 15.5
     }
-  },
-  "am ghazanfar": {
-    "debutYear": 2026,
-    "lastYear": 2026,
-    "seasons": 1,
-    "teams": "Mumbai Indians",
-    "batting": {
-      "inns": 1,
-      "notOuts": 1,
-      "runs": 2,
-      "hs": 2,
-      "avg": 2.0,
-      "sr": 66.7,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 0,
-      "sixes": 0
-    },
-    "bowling": {
-      "inns": 11,
-      "wkts": 15,
-      "econ": 10.02,
-      "avg": 25.93,
-      "sr": 15.5,
-      "best": "17/2",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "ipl2026": {
-      "mat": 11,
-      "runs": 2,
-      "hs": "2*",
-      "batAvg": 0.0,
-      "batSr": 66.7,
-      "fifties": 0,
-      "hundreds": 0,
-      "fours": 0,
-      "sixes": 0,
-      "wkts": 15,
-      "econ": 10.01,
-      "bbi": "17/2",
-      "bowlAvg": 25.93,
-      "bowlSr": 15.5
-    },
-    "statsScope": "IPL"
   },
   "aman bhadoriya": {
     "country": "India",
@@ -2990,36 +2925,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
     "seasons": 0,
     "uncappedProspect": true
   },
-  "c sakariya": {
-    "debutYear": 2021,
-    "lastYear": 2025,
-    "seasons": 4,
-    "teams": "Rajasthan Royals, Delhi Capitals, Kolkata Knight Riders",
-    "batting": {
-      "inns": 7,
-      "notOuts": 1,
-      "runs": 20,
-      "hs": 7,
-      "avg": 3.33,
-      "sr": 64.5,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 3,
-      "sixes": 0
-    },
-    "bowling": {
-      "inns": 20,
-      "wkts": 20,
-      "econ": 8.44,
-      "avg": 29.95,
-      "sr": 21.3,
-      "best": "3W",
-      "threeW": 2,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
   "cameron green": {
     "debutYear": 2023,
     "lastYear": 2026,
@@ -4273,66 +4178,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "fiveW": 0
     }
   },
-  "dj hooda": {
-    "debutYear": 2015,
-    "lastYear": 2025,
-    "seasons": 11,
-    "teams": "Rajasthan Royals, Sunrisers Hyderabad, Punjab Kings, Lucknow Super Giants, Chennai Super Kings",
-    "batting": {
-      "inns": 101,
-      "notOuts": 16,
-      "runs": 1496,
-      "hs": 64,
-      "avg": 17.6,
-      "sr": 127.6,
-      "hundreds": 0,
-      "fifties": 8,
-      "fours": 98,
-      "sixes": 62
-    },
-    "bowling": {
-      "inns": 34,
-      "wkts": 10,
-      "econ": 8.64,
-      "avg": 46.8,
-      "sr": 32.5,
-      "best": "2W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
-  "dj mitchell": {
-    "debutYear": 2022,
-    "lastYear": 2024,
-    "seasons": 2,
-    "teams": "Rajasthan Royals, Chennai Super Kings",
-    "batting": {
-      "inns": 15,
-      "notOuts": 2,
-      "runs": 351,
-      "hs": 63,
-      "avg": 27.0,
-      "sr": 131.5,
-      "hundreds": 0,
-      "fifties": 2,
-      "fours": 28,
-      "sixes": 10
-    },
-    "bowling": {
-      "inns": 4,
-      "wkts": 1,
-      "econ": 11.67,
-      "avg": 70.0,
-      "sr": 36.0,
-      "best": "1W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
   "dj willey": {
     "debutYear": 2018,
     "lastYear": 2023,
@@ -4406,25 +4251,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "bbi": "14/1",
       "bowlAvg": 41.0,
       "bowlSr": 18.0
-    },
-    "statsScope": "IPL"
-  },
-  "dp conway": {
-    "debutYear": 2022,
-    "lastYear": 2025,
-    "seasons": 3,
-    "teams": "Chennai Super Kings",
-    "batting": {
-      "inns": 28,
-      "notOuts": 3,
-      "runs": 1080,
-      "hs": 92,
-      "avg": 43.2,
-      "sr": 139.7,
-      "hundreds": 0,
-      "fifties": 11,
-      "fours": 116,
-      "sixes": 34
     },
     "statsScope": "IPL"
   },
@@ -4806,36 +4632,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
     },
     "statsScope": "IPL"
   },
-  "g coetzee": {
-    "debutYear": 2024,
-    "lastYear": 2025,
-    "seasons": 2,
-    "teams": "Mumbai Indians, Gujarat Titans",
-    "batting": {
-      "inns": 7,
-      "notOuts": 1,
-      "runs": 31,
-      "hs": 12,
-      "avg": 5.17,
-      "sr": 93.9,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 2,
-      "sixes": 2
-    },
-    "bowling": {
-      "inns": 14,
-      "wkts": 15,
-      "econ": 10.37,
-      "avg": 31.47,
-      "sr": 18.2,
-      "best": "4W",
-      "threeW": 1,
-      "fourW": 1,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
   "ganesh suthar": {
     "country": "India",
     "state": "HCA",
@@ -4973,36 +4769,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "fourW": 0,
       "fiveW": 0
     }
-  },
-  "gj maxwell": {
-    "debutYear": 2012,
-    "lastYear": 2025,
-    "seasons": 13,
-    "teams": "Delhi Capitals, Mumbai Indians, Punjab Kings, Royal Challengers Bengaluru",
-    "batting": {
-      "inns": 134,
-      "notOuts": 16,
-      "runs": 2819,
-      "hs": 95,
-      "avg": 23.89,
-      "sr": 155.1,
-      "hundreds": 0,
-      "fifties": 18,
-      "fours": 237,
-      "sixes": 161
-    },
-    "bowling": {
-      "inns": 85,
-      "wkts": 41,
-      "econ": 8.22,
-      "avg": 31.95,
-      "sr": 23.3,
-      "best": "2W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
   },
   "glenn maxwell": {
     "debutYear": 2012,
@@ -5531,25 +5297,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "sixes": 17
     }
   },
-  "hc brook": {
-    "debutYear": 2023,
-    "lastYear": 2023,
-    "seasons": 1,
-    "teams": "Sunrisers Hyderabad",
-    "batting": {
-      "inns": 11,
-      "notOuts": 2,
-      "runs": 190,
-      "hs": 100,
-      "avg": 21.11,
-      "sr": 123.4,
-      "hundreds": 1,
-      "fifties": 0,
-      "fours": 23,
-      "sixes": 4
-    },
-    "statsScope": "IPL"
-  },
   "heinrich klaasen": {
     "debutYear": 2018,
     "lastYear": 2026,
@@ -5619,36 +5366,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "t20i": 0,
       "ipl": 9
     }
-  },
-  "hr shokeen": {
-    "debutYear": 2022,
-    "lastYear": 2023,
-    "seasons": 2,
-    "teams": "Mumbai Indians",
-    "batting": {
-      "inns": 5,
-      "notOuts": 2,
-      "runs": 66,
-      "hs": 25,
-      "avg": 22.0,
-      "sr": 101.5,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 9,
-      "sixes": 0
-    },
-    "bowling": {
-      "inns": 13,
-      "wkts": 5,
-      "econ": 9.24,
-      "avg": 62.8,
-      "sr": 40.8,
-      "best": "2W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
   },
   "hrithik shokeen": {
     "country": "India",
@@ -5815,25 +5532,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "t20i": 0,
       "ipl": 117
     }
-  },
-  "j frasermcgurk": {
-    "debutYear": 2024,
-    "lastYear": 2025,
-    "seasons": 2,
-    "teams": "Delhi Capitals",
-    "batting": {
-      "inns": 15,
-      "notOuts": 0,
-      "runs": 385,
-      "hs": 84,
-      "avg": 25.67,
-      "sr": 199.5,
-      "hundreds": 0,
-      "fifties": 4,
-      "fours": 39,
-      "sixes": 30
-    },
-    "statsScope": "IPL"
   },
   "j little": {
     "debutYear": 2023,
@@ -6791,36 +6489,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "econ": 8.11,
       "avg": 37.1,
       "sr": 27.4,
-      "best": "2W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
-  "k kartikeya": {
-    "debutYear": 2022,
-    "lastYear": 2025,
-    "seasons": 3,
-    "teams": "Mumbai Indians, Rajasthan Royals",
-    "batting": {
-      "inns": 4,
-      "notOuts": 4,
-      "runs": 12,
-      "hs": 6,
-      "avg": 12.0,
-      "sr": 70.6,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 1,
-      "sixes": 0
-    },
-    "bowling": {
-      "inns": 16,
-      "wkts": 12,
-      "econ": 8.66,
-      "avg": 33.92,
-      "sr": 23.5,
       "best": "2W",
       "threeW": 0,
       "fourW": 0,
@@ -8388,36 +8056,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
     },
     "statsScope": "IPL"
   },
-  "m theekshana": {
-    "debutYear": 2022,
-    "lastYear": 2025,
-    "seasons": 4,
-    "teams": "Chennai Super Kings, Rajasthan Royals",
-    "batting": {
-      "inns": 6,
-      "notOuts": 3,
-      "runs": 17,
-      "hs": 7,
-      "avg": 5.67,
-      "sr": 50.0,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 0,
-      "sixes": 1
-    },
-    "bowling": {
-      "inns": 38,
-      "wkts": 36,
-      "econ": 8.27,
-      "avg": 33.53,
-      "sr": 24.3,
-      "best": "4W",
-      "threeW": 1,
-      "fourW": 1,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
   "ma agarwal": {
     "debutYear": 2011,
     "lastYear": 2025,
@@ -9472,36 +9110,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "fiveW": 0
     }
   },
-  "mg bracewell": {
-    "debutYear": 2023,
-    "lastYear": 2023,
-    "seasons": 1,
-    "teams": "Royal Challengers Bengaluru",
-    "batting": {
-      "inns": 4,
-      "notOuts": 2,
-      "runs": 58,
-      "hs": 26,
-      "avg": 29.0,
-      "sr": 123.4,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 6,
-      "sixes": 1
-    },
-    "bowling": {
-      "inns": 5,
-      "wkts": 6,
-      "econ": 8.64,
-      "avg": 15.83,
-      "sr": 11.0,
-      "best": "2W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
   "michael bracewell": {
     "country": "New Zealand",
     "batHand": "LHB",
@@ -9669,36 +9277,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "bbi": "40/4",
       "bowlAvg": 20.36,
       "bowlSr": 12.0
-    },
-    "statsScope": "IPL"
-  },
-  "mk lomror": {
-    "debutYear": 2018,
-    "lastYear": 2024,
-    "seasons": 7,
-    "teams": "Rajasthan Royals, Royal Challengers Bengaluru",
-    "batting": {
-      "inns": 35,
-      "notOuts": 6,
-      "runs": 527,
-      "hs": 54,
-      "avg": 18.17,
-      "sr": 141.3,
-      "hundreds": 0,
-      "fifties": 1,
-      "fours": 33,
-      "sixes": 30
-    },
-    "bowling": {
-      "inns": 11,
-      "wkts": 1,
-      "econ": 6.71,
-      "avg": 47.0,
-      "sr": 42.0,
-      "best": "1W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
     },
     "statsScope": "IPL"
   },
@@ -11907,36 +11485,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "sixes": 14
     }
   },
-  "pwh de silva": {
-    "debutYear": 2021,
-    "lastYear": 2025,
-    "seasons": 4,
-    "teams": "Royal Challengers Bengaluru, Rajasthan Royals",
-    "batting": {
-      "inns": 19,
-      "notOuts": 19,
-      "runs": 81,
-      "hs": 18,
-      "avg": 81.0,
-      "sr": 92.0,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 7,
-      "sixes": 1
-    },
-    "bowling": {
-      "inns": 37,
-      "wkts": 46,
-      "econ": 8.34,
-      "avg": 23.02,
-      "sr": 16.6,
-      "best": "5W",
-      "threeW": 0,
-      "fourW": 2,
-      "fiveW": 1
-    },
-    "statsScope": "IPL"
-  },
   "pyla avinash": {
     "seasons": 0,
     "uncappedProspect": true
@@ -12101,25 +11649,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "fifties": 0,
       "fours": 3,
       "sixes": 0
-    },
-    "statsScope": "IPL"
-  },
-  "ra tripathi": {
-    "debutYear": 2017,
-    "lastYear": 2025,
-    "seasons": 9,
-    "teams": "Rising Pune Supergiant, Rajasthan Royals, Kolkata Knight Riders, Sunrisers Hyderabad, Chennai Super Kings",
-    "batting": {
-      "inns": 98,
-      "notOuts": 10,
-      "runs": 2291,
-      "hs": 93,
-      "avg": 26.03,
-      "sr": 137.8,
-      "hundreds": 0,
-      "fifties": 12,
-      "fours": 229,
-      "sixes": 85
     },
     "statsScope": "IPL"
   },
@@ -13216,66 +12745,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
     },
     "statsScope": "IPL"
   },
-  "rj gleeson": {
-    "debutYear": 2024,
-    "lastYear": 2025,
-    "seasons": 2,
-    "teams": "Chennai Super Kings, Mumbai Indians",
-    "batting": {
-      "inns": 1,
-      "notOuts": 1,
-      "runs": 2,
-      "hs": 2,
-      "avg": 2.0,
-      "sr": 100.0,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 0,
-      "sixes": 0
-    },
-    "bowling": {
-      "inns": 3,
-      "wkts": 2,
-      "econ": 9.71,
-      "avg": 55.0,
-      "sr": 34.0,
-      "best": "1W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
-  "rjw topley": {
-    "debutYear": 2023,
-    "lastYear": 2025,
-    "seasons": 3,
-    "teams": "Royal Challengers Bengaluru, Mumbai Indians",
-    "batting": {
-      "inns": 1,
-      "notOuts": 1,
-      "runs": 3,
-      "hs": 3,
-      "avg": 3.0,
-      "sr": 50.0,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 0,
-      "sixes": 0
-    },
-    "bowling": {
-      "inns": 6,
-      "wkts": 5,
-      "econ": 10.71,
-      "avg": 36.4,
-      "sr": 20.4,
-      "best": "2W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
   "robin minz": {
     "debutYear": 2025,
     "lastYear": 2026,
@@ -13581,24 +13050,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "hundreds": 0,
       "fours": 16,
       "sixes": 10
-    },
-    "statsScope": "IPL"
-  },
-  "rp meredith": {
-    "debutYear": 2021,
-    "lastYear": 2023,
-    "seasons": 3,
-    "teams": "Punjab Kings, Mumbai Indians",
-    "bowling": {
-      "inns": 18,
-      "wkts": 19,
-      "econ": 9.46,
-      "avg": 32.21,
-      "sr": 20.4,
-      "best": "2W",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
     },
     "statsScope": "IPL"
   },
@@ -14559,25 +14010,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
     "seasons": 0,
     "uncappedProspect": true
   },
-  "sd hope": {
-    "debutYear": 2024,
-    "lastYear": 2024,
-    "seasons": 1,
-    "teams": "Delhi Capitals",
-    "batting": {
-      "inns": 9,
-      "notOuts": 1,
-      "runs": 183,
-      "hs": 41,
-      "avg": 22.88,
-      "sr": 150.0,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 12,
-      "sixes": 12
-    },
-    "statsScope": "IPL"
-  },
   "sdnv prasad": {
     "country": "India",
     "state": "ACA",
@@ -14605,44 +14037,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "fours": 19,
       "sixes": 13
     }
-  },
-  "sh johnson": {
-    "debutYear": 2024,
-    "lastYear": 2026,
-    "seasons": 3,
-    "teams": "Gujarat Titans, Kolkata Knight Riders, Chennai Super Kings",
-    "batting": {
-      "inns": 6,
-      "notOuts": 5,
-      "runs": 8,
-      "hs": 5,
-      "avg": 8.0,
-      "sr": 66.7,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 1,
-      "sixes": 0
-    },
-    "bowling": {
-      "inns": 12,
-      "wkts": 7,
-      "econ": 10.33,
-      "avg": 56.57,
-      "sr": 32.9,
-      "best": "39/1",
-      "threeW": 0,
-      "fourW": 0,
-      "fiveW": 0
-    },
-    "ipl2026": {
-      "mat": 3,
-      "wkts": 2,
-      "econ": 10.18,
-      "bbi": "39/1",
-      "bowlAvg": 56.0,
-      "bowlSr": 33.0
-    },
-    "statsScope": "IPL"
   },
   "shahbaz ahmed": {
     "debutYear": 2020,
@@ -16833,36 +16227,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
     },
     "statsScope": "IPL"
   },
-  "ut yadav": {
-    "debutYear": 2010,
-    "lastYear": 2024,
-    "seasons": 14,
-    "teams": "Delhi Capitals, Kolkata Knight Riders, Royal Challengers Bengaluru, Gujarat Titans",
-    "batting": {
-      "inns": 48,
-      "notOuts": 27,
-      "runs": 208,
-      "hs": 24,
-      "avg": 9.9,
-      "sr": 103.5,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 16,
-      "sixes": 9
-    },
-    "bowling": {
-      "inns": 147,
-      "wkts": 144,
-      "econ": 8.45,
-      "avg": 29.4,
-      "sr": 20.9,
-      "best": "4W",
-      "threeW": 13,
-      "fourW": 3,
-      "fiveW": 0
-    },
-    "statsScope": "IPL"
-  },
   "v shankar": {
     "debutYear": 2014,
     "lastYear": 2025,
@@ -17112,52 +16476,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "fourW": 0,
       "fiveW": 0
     }
-  },
-  "varun chakaravarthy": {
-    "debutYear": 2019,
-    "lastYear": 2026,
-    "seasons": 8,
-    "teams": "Punjab Kings, Kolkata Knight Riders",
-    "batting": {
-      "inns": 13,
-      "notOuts": 13,
-      "runs": 31,
-      "hs": 10,
-      "avg": 31.0,
-      "sr": 58.5,
-      "hundreds": 0,
-      "fifties": 0,
-      "fours": 3,
-      "sixes": 0
-    },
-    "bowling": {
-      "inns": 94,
-      "wkts": 111,
-      "econ": 7.72,
-      "avg": 24.73,
-      "sr": 19.2,
-      "best": "14/3",
-      "threeW": 9,
-      "fourW": 1,
-      "fiveW": 1
-    },
-    "ipl2026": {
-      "mat": 11,
-      "runs": 5,
-      "hs": "5",
-      "batAvg": 2.5,
-      "batSr": 83.3,
-      "fifties": 0,
-      "hundreds": 0,
-      "fours": 1,
-      "sixes": 0,
-      "wkts": 11,
-      "econ": 8.78,
-      "bbi": "14/3",
-      "bowlAvg": 32.72,
-      "bowlSr": 22.4
-    },
-    "statsScope": "IPL"
   },
   "varun chakravarthy": {
     "debutYear": 2019,
@@ -17644,24 +16962,6 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
       "bbi": "34/3",
       "bowlAvg": 36.66,
       "bowlSr": 20.7
-    },
-    "statsScope": "IPL"
-  },
-  "w orourke": {
-    "debutYear": 2025,
-    "lastYear": 2025,
-    "seasons": 1,
-    "teams": "Lucknow Super Giants",
-    "bowling": {
-      "inns": 3,
-      "wkts": 6,
-      "econ": 12.77,
-      "avg": 22.0,
-      "sr": 10.3,
-      "best": "3W",
-      "threeW": 1,
-      "fourW": 0,
-      "fiveW": 0
     },
     "statsScope": "IPL"
   },
@@ -18465,11 +17765,13 @@ export const PLAYER_STATS_DB: Record<string, PlayerCareerStats> = {
 }
 
 const PLAYER_NAME_ALIASES: Record<string, string> = {
+  "a manohar": "abhinav manohar",
   "a nortje": "anrich nortje",
   "a sheth": "atit sheth",
   "ab bhadoriya": "aman bhadoriya",
   "af milne": "adam milne",
   "ags gous": "andries gous",
+  "am ghazanfar": "allah mohammad ghazanfar",
   "aman hakim khan": "aman khan",
   "amit kumar 2": "amit kumar",
   "ar mokhade": "aman mokhade",
@@ -18482,6 +17784,7 @@ const PLAYER_NAME_ALIASES: Record<string, string> = {
   "bkg mendis": "kusal mendis",
   "bm tickner": "blair tickner",
   "c esterhuizen": "connor esterhuizen",
+  "c sakariya": "chetan sakariya",
   "cj green": "chris green",
   "cs dhindsa": "chiragvir dhindsa",
   "d forrester": "dian forrester",
@@ -18490,17 +17793,25 @@ const PLAYER_NAME_ALIASES: Record<string, string> = {
   "d madushanka": "dilshan madushanka",
   "d wiese": "david wiese",
   "db bana": "dinesh bana",
+  "dj hooda": "deepak hooda",
+  "dj mitchell": "daryl mitchell",
   "dl chahar": "deepak chahar",
   "dn wellalage": "dunith wellalage",
+  "dp conway": "devon conway",
   "dr sams": "daniel sams",
   "dv malewar": "danish malewar",
   "dw lawrence": "dan lawrence",
   "e bosch": "eathan bosch",
+  "g coetzee": "gerald coetzee",
   "gg peters": "gideon peters",
+  "gj maxwell": "glenn maxwell",
   "h desai": "harvik desai",
+  "hc brook": "harry brook",
+  "hr shokeen": "hrithik shokeen",
   "hs pangalia": "harvansh pangalia",
   "i sharma": "ishant sharma",
   "irfanulhaq": "irfan ulhaq",
+  "j frasermcgurk": "jake frasermcgurk",
   "j subramanyan": "jhathavedh subramanyan",
   "ja thompson": "jordan thompson",
   "jd unadkat": "jaydev unadkat",
@@ -18509,6 +17820,7 @@ const PLAYER_NAME_ALIASES: Record<string, string> = {
   "jm coles": "james coles",
   "jnt seales": "jayden seales",
   "k chadha": "kartik chadha",
+  "k kartikeya": "kumar kartikeya",
   "k yadav": "kuldip yadav",
   "kk nair": "karun nair",
   "km himateja": "kodimela himateja",
@@ -18525,10 +17837,13 @@ const PLAYER_NAME_ALIASES: Record<string, string> = {
   "m pathirana": "matheesha pathirana",
   "m shahrukh khan": "shahrukh khan",
   "m swaminathan": "maxwell swaminathan",
+  "m theekshana": "maheesh theekshana",
   "m vohra": "manan vohra",
   "md nidheesh": "m nidheesh",
+  "mg bracewell": "michael bracewell",
   "mj fisher": "matthew fisher",
   "mj potts": "matthew potts",
+  "mk lomror": "mahipal lomror",
   "mm ulva": "mohit ulva",
   "mw forde": "matthew forde",
   "n mokoena": "nqobani mokoena",
@@ -18545,19 +17860,26 @@ const PLAYER_NAME_ALIASES: Record<string, string> = {
   "pvd chameera": "dushmantha chameera",
   "pvsn raju": "satyanarayana raju",
   "pwa mulder": "wiaan mulder",
+  "pwh de silva": "wanindu hasaranga",
   "r ahir": "ruchit ahir",
   "r limbani": "raj limbani",
   "r minz": "robin minz",
   "r ravindra": "rachin ravindra",
+  "ra tripathi": "rahul tripathi",
+  "rj gleeson": "richard gleeson",
+  "rjw topley": "reece topley",
   "rl chase": "roston chase",
   "rohit kumar 2": "rohit kumar",
+  "rp meredith": "riley meredith",
   "rr namala": "rahul raj namala",
   "s baker": "sonny baker",
   "s gajjar": "sammar gajjar",
   "s hegde": "shubhang hegde",
   "s joseph": "shamar joseph",
+  "sd hope": "shai hope",
   "sd jakhar": "samant jakhar",
   "sd patel": "safvan patel",
+  "sh johnson": "spencer johnson",
   "sk springer": "shamar springer",
   "so hetmyer": "shimron hetmyer",
   "sr bhaskar": "sahil bhaskar",
@@ -18571,11 +17893,14 @@ const PLAYER_NAME_ALIASES: Record<string, string> = {
   "tk curran": "tom curran",
   "tu deshpande": "tushar deshpande",
   "up saharan": "uday saharan",
+  "ut yadav": "umesh yadav",
   "v bisht": "varun bisht",
   "v kaverappa": "vidwath kaverappa",
   "v puthur": "vignesh puthur",
+  "varun chakaravarthy": "varun chakravarthy",
   "vm malhotra": "vihaan malhotra",
   "vy sharma": "vanshaj sharma",
+  "w orourke": "will orourke",
   "w sutherland": "will sutherland",
   "yd kadam": "yash kadam",
   "yv dhull": "yash dhull",

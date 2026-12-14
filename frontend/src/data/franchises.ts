@@ -3045,8 +3045,8 @@ export function generateDynamicAuctionPool(
           role: dbp.role,
           nationality: dbp.nationality,
           is_overseas: dbp.is_overseas,
-          basePrice: getStatAdjustedBasePrice({ name: dbp.name, role: dbp.role, Power_Index: dbp.Power_Index }),
-          powerIndex: dbp.Power_Index,
+          basePrice: getStatAdjustedBasePrice({ name: dbp.name, role: dbp.role, Power_Index: Math.min(89.5, dbp.Power_Index) }),
+          powerIndex: Math.min(89.5, dbp.Power_Index),
           formerTeam: '',
           statsSummary: dbp.statsSummary,
           releaseReason: 'Full DB Mega Auction Lot'
@@ -3248,8 +3248,8 @@ export function generateDynamicAuctionPool(
         role: dbp.role,
         nationality: dbp.nationality,
         is_overseas: dbp.is_overseas,
-        basePrice: getStatAdjustedBasePrice({ name: dbp.name, role: dbp.role, Power_Index: dbp.Power_Index }),
-        powerIndex: dbp.Power_Index,
+        basePrice: getStatAdjustedBasePrice({ name: dbp.name, role: dbp.role, Power_Index: Math.min(89.5, dbp.Power_Index) }),
+        powerIndex: Math.min(89.5, dbp.Power_Index),
         formerTeam: 'Auction DB',
         statsSummary: dbp.statsSummary,
         releaseReason: 'Full DB Registered Lot'
