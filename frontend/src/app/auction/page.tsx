@@ -46,22 +46,10 @@ import {
 import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
 import { getFranchiseAI } from '../../data/franchiseAI'
 import TeamLogo from '../../components/TeamLogo'
-import { getDetailedPlayerRole, getCompactRoleBadge } from '../../lib/bowlerClassification'
+import { getDetailedPlayerRole, getCompactRoleBadge, getStatDrivenAuctionRating, getStatDrivenAuctionCeiling } from '../../lib/bowlerClassification'
 import { getTeamTheme, NEUTRAL_THEME } from '../../data/teamThemes'
 import { PlayerCollectiveStatsPanel } from '../../components/PlayerCollectiveStatsPanel'
 const BOT_TEAMS = ['rcb', 'csk', 'mi', 'kkr', 'srh', 'rr', 'dc', 'pbks', 'lsg', 'gt']
-
-function getRealisticBaseCeiling(powerIndex: number, basePrice: number): number {
-  const pi = Number(powerIndex) || 76
-  let val = 1.0
-  if (pi >= 96) val = 12.0 + (pi - 96) * 0.65
-  else if (pi >= 92) val = 8.25 + (pi - 92) * 0.85
-  else if (pi >= 87) val = 4.75 + (pi - 87) * 0.65
-  else if (pi >= 82) val = 2.4 + (pi - 82) * 0.45
-  else if (pi >= 77) val = 1.1 + (pi - 77) * 0.25
-  else val = 0.5 + Math.max(0, pi - 70) * 0.08
-  return Math.max(basePrice || 0.3, Math.round(val * 100) / 100)
-}
 
 export default function MiniAuctionPage() {
   const router = useRouter()
@@ -265,14 +253,15 @@ export default function MiniAuctionPage() {
           const slotsToMin18 = Math.max(0, 18 - botSquad.length)
           const reserveNeeded = Math.max(0, slotsToMin18 - 1) * 0.30
           const maxAffordable = Math.max(0, botPurse - reserveNeeded)
-          const shareCap = currentPlayer.powerIndex >= 93 ? botPurse * 0.45 : botPurse * 0.28
+          const playerRating = getStatDrivenAuctionRating(currentPlayer)
+          const shareCap = playerRating >= 93 ? botPurse * 0.45 : botPurse * 0.28
 
-          let valuation = getRealisticBaseCeiling(currentPlayer.powerIndex, currentPlayer.basePrice)
+          let valuation = getStatDrivenAuctionCeiling(currentPlayer)
           if (ai.id === 'csk') {
             const isSpinOrAnchor = currentPlayer.role === 'BAT' || currentPlayer.role === 'AR'
             if (isSpinOrAnchor) valuation *= 1.08
           } else if (ai.id === 'srh' || ai.id === 'mi') {
-            const isPacerOrHitter = currentPlayer.role === 'BOWL' || currentPlayer.powerIndex > 86
+            const isPacerOrHitter = currentPlayer.role === 'BOWL' || playerRating > 86
             if (isPacerOrHitter) valuation *= 1.12
           } else if (ai.id === 'rr') {
             valuation *= 1.04
@@ -509,14 +498,14 @@ export default function MiniAuctionPage() {
         const reserveNeeded = Math.max(0, slotsNeeded - 1) * 0.30;
         if (purse - currentPlayer.basePrice < reserveNeeded) return false;
 
-        // Interest valuation check based on realistic tier ceiling and random factor
-        const valuation = getRealisticBaseCeiling(currentPlayer.powerIndex, currentPlayer.basePrice);
+        // Interest valuation check based on stat-calibrated tier ceiling
+        const valuation = getStatDrivenAuctionCeiling(currentPlayer);
         return currentPlayer.basePrice <= valuation && Math.random() > 0.25;
       });
 
       if (eligibleBots.length > 0) {
         winningBot = eligibleBots[Math.floor(Math.random() * eligibleBots.length)];
-        const valuation = getRealisticBaseCeiling(currentPlayer.powerIndex, currentPlayer.basePrice);
+        const valuation = getStatDrivenAuctionCeiling(currentPlayer);
         const maxAffordable = getTeamPurse(winningBot);
         const targetPrice = Math.min(maxAffordable, valuation);
         const randomFactor = 0.65 + Math.random() * 0.3;
@@ -660,7 +649,7 @@ export default function MiniAuctionPage() {
         // Skip if already auctioned in soldLog
         if (newSoldLog.some((item) => item.player.id === p.id)) continue
 
-        const baseVal = getRealisticBaseCeiling(p.powerIndex, p.basePrice)
+        const baseVal = getStatDrivenAuctionCeiling(p)
         const estimatedPrice = Math.round(
           Math.max(p.basePrice, p.basePrice + Math.random() * Math.max(0.2, (baseVal - p.basePrice) * 0.72)) * 100
         ) / 100
@@ -692,9 +681,10 @@ export default function MiniAuctionPage() {
           // Squad depth urgency
           if (simSquad.length < 18) userNeedScore += 45
 
-          // Quality bonus
-          if (p.powerIndex >= 90) userNeedScore += 30
-          else if (p.powerIndex >= 85) userNeedScore += 15
+          // Quality bonus (stat-weighted)
+          const pRating = getStatDrivenAuctionRating(p)
+          if (pRating >= 90) userNeedScore += 30
+          else if (pRating >= 85) userNeedScore += 15
 
           // Budget protection penalty
           if (estimatedPrice > currentPurse * 0.40 && simSquad.length < 18) {
@@ -804,7 +794,7 @@ export default function MiniAuctionPage() {
     return auctionPool.filter((p) => {
       const matchesSearch = poolSearch.trim() === '' || 
         p.name.toLowerCase().includes(poolSearch.toLowerCase()) || 
-        (p.formerTeam && p.formerTeam.toLowerCase().includes(poolSearch.toLowerCase()))
+        (campaign?.mode !== 'scratch_inception' && p.formerTeam && p.formerTeam.toLowerCase().includes(poolSearch.toLowerCase()))
       
       if (!matchesSearch) return false
 
@@ -812,7 +802,7 @@ export default function MiniAuctionPage() {
       if (poolRoleFilter === 'OS') return p.is_overseas
       return p.role === poolRoleFilter
     })
-  }, [auctionPool, poolSearch, poolRoleFilter])
+  }, [auctionPool, poolSearch, poolRoleFilter, campaign?.mode])
 
   const [mounted, setMounted] = useState(false)
 
@@ -912,7 +902,7 @@ export default function MiniAuctionPage() {
     return {
       type: 'info',
       badge: `${currentPlayer.role} AVAILABLE`,
-      text: `${currentPlayer.name} • Ex-${currentPlayer.formerTeam || 'Franchise'} • Base ₹${currentPlayer.basePrice} Cr`
+      text: `${currentPlayer.name} • ${campaign.mode !== 'scratch_inception' && currentPlayer.formerTeam ? `Ex-${currentPlayer.formerTeam} • ` : ''}Base ₹${currentPlayer.basePrice} Cr`
     }
   }
 
@@ -1234,7 +1224,7 @@ export default function MiniAuctionPage() {
                             <Plane size={10} />
                           </span>
                         )}
-                        {currentPlayer.formerTeam && (
+                        {campaign.mode !== 'scratch_inception' && currentPlayer.formerTeam && (
                           <span className="text-[10px] text-gray-300 font-mono">Ex: {currentPlayer.formerTeam}</span>
                         )}
                       </div>
@@ -1310,7 +1300,10 @@ export default function MiniAuctionPage() {
                 {/* Expandable Role-Based Collective Player Stats Tray */}
                 {expandedLot && (
                   <div className="animate-fadeIn">
-                    <PlayerCollectiveStatsPanel player={currentPlayer} />
+                    <PlayerCollectiveStatsPanel
+                      player={currentPlayer}
+                      hideTeams={campaign.mode === 'scratch_inception'}
+                    />
                   </div>
                 )}
               </div>
@@ -1643,7 +1636,7 @@ export default function MiniAuctionPage() {
                               </div>
 
                               <div className="text-[9px] text-gray-400 font-mono truncate">
-                                {p.formerTeam ? `Ex: ${p.formerTeam}` : 'Free Agent'} • Base ₹{p.basePrice} Cr
+                                {campaign.mode !== 'scratch_inception' ? (p.formerTeam ? `Ex: ${p.formerTeam}` : 'Free Agent') : (p.nationality || 'IPL Pool')} • Base ₹{p.basePrice} Cr
                               </div>
                             </div>
                           </div>
@@ -1835,7 +1828,11 @@ export default function MiniAuctionPage() {
                   )}
                 </div>
                 <h3 className="text-xl font-black text-white font-display mt-0.5">{previewPlayer.name}</h3>
-                <span className="text-xs text-gray-400 font-mono">Ex: {previewPlayer.formerTeam || 'Free Agent'}</span>
+                {campaign.mode !== 'scratch_inception' ? (
+                  <span className="text-xs text-gray-400 font-mono">Ex: {previewPlayer.formerTeam || 'Free Agent'}</span>
+                ) : (
+                  <span className="text-xs text-gray-400 font-mono">{previewPlayer.role} • {previewPlayer.is_overseas ? 'Overseas' : 'Indian'}</span>
+                )}
               </div>
             </div>
 
@@ -1855,7 +1852,11 @@ export default function MiniAuctionPage() {
             </div>
 
             <div className="mb-4">
-              <PlayerCollectiveStatsPanel player={previewPlayer} compact />
+              <PlayerCollectiveStatsPanel
+                player={previewPlayer}
+                compact
+                hideTeams={campaign.mode === 'scratch_inception'}
+              />
             </div>
 
             <button
@@ -1962,7 +1963,7 @@ export default function MiniAuctionPage() {
                             )}
                           </div>
                           <span className="text-[10px] text-gray-400 font-mono truncate block">
-                            {p.formerTeam ? `Ex: ${p.formerTeam}` : 'Free Agent'} • Base ₹{p.basePrice} Cr
+                            {campaign.mode !== 'scratch_inception' ? (p.formerTeam ? `Ex: ${p.formerTeam}` : 'Free Agent') : (p.nationality || 'IPL Pool')} • Base ₹{p.basePrice} Cr
                           </span>
                         </div>
                       </div>
@@ -2105,7 +2106,7 @@ export default function MiniAuctionPage() {
                               )}
                             </div>
                             <div className="text-[10px] text-gray-400 font-mono">
-                              {item.player.role} • {item.player.formerTeam ? `Ex: ${item.player.formerTeam}` : 'Free Agent'}
+                              {item.player.role} • {campaign.mode !== 'scratch_inception' ? (item.player.formerTeam ? `Ex: ${item.player.formerTeam}` : 'Free Agent') : (item.player.nationality || 'IPL Pool')}
                             </div>
                           </div>
                         </div>

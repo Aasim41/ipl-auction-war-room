@@ -30,7 +30,7 @@ export function CapacitorDeviceManager() {
 
     // 3. Root exit paths require 2 presses/swipes of phone back button within 2 seconds
     const isExitRootPath = (path: string) =>
-      path === '/' || path === '/select-team' || path === '/playing-xi'
+      path === '/' || path === '/select-mode' || path === '/playing-xi'
 
     const promptOrAllowExit = (onConfirmedExit: () => void) => {
       const now = Date.now()
@@ -110,6 +110,8 @@ export function CapacitorDeviceManager() {
               }
             } catch {}
             router.push(isScratch ? '/draft' : '/squad')
+          } else if (currentPath === '/select-team') {
+            router.push('/select-mode')
           } else if (currentPath === '/draft') {
             router.push('/select-team')
           } else if (currentPath === '/squad') {

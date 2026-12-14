@@ -4,7 +4,7 @@ import { useStore } from '../../store/useStore'
 import { useCampaignStore } from '../../store/useCampaignStore'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect, useRef } from 'react'
-import { ChevronRight, Trophy, MapPin, Users, Shield, ArrowRight, ArrowLeft, Check, Zap, Gavel, BookOpen, Sparkles } from 'lucide-react'
+import { Trophy, MapPin, Shield, ArrowRight, ArrowLeft, Check, BookOpen, Sparkles } from 'lucide-react'
 import { STADIUMS } from '../../data/stadiums'
 import gsap from 'gsap'
 import { gameAudio, triggerGameHaptic } from '../../lib/gameAudioAndHaptics'
@@ -38,7 +38,9 @@ export default function SelectTeamPage() {
   useEffect(() => {
     setMounted(true)
     if (typeof window !== 'undefined') {
-      const savedMode = localStorage.getItem('auctionxi_preferred_game_mode')
+      const savedMode =
+        sessionStorage.getItem('auctionxi_game_mode_selected') ||
+        localStorage.getItem('auctionxi_preferred_game_mode')
       if (savedMode === 'scratch_inception' || savedMode === 'official_season') {
         setGameMode(savedMode)
       }
@@ -70,16 +72,7 @@ export default function SelectTeamPage() {
   const confirmedTeam = teams.find(t => t.id === selectedTeam) || null
 
   const { createCampaign, createScratchCampaign, switchCampaign, campaigns, currentUserId } = useCampaignStore()
-
-  const handleSelectMode = (mode: 'official_season' | 'scratch_inception') => {
-    setGameMode(mode)
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('auctionxi_preferred_game_mode', mode)
-      sessionStorage.setItem('auctionxi_game_mode_selected', mode)
-    }
-    gameAudio.playUiTap('select')
-    triggerGameHaptic('light')
-  }
+  const hasStartedAnyGame = Object.values(campaigns).some(c => c.userId === currentUserId)
 
   // Step 1: Clicking a team card ONLY previews/highlights it without proceeding
   const handleSelectCard = (teamId: string) => {
@@ -144,10 +137,10 @@ export default function SelectTeamPage() {
     }
   }
 
-  // Step 2: Bottom Confirm CTA commits mode + franchise (or displays tailored onboarding guide first)
+  // Step 2: Bottom Confirm CTA commits mode + franchise (or displays tailored guide once before first game)
   const handleConfirmProceed = () => {
     if (!selectedTeam) return
-    if (pendingOnboardingGuide) {
+    if (!hasStartedAnyGame && pendingOnboardingGuide) {
       setPendingOnboardingGuide(false)
       setShowAutoGuide(true)
       return
@@ -162,106 +155,62 @@ export default function SelectTeamPage() {
   return (
     <div ref={containerRef} className="min-h-[100dvh] relative overflow-x-hidden touch-pan-y p-3 sm:p-5 pt-[calc(max(env(safe-area-inset-top,0px),12px)+2.8rem)] pb-6 flex flex-col justify-between text-white w-full max-w-full">
 
-      {/* Top Left Back Button */}
+      {/* Top Left Back Button -> Game Mode Selection */}
       <button
-        onClick={() => router.push('/')}
-        className="fixed top-[max(env(safe-area-inset-top,0px),14px)] left-[max(env(safe-area-inset-left,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 border border-white/20 cursor-pointer shadow-xl backdrop-blur-md"
-        title="Return to Home Screen"
-      >
-        <ArrowLeft size={14} className="text-amber-400" />
-        <span>Back</span>
-      </button>
-
-      {/* Top Right Mode Guide & Rules Button */}
-      <button
-        type="button"
         onClick={() => {
           gameAudio.playUiTap('light')
           triggerGameHaptic('light')
-          setShowAutoGuide(true)
+          router.push('/select-mode')
         }}
-        className="fixed top-[max(env(safe-area-inset-top,0px),14px)] right-[max(env(safe-area-inset-right,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-amber-300 font-bold text-xs flex items-center gap-1.5 border border-amber-500/30 cursor-pointer shadow-xl backdrop-blur-md"
-        title="View Guide & Rules for Selected Mode"
+        className="fixed top-[max(env(safe-area-inset-top,0px),14px)] left-[max(env(safe-area-inset-left,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 border border-white/20 cursor-pointer shadow-xl backdrop-blur-md"
+        title="Change Game Mode"
       >
-        <BookOpen size={13} className="text-amber-400" />
-        <span>Guide &amp; Rules</span>
+        <ArrowLeft size={14} className="text-amber-400" />
+        <span>Mode</span>
       </button>
+
+      {/* Top Right Guide Button — strictly hidden once a game has started */}
+      {!hasStartedAnyGame && (
+        <button
+          type="button"
+          onClick={() => {
+            gameAudio.playUiTap('light')
+            triggerGameHaptic('light')
+            setShowAutoGuide(true)
+          }}
+          className="fixed top-[max(env(safe-area-inset-top,0px),14px)] right-[max(env(safe-area-inset-right,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-amber-300 font-bold text-xs flex items-center gap-1.5 border border-amber-500/30 cursor-pointer shadow-xl backdrop-blur-md"
+          title="View Guide for Selected Mode"
+        >
+          <BookOpen size={13} className="text-amber-400" />
+          <span>Guide</span>
+        </button>
+      )}
 
       <div className="relative z-10 max-w-6xl mx-auto w-full text-center">
         
         {/* Clean Minimal Header */}
         <div className="mb-4">
+          <div className="flex items-center justify-center gap-2 mb-1.5">
+            <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-widest text-gray-300">
+              Step 2 of 2
+            </span>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 border ${
+                isScratch
+                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                  : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+              }`}
+            >
+              {isScratch ? <Sparkles size={10} /> : <Trophy size={10} />}
+              <span>{isScratch ? 'New Team Draft' : 'Official Squads'}</span>
+            </span>
+          </div>
           <h1 className="font-display text-2xl sm:text-4xl font-black tracking-tight text-white mb-1">
-            Select Your <span style={{ color: activeTeam?.color || (isScratch ? '#10b981' : '#f59e0b') }} className="transition-colors duration-300">Mode &amp; Franchise</span>
+            Select Your <span style={{ color: activeTeam?.color || (isScratch ? '#10b981' : '#f59e0b') }} className="transition-colors duration-300">Franchise</span>
           </h1>
           <p className="text-xs sm:text-sm text-gray-400 max-w-xl mx-auto">
-            Pick a game mode, then tap any team below to preview its stadium and confirm.
+            Tap any team below to inspect its home ground, then confirm at the bottom.
           </p>
-        </div>
-
-        {/* 2 Well-Formatted Game Mode Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-4xl mx-auto mb-3.5 text-left">
-          <button
-            type="button"
-            onClick={() => handleSelectMode('official_season')}
-            className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
-              !isScratch
-                ? 'bg-amber-500/12 border-amber-400 shadow-lg ring-1 ring-amber-400/40'
-                : 'bg-slate-900/85 border-white/10 hover:border-white/25'
-            }`}
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                !isScratch ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-amber-400'
-              }`}>
-                <Trophy size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-bold text-white">Official Squads</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">₹125 Cr Cap</span>
-                </div>
-                <p className="text-xs text-gray-300 mt-1 leading-snug">
-                  Keep 2026/27 squads, negotiate trades, release players for purse, then bid in the Mini-Auction.
-                </p>
-                <div className="text-[11px] text-amber-300/90 mt-1.5 font-medium">
-                  Trade → Retain → Mini-Auction → Play 12
-                </div>
-              </div>
-            </div>
-            {!isScratch && <Check size={16} className="text-amber-400 shrink-0 mt-1" />}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectMode('scratch_inception')}
-            className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
-              isScratch
-                ? 'bg-emerald-500/12 border-emerald-400 shadow-lg ring-1 ring-emerald-400/40'
-                : 'bg-slate-900/85 border-white/10 hover:border-white/25'
-            }`}
-          >
-            <div className="flex items-start gap-3 min-w-0">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                isScratch ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-emerald-400'
-              }`}>
-                <Sparkles size={18} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-bold text-white">New Team Draft</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">₹120 Cr Cap</span>
-                </div>
-                <p className="text-xs text-gray-300 mt-1 leading-snug">
-                  All 10 teams start empty. Draft 3 core stars first, then build your squad from the full DB auction.
-                </p>
-                <div className="text-[11px] text-emerald-300/90 mt-1.5 font-medium">
-                  No Trade/Retain • 3-Round Draft → Mega Auction → Play 12
-                </div>
-              </div>
-            </div>
-            {isScratch && <Check size={16} className="text-emerald-400 shrink-0 mt-1" />}
-          </button>
         </div>
 
         {/* Single Combined Selection Preview & Rules Strip */}

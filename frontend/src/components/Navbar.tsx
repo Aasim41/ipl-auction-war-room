@@ -14,18 +14,15 @@ import {
   Lock,
   Calendar,
   RotateCcw,
-  Coins,
   ChevronDown,
   AlertCircle,
   Play,
   Trophy,
-  User,
-  BookOpen
+  User
 } from 'lucide-react'
 import { useCampaignStore } from '../store/useCampaignStore'
 import { getFranchise } from '../data/franchises'
 import { OnboardingAuthModal } from './OnboardingAuthModal'
-import { BCCIRulesModal } from './BCCIRulesModal'
 import { gameAudio, triggerGameHaptic } from '../lib/gameAudioAndHaptics'
 import TeamLogo from './TeamLogo'
 
@@ -44,7 +41,6 @@ export function Navbar() {
   const [mounted, setMounted] = useState(false)
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [authModalTab, setAuthModalTab] = useState<'profile' | 'saves' | 'create' | 'switch'>('switch')
-  const [showRulesModal, setShowRulesModal] = useState(false)
   const [showResetConfirm, setShowResetConfirm] = useState(false)
   const [lockedToast, setLockedToast] = useState<string | null>(null)
 
@@ -52,7 +48,7 @@ export function Navbar() {
     setMounted(true)
   }, [])
 
-  if (pathname === '/select-team') return null
+  if (pathname === '/select-team' || pathname === '/select-mode') return null
 
   const activeCamp = mounted ? getActiveCampaign() : null
   const franchise = activeCamp ? getFranchise(activeCamp.teamId) : getFranchise('rcb')
@@ -61,7 +57,6 @@ export function Navbar() {
   // Compute active roster vitals
   const activeCount = activeCamp ? activeCamp.squad.filter(p => !p.is_released).length : 0
   const overseasCount = activeCamp ? activeCamp.squad.filter(p => !p.is_released && p.is_overseas).length : 0
-  const remainingPurse = activeCamp ? activeCamp.remainingPurse : 125.0
 
   // ─── STRICT BACK NAVIGATION: NEVER GO BACK TO LOCKED/PAST PHASES ───
   const handleBack = () => {
@@ -303,34 +298,6 @@ export function Navbar() {
               </Link>
             )}
 
-            {/* Purse visible on Trade, Squad, Auction - strictly hidden on Playing 11 */}
-            {activeCamp && pathname !== '/playing-xi' && (
-              <div 
-                className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center gap-0.5 sm:gap-1 text-[9.5px] sm:text-xs font-mono font-black text-amber-300 shrink-0"
-                title="Remaining Purse"
-              >
-                <Coins size={10} className="text-amber-400 shrink-0" />
-                <span>₹{remainingPurse.toFixed(1)}Cr</span>
-              </div>
-            )}
-
-            {/* Rules & Guide Modal Trigger (Mode-Aware) */}
-            {activeCamp && (
-              <button
-                type="button"
-                onClick={() => {
-                  gameAudio.playUiTap('light')
-                  triggerGameHaptic('light')
-                  setShowRulesModal(true)
-                }}
-                className="px-1.5 sm:px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-gray-300 hover:text-amber-300 flex items-center gap-1 text-[10px] sm:text-xs font-bold cursor-pointer transition-all border border-white/10 shrink-0"
-                title={isScratchMode ? 'View New Team Draft Rules' : 'View Official Season Rules'}
-              >
-                <BookOpen size={12} className="text-amber-400 shrink-0" />
-                <span className="hidden lg:inline">Rules</span>
-              </button>
-            )}
-
             {/* GM Profile Pill */}
             <button
               type="button"
@@ -368,14 +335,6 @@ export function Navbar() {
         isOpen={showAuthModal}
         onClose={() => setShowAuthModal(false)}
         initialTab={authModalTab}
-      />
-
-      {/* BCCI Official Regulations & Handbook Modal */}
-      <BCCIRulesModal
-        isOpen={showRulesModal}
-        mode={activeCamp?.mode}
-        teamName={franchise.name}
-        onClose={() => setShowRulesModal(false)}
       />
     </>
   )

@@ -91,7 +91,7 @@ export default function InauguralDraftPage() {
       // Filter by search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        return p.name.toLowerCase().includes(q) || p.iplHeritage.toLowerCase().includes(q) || p.tacticalTag.toLowerCase().includes(q);
+        return p.name.toLowerCase().includes(q) || p.tacticalTag.toLowerCase().includes(q);
       }
       return true;
     }).sort((a, b) => b.powerIndex - a.powerIndex);
@@ -373,9 +373,6 @@ export default function InauguralDraftPage() {
                             <Plane size={9} /> OS
                           </span>
                         )}
-                      </div>
-                      <div className="text-[10px] text-amber-300 font-mono font-bold mt-0.5 truncate">
-                        {prospect.iplHeritage}
                       </div>
                     </div>
 

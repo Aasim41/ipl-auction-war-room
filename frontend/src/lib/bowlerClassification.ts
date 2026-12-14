@@ -284,3 +284,116 @@ export function calibrateT20Lineup<T extends { name?: string; role?: string; Pow
   })
   return ordered
 }
+
+export interface AuctionStatPlayerInput {
+  name?: string
+  role?: string
+  Power_Index?: number
+  power_index?: number
+  powerIndex?: number
+  basePrice?: number
+}
+
+/**
+ * Stat-Driven Auction Rating (62 - 99):
+ * Mirrors match-engine skill weights (career + IPL 2026 stats via PLAYER_STATS_DB)
+ * so auction demand & bidding ceilings directly reflect real player performance.
+ */
+export function getStatDrivenAuctionRating(player: AuctionStatPlayerInput | null | undefined): number {
+  const pi = Number(player?.Power_Index ?? player?.power_index ?? player?.powerIndex ?? 76) || 76
+  const role = (player?.role || 'BAT').toUpperCase()
+  const normPlayer = { name: player?.name, role, Power_Index: pi }
+
+  const effBat = getEffectiveBattingSkill(normPlayer)
+  const effBowl = getEffectiveBowlingSkill(normPlayer)
+  const career = getPlayerCareerStats(player?.name)
+  const bat = career?.batting
+  const bowl = career?.bowling
+  const s26 = career?.ipl2026
+
+  let rating: number
+
+  if (role === 'AR' || role === 'ALL-ROUNDER') {
+    const primary = Math.max(effBat, effBowl)
+    const secondary = Math.min(effBat, effBowl)
+    rating = primary * 0.60 + secondary * 0.45
+
+    if (bat && bowl && bat.runs >= 1500 && bowl.wkts >= 50) rating += 2.0
+    else if (bat && bowl && bat.runs >= 600 && bowl.wkts >= 25) rating += 0.8
+
+    if (s26) {
+      if ((s26.runs || 0) >= 240 && (s26.wkts || 0) >= 10) rating += 2.0
+      else if (s26.mat >= 8 && (s26.runs || 0) < 100 && (s26.wkts || 0) <= 3) rating -= 2.0
+    }
+  } else if (role === 'BOWL' || role === 'BOWLER') {
+    rating = effBowl
+    if (bowl && bowl.inns >= 8) {
+      if (bowl.wkts >= 120) rating += 1.5
+      else if (bowl.wkts >= 60) rating += 0.8
+      else if (bowl.wkts < 15) rating -= 1.5
+    }
+    if (s26 && s26.wkts !== undefined) {
+      if (s26.wkts >= 17 && (s26.econ || 10) <= 8.6) rating += 1.8
+      else if (s26.mat >= 8 && s26.wkts <= 4) rating -= 2.0
+    }
+  } else {
+    rating = effBat
+    if (bat && bat.inns >= 8) {
+      if (bat.avg >= 38) rating += 1.5
+      else if (bat.avg >= 32) rating += 0.8
+      else if (bat.avg < 20) rating -= 2.5
+
+      if (bat.runs >= 4500) rating += 1.5
+      else if (bat.runs >= 2500) rating += 0.8
+      else if (bat.runs < 400) rating -= 1.5
+    }
+    if (s26 && s26.runs !== undefined) {
+      if (s26.runs >= 480 || (s26.runs >= 350 && (s26.batSr || 0) >= 155)) rating += 1.8
+      else if (s26.mat >= 8 && s26.runs < 100) rating -= 2.0
+    }
+  }
+
+  // Uncapped / zero-match prospects stay grounded below proven IPL superstars
+  const isUnproven = Boolean(
+    career?.uncappedProspect ||
+    (career && (career.seasons ?? 0) <= 1 && (career.batting?.inns ?? 0) === 0 && (career.bowling?.inns ?? 0) === 0)
+  )
+  if (isUnproven) {
+    rating = Math.min(pi >= 90 ? 84.5 : 81.5, rating - 2.0)
+  }
+
+  return Math.round(Math.min(99, Math.max(62, rating)) * 10) / 10
+}
+
+/**
+ * Calibrated realistic IPL auction ceiling (₹ Crores) driven by stat rating.
+ * Keeps elite superstars around ₹11.5-15.5 Cr and unproven/low-stat lots affordable.
+ */
+export function getStatDrivenAuctionCeiling(player: AuctionStatPlayerInput | null | undefined): number {
+  const rating = getStatDrivenAuctionRating(player)
+  const basePrice = Number(player?.basePrice) || 0.3
+
+  let val = 0.6
+  if (rating >= 96) val = 11.75 + (rating - 96) * 0.60
+  else if (rating >= 92) val = 8.00 + (rating - 92) * 0.90
+  else if (rating >= 87) val = 4.50 + (rating - 87) * 0.68
+  else if (rating >= 82) val = 2.20 + (rating - 82) * 0.44
+  else if (rating >= 77) val = 1.00 + (rating - 77) * 0.24
+  else val = 0.40 + Math.max(0, rating - 70) * 0.08
+
+  return Math.max(basePrice, Math.round(val * 100) / 100)
+}
+
+/**
+ * Stat-calibrated base opening bid (₹0.30 Cr - ₹2.00 Cr).
+ */
+export function getStatAdjustedBasePrice(player: AuctionStatPlayerInput | null | undefined, minFloor = 0.3): number {
+  const rating = getStatDrivenAuctionRating(player)
+  let base = 0.3
+  if (rating >= 91) base = 2.0
+  else if (rating >= 86) base = 1.5
+  else if (rating >= 81) base = 1.0
+  else if (rating >= 77) base = 0.75
+  else if (rating >= 73) base = 0.5
+  return Math.min(2.0, Math.max(minFloor, base))
+}

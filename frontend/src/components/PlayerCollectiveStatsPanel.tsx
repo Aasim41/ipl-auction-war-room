@@ -19,9 +19,11 @@ interface StatPlayerInput {
 export function PlayerCollectiveStatsPanel({
   player,
   compact = false,
+  hideTeams = false,
 }: {
   player: StatPlayerInput
   compact?: boolean
+  hideTeams?: boolean
 }) {
   const career = getPlayerCareerStats(player.name)
   const roleUpper = (player.role || 'BAT').toUpperCase()
@@ -54,7 +56,7 @@ export function PlayerCollectiveStatsPanel({
           </span>
           <span className="text-[10.5px] text-gray-300 truncate">{spanText}</span>
         </div>
-        {career?.teams && (
+        {!hideTeams && career?.teams && (
           <span
             className="text-[10px] text-gray-400 truncate max-w-full sm:max-w-[260px]"
             title={career.teams}

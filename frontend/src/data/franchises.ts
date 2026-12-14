@@ -1,5 +1,6 @@
 import { INAUGURAL_DRAFT_POOL } from './draftPool'
 import { EXTRA_DB_PLAYERS } from './dbPlayersPool'
+import { getStatAdjustedBasePrice, getStatDrivenAuctionRating } from '../lib/bowlerClassification'
 
 export interface IPLPlayer {
   player_id: string
@@ -2959,9 +2960,9 @@ export function generateDynamicAuctionPool(
           role: mp.role,
           nationality: mp.is_overseas ? 'Overseas' : 'Indian',
           is_overseas: mp.is_overseas,
-          basePrice: mp.basePrice,
+          basePrice: getStatAdjustedBasePrice({ name: mp.name, role: mp.role, powerIndex: mp.powerIndex }),
           powerIndex: mp.powerIndex,
-          formerTeam: mp.formerTeam,
+          formerTeam: '',
           statsSummary: mp.reason,
           releaseReason: 'Mega Auction Open Lot'
         })
@@ -2974,7 +2975,7 @@ export function generateDynamicAuctionPool(
         const cleanName = p.name.trim().toLowerCase()
         if (!isDrafted(p.name) && !seenNames.has(cleanName)) {
           seenNames.add(cleanName)
-          const base = p.price >= 12 ? 2.0 : p.price >= 6 ? 1.5 : p.price >= 2 ? 1.0 : p.price >= 0.5 ? 0.5 : 0.3
+          const base = getStatAdjustedBasePrice({ name: p.name, role: p.role, Power_Index: p.Power_Index || 78.0 })
           pool.push({
             id: `scratch_pool_${idCounter++}`,
             name: p.name,
@@ -2983,7 +2984,7 @@ export function generateDynamicAuctionPool(
             is_overseas: p.is_overseas,
             basePrice: base,
             powerIndex: p.Power_Index || 78.0,
-            formerTeam: franchise.name,
+            formerTeam: '',
             statsSummary: p.statsSummary || `${p.name} • ${p.role} (${p.nationality})`,
             releaseReason: 'Mega Auction Open Pool'
           })
@@ -3002,9 +3003,9 @@ export function generateDynamicAuctionPool(
           role: dp.role,
           nationality: dp.nationality,
           is_overseas: dp.is_overseas,
-          basePrice: 2.0,
+          basePrice: getStatAdjustedBasePrice({ name: dp.name, role: dp.role, powerIndex: dp.powerIndex }),
           powerIndex: dp.powerIndex,
-          formerTeam: dp.iplHeritage,
+          formerTeam: '',
           statsSummary: dp.tacticalTag,
           releaseReason: 'Unpicked Draft Prospect • Mega Auction'
         })
@@ -3022,16 +3023,16 @@ export function generateDynamicAuctionPool(
           role: dbp.role,
           nationality: dbp.nationality,
           is_overseas: dbp.is_overseas,
-          basePrice: dbp.basePrice,
+          basePrice: getStatAdjustedBasePrice({ name: dbp.name, role: dbp.role, Power_Index: dbp.Power_Index }),
           powerIndex: dbp.Power_Index,
-          formerTeam: 'Auction DB',
+          formerTeam: '',
           statsSummary: dbp.statsSummary,
           releaseReason: 'Full DB Mega Auction Lot'
         })
       }
     })
 
-    return pool.sort((a, b) => b.powerIndex - a.powerIndex)
+    return pool.sort((a, b) => getStatDrivenAuctionRating(b) - getStatDrivenAuctionRating(a))
   }
 
   // Set of all traded players (traded players MUST NEVER be released by BCCI rules)
@@ -3131,7 +3132,7 @@ export function generateDynamicAuctionPool(
         role: rp.role,
         nationality: rp.nationality,
         is_overseas: rp.is_overseas,
-        basePrice: Math.min(2.0, Math.max(0.3, rp.price >= 8 ? 2.0 : rp.price >= 3 ? 1.5 : 0.75)),
+        basePrice: getStatAdjustedBasePrice({ name: rp.name, role: rp.role, Power_Index: rp.Power_Index || 78.0 }),
         powerIndex: rp.Power_Index || 78.0,
         formerTeam: franchise.name,
         statsSummary: rp.statsSummary || `${rp.name} • Released by ${franchise.short}`,
@@ -3155,7 +3156,7 @@ export function generateDynamicAuctionPool(
         role: mp.role,
         nationality: mp.is_overseas ? 'Overseas' : 'Indian',
         is_overseas: mp.is_overseas,
-        basePrice: mp.basePrice,
+        basePrice: getStatAdjustedBasePrice({ name: mp.name, role: mp.role, powerIndex: mp.powerIndex }),
         powerIndex: mp.powerIndex,
         formerTeam: mp.formerTeam,
         statsSummary: mp.reason,
@@ -3164,5 +3165,5 @@ export function generateDynamicAuctionPool(
     }
   })
 
-  return pool.sort((a, b) => b.powerIndex - a.powerIndex)
+  return pool.sort((a, b) => getStatDrivenAuctionRating(b) - getStatDrivenAuctionRating(a))
 }

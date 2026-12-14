@@ -165,7 +165,7 @@ export function OnboardingAuthModal({
     }
     if (onSuccess) onSuccess()
     onClose()
-    router.push('/select-team')
+    router.push('/select-mode')
   }
 
   const handleUpdateAccount = (e: React.FormEvent) => {
@@ -522,7 +522,7 @@ export function OnboardingAuthModal({
                 <div className="text-center py-6 text-gray-400 space-y-2.5">
                   <p className="text-xs">No saved campaigns yet.</p>
                   <Link
-                    href="/select-team"
+                    href="/select-mode"
                     onClick={onClose}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black"
                   >
@@ -639,7 +639,7 @@ export function OnboardingAuthModal({
 
             {myCampaigns.length > 0 && (
               <Link
-                href="/select-team"
+                href="/select-mode"
                 onClick={onClose}
                 className="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
               >
