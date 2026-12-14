@@ -77,6 +77,18 @@ export function isPlayerSpinner(player: { name?: string; bowlingStyle?: string; 
     return true
   }
 
+  const dbStyle = (getPlayerCareerStats(name)?.bowlStyle || '').toLowerCase()
+  if (
+    dbStyle.includes('spin') ||
+    dbStyle.includes('orthodox') ||
+    dbStyle.includes('unorthodox') ||
+    dbStyle.includes('googly') ||
+    dbStyle.includes('chinaman') ||
+    dbStyle.includes('break')
+  ) {
+    return true
+  }
+
   return false
 }
 
@@ -132,6 +144,8 @@ export function getCompactRoleBadge(player: { name?: string; role?: string; bowl
 export function isLeftHandedBatter(player: { name?: string; battingStyle?: string } | null | undefined): boolean {
   if (!player) return false
   if (player.battingStyle?.toLowerCase().includes('left')) return true
+  const dbHand = (getPlayerCareerStats(player.name)?.batHand || '').toUpperCase()
+  if (dbHand === 'LHB') return true
   const name = (player.name || '').toLowerCase()
   const LEFT_HAND_KEYWORDS = [
     'rishabh pant', 'yashasvi jaiswal', 'tilak varma', 'sai sudharsan', 'ishan kishan',
@@ -163,6 +177,7 @@ export function getEffectiveBattingSkill(player: { name?: string; role?: string;
   const career = getPlayerCareerStats(player?.name)
   const bat = career?.batting
   const s26 = career?.ipl2026
+  const scopeScale = career?.statsScope === 'T20' ? 0.78 : 1
   let statAdj = 0
 
   if (bat && bat.inns >= 5) {
@@ -184,6 +199,7 @@ export function getEffectiveBattingSkill(player: { name?: string; role?: string;
     if (s26.runs >= 450 && (s26.batSr || 0) >= 145) statAdj += 3
     else if (s26.mat >= 8 && s26.runs < 110 && (role === 'BAT' || role === 'WK')) statAdj -= 2
   }
+  statAdj *= scopeScale
 
   if (role === 'BOWL' || role === 'BOWLER') {
     const tailStatBonus = bat && bat.inns >= 10 && bat.sr >= 135 ? 3 : 0
@@ -206,6 +222,7 @@ export function getEffectiveBowlingSkill(player: { name?: string; role?: string;
   const career = getPlayerCareerStats(player?.name)
   const bowl = career?.bowling
   const s26 = career?.ipl2026
+  const scopeScale = career?.statsScope === 'T20' ? 0.78 : 1
   let statAdj = 0
 
   if (bowl && bowl.inns >= 5) {
@@ -226,6 +243,7 @@ export function getEffectiveBowlingSkill(player: { name?: string; role?: string;
     if (s26.wkts >= 16 && (s26.econ || 10) <= 8.8) statAdj += 3
     else if (s26.mat >= 8 && s26.wkts <= 4) statAdj -= 2
   }
+  statAdj *= scopeScale
 
   if (role === 'BOWL' || role === 'BOWLER') {
     return Math.round(Math.min(99, Math.max(66, pi + statAdj * 0.85)))
@@ -354,12 +372,15 @@ export function getStatDrivenAuctionRating(player: AuctionStatPlayerInput | null
   }
 
   // Uncapped / zero-match prospects stay grounded below proven IPL superstars
+  const hasIntlCredibility = Boolean((career?.caps?.t20i ?? 0) >= 10 || (career?.caps?.odi ?? 0) >= 15)
   const isUnproven = Boolean(
     career?.uncappedProspect ||
     (career && (career.seasons ?? 0) <= 1 && (career.batting?.inns ?? 0) === 0 && (career.bowling?.inns ?? 0) === 0)
   )
-  if (isUnproven) {
+  if (isUnproven && !hasIntlCredibility) {
     rating = Math.min(pi >= 90 ? 84.5 : 81.5, rating - 2.0)
+  } else if (career?.statsScope === 'T20' && !career?.caps?.ipl && !hasIntlCredibility) {
+    rating = Math.min(82.5, rating)
   }
 
   return Math.round(Math.min(99, Math.max(62, rating)) * 10) / 10

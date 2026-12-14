@@ -1,5 +1,7 @@
 import { INAUGURAL_DRAFT_POOL } from './draftPool'
 import { EXTRA_DB_PLAYERS } from './dbPlayersPool'
+import { UPCOMING_AUCTION_2027_POOL } from './upcomingAuction2027'
+import { getPlayerCareerStats } from './playerStatsDB'
 import { getStatAdjustedBasePrice, getStatDrivenAuctionRating } from '../lib/bowlerClassification'
 
 export interface IPLPlayer {
@@ -2947,13 +2949,21 @@ export function generateDynamicAuctionPool(
     }
 
     const seenNames = new Set<string>()
+    const seenStatsRefs = new Set<object>()
+    const markAdded = (rawName: string) => {
+      const cleanName = rawName.trim().toLowerCase()
+      if (seenNames.has(cleanName)) return false
+      const stRef = getPlayerCareerStats(rawName)
+      if (stRef && !stRef.uncappedProspect && seenStatsRefs.has(stRef)) return false
+      seenNames.add(cleanName)
+      if (stRef && !stRef.uncappedProspect) seenStatsRefs.add(stRef)
+      return true
+    }
     let idCounter = 1
 
     // 1. Add all non-drafted marquee free agents
     RELEASED_AUCTION_POOL.forEach((mp) => {
-      const cleanName = mp.name.trim().toLowerCase()
-      if (!isDrafted(mp.name) && !seenNames.has(cleanName)) {
-        seenNames.add(cleanName)
+      if (!isDrafted(mp.name) && markAdded(mp.name)) {
         pool.push({
           id: `scratch_pool_${idCounter++}`,
           name: mp.name,
@@ -2969,12 +2979,28 @@ export function generateDynamicAuctionPool(
       }
     })
 
-    // 2. Add all non-drafted players from all 10 franchise rosters
+    // 2. Add all non-drafted players from the official 282-player IPL 2027 Auction List
+    UPCOMING_AUCTION_2027_POOL.forEach((up) => {
+      if (!isDrafted(up.name) && markAdded(up.name)) {
+        pool.push({
+          id: `scratch_pool_${idCounter++}`,
+          name: up.name,
+          role: up.role,
+          nationality: up.nationality,
+          is_overseas: up.is_overseas,
+          basePrice: up.basePrice,
+          powerIndex: up.powerIndex,
+          formerTeam: '',
+          statsSummary: up.statsSummary,
+          releaseReason: `IPL 2027 Set ${up.setCode} • Mega Auction`
+        })
+      }
+    })
+
+    // 3. Add all non-drafted players from all 10 franchise rosters
     Object.entries(IPL_FRANCHISES).forEach(([, franchise]) => {
       (franchise.squad2026 || []).forEach((p) => {
-        const cleanName = p.name.trim().toLowerCase()
-        if (!isDrafted(p.name) && !seenNames.has(cleanName)) {
-          seenNames.add(cleanName)
+        if (!isDrafted(p.name) && markAdded(p.name)) {
           const base = getStatAdjustedBasePrice({ name: p.name, role: p.role, Power_Index: p.Power_Index || 78.0 })
           pool.push({
             id: `scratch_pool_${idCounter++}`,
@@ -2992,11 +3018,9 @@ export function generateDynamicAuctionPool(
       })
     })
 
-    // 3. Add any unpicked Inaugural Draft Pool prospects
+    // 4. Add any unpicked Inaugural Draft Pool prospects
     INAUGURAL_DRAFT_POOL.forEach((dp) => {
-      const cleanName = dp.name.trim().toLowerCase()
-      if (!isDrafted(dp.name) && !seenNames.has(cleanName)) {
-        seenNames.add(cleanName)
+      if (!isDrafted(dp.name) && markAdded(dp.name)) {
         pool.push({
           id: `scratch_pool_${idCounter++}`,
           name: dp.name,
@@ -3012,11 +3036,9 @@ export function generateDynamicAuctionPool(
       }
     })
 
-    // 4. Add remaining players from full Kaggle/IPL DB supplement (players.csv)
+    // 5. Add remaining players from full Kaggle/IPL DB supplement (players.csv)
     EXTRA_DB_PLAYERS.forEach((dbp) => {
-      const cleanName = dbp.name.trim().toLowerCase()
-      if (!isDrafted(dbp.name) && !seenNames.has(cleanName)) {
-        seenNames.add(cleanName)
+      if (!isDrafted(dbp.name) && markAdded(dbp.name)) {
         pool.push({
           id: `scratch_pool_${idCounter++}`,
           name: dbp.name,
@@ -3141,15 +3163,47 @@ export function generateDynamicAuctionPool(
     })
   })
 
-  // 3. Add Free Agents & International Stars (ONLY if NOT currently in ANY team's active squad or traded)
-  RELEASED_AUCTION_POOL.forEach((mp, idx) => {
-    const cleanName = mp.name.trim().toLowerCase()
-    const isAlreadyInPool = pool.some((p) => p.name.trim().toLowerCase() === cleanName)
-    const isInUserSquad = userActiveNames.has(cleanName)
-    const isInRivalSquad = allRivalActiveNames.has(cleanName)
-    const isTraded = tradedNames.has(cleanName)
+  const occupiedStatsRefs = new Set<object>()
+  const markOccupied = (nm: string) => {
+    const ref = getPlayerCareerStats(nm)
+    if (ref && !ref.uncappedProspect) occupiedStatsRefs.add(ref)
+  }
+  userActiveNames.forEach(markOccupied)
+  allRivalActiveNames.forEach(markOccupied)
+  tradedNames.forEach(markOccupied)
 
-    if (!isAlreadyInPool && !isInUserSquad && !isInRivalSquad && !isTraded) {
+  const canEnterOfficialAuction = (rawName: string) => {
+    const cleanName = rawName.trim().toLowerCase()
+    if (pool.some((p) => p.name.trim().toLowerCase() === cleanName)) return false
+    if (userActiveNames.has(cleanName) || allRivalActiveNames.has(cleanName) || tradedNames.has(cleanName)) return false
+    const ref = getPlayerCareerStats(rawName)
+    if (ref && !ref.uncappedProspect && occupiedStatsRefs.has(ref)) return false
+    return true
+  }
+
+  // 3. Add Official 282-Player Upcoming IPL 2027 Auction List (excluding anyone active on user/rival rosters or traded)
+  UPCOMING_AUCTION_2027_POOL.forEach((up) => {
+    if (canEnterOfficialAuction(up.name)) {
+      markOccupied(up.name)
+      pool.push({
+        id: `ipl2027_${up.sr}`,
+        name: up.name,
+        role: up.role,
+        nationality: up.nationality,
+        is_overseas: up.is_overseas,
+        basePrice: up.basePrice,
+        powerIndex: up.powerIndex,
+        formerTeam: up.formerTeam,
+        statsSummary: up.statsSummary,
+        releaseReason: `IPL 2027 Set ${up.setCode} • ${up.cua}`
+      })
+    }
+  })
+
+  // 4. Add Remaining Free Agents & International Stars (ONLY if NOT currently in ANY team's active squad or traded)
+  RELEASED_AUCTION_POOL.forEach((mp, idx) => {
+    if (canEnterOfficialAuction(mp.name)) {
+      markOccupied(mp.name)
       pool.push({
         id: `marquee_${idx + 1}`,
         name: mp.name,

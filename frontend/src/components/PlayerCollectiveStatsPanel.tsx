@@ -28,16 +28,17 @@ export function PlayerCollectiveStatsPanel({
   const career = getPlayerCareerStats(player.name)
   const roleUpper = (player.role || 'BAT').toUpperCase()
   const detailedRole = getDetailedPlayerRole(player)
+  const isT20Scope = career?.statsScope === 'T20'
   const s26 = career?.ipl2026
   const bat = career?.batting
   const bowl = career?.bowling
 
   const spanText =
     career?.debutYear && career?.lastYear
-      ? `${career.debutYear}–${career.lastYear} (${career.seasons || 1} Seasons)`
+      ? `${career.debutYear}–${career.lastYear} (${career.seasons || 1} ${isT20Scope ? 'T20 Seasons' : 'Seasons'})`
       : s26
       ? 'IPL 2026 Season'
-      : '0 Official IPL Matches • T20 Prospect'
+      : '0 Official T20/IPL Matches • Emerging Prospect'
 
   const showBatting = roleUpper === 'BAT' || roleUpper === 'WK' || roleUpper === 'AR'
   const showBowling = roleUpper === 'BOWL' || roleUpper === 'AR'
@@ -50,10 +51,23 @@ export function PlayerCollectiveStatsPanel({
     >
       {/* Header Metadata Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-black">
             {detailedRole}
           </span>
+          {career?.batHand && (
+            <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[9.5px] text-gray-300 font-bold">
+              {career.batHand}
+            </span>
+          )}
+          {career?.caps && (career.caps.ipl || career.caps.t20i || career.caps.odi) ? (
+            <span className="px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/25 text-[9.5px] text-sky-300 font-bold">
+              {career.caps.ipl ? `IPL ${career.caps.ipl}` : ''}
+              {career.caps.ipl && career.caps.t20i ? ' • ' : ''}
+              {career.caps.t20i ? `T20I ${career.caps.t20i}` : ''}
+              {!career.caps.ipl && !career.caps.t20i && career.caps.odi ? `ODI ${career.caps.odi}` : ''}
+            </span>
+          ) : null}
           <span className="text-[10.5px] text-gray-300 truncate">{spanText}</span>
         </div>
         {!hideTeams && career?.teams && (
@@ -61,7 +75,7 @@ export function PlayerCollectiveStatsPanel({
             className="text-[10px] text-gray-400 truncate max-w-full sm:max-w-[260px]"
             title={career.teams}
           >
-            IPL Teams: {career.teams}
+            {isT20Scope ? 'Teams: ' : 'IPL Teams: '}{career.teams}
           </span>
         )}
       </div>
@@ -71,9 +85,16 @@ export function PlayerCollectiveStatsPanel({
         <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-start gap-2 text-[11px] text-gray-300">
           <Info size={14} className="text-sky-400 shrink-0 mt-0.5" />
           <div>
-            <div className="font-bold text-white">Uncapped / Emerging T20 Prospect (0 IPL Matches)</div>
+            <div className="font-bold text-white">
+              {career?.country ? `${career.country}${career.state ? ` (${career.state})` : ''} • ` : ''}
+              Uncapped / Emerging Prospect (0 Recorded T20 Matches)
+            </div>
             <div className="text-gray-400 mt-0.5">
-              {player.statsSummary || `${detailedRole} • Base ₹${player.basePrice ?? 0.5} Cr`}
+              {[
+                career?.batHand,
+                career?.bowlStyle,
+                player.statsSummary || `${detailedRole} • Base ₹${player.basePrice ?? 0.3} Cr`
+              ].filter(Boolean).join(' • ')}
             </div>
           </div>
         </div>
@@ -84,7 +105,7 @@ export function PlayerCollectiveStatsPanel({
             <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-amber-300">
                 <span className="flex items-center gap-1">
-                  <Zap size={12} /> {roleUpper === 'WK' ? 'WK-Batter Career Batting' : 'IPL Career Batting'}
+                  <Zap size={12} /> {isT20Scope ? 'T20 / Domestic Career Batting' : roleUpper === 'WK' ? 'WK-Batter Career Batting' : 'IPL Career Batting'}
                 </span>
                 {bat ? <span className="text-gray-400">{bat.inns} Inns</span> : <span className="text-gray-400">2026 Debut</span>}
               </div>
@@ -136,7 +157,7 @@ export function PlayerCollectiveStatsPanel({
                   </div>
                 </div>
               ) : (
-                <div className="text-[11px] text-gray-400">No IPL batting innings recorded yet.</div>
+                <div className="text-[11px] text-gray-400">No {isT20Scope ? 'T20' : 'IPL'} batting innings recorded yet.</div>
               )}
             </div>
           )}
@@ -146,7 +167,7 @@ export function PlayerCollectiveStatsPanel({
             <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-2">
               <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-sky-300">
                 <span className="flex items-center gap-1">
-                  <Target size={12} /> IPL Career Bowling
+                  <Target size={12} /> {isT20Scope ? 'T20 / Domestic Career Bowling' : 'IPL Career Bowling'}
                 </span>
                 {bowl ? <span className="text-gray-400">{bowl.inns} Inns</span> : <span className="text-gray-400">2026 Debut</span>}
               </div>
@@ -196,7 +217,7 @@ export function PlayerCollectiveStatsPanel({
                   </div>
                 </div>
               ) : (
-                <div className="text-[11px] text-gray-400">No IPL bowling innings recorded yet.</div>
+                <div className="text-[11px] text-gray-400">No {isT20Scope ? 'T20' : 'IPL'} bowling innings recorded yet.</div>
               )}
             </div>
           )}
