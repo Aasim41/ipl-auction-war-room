@@ -118,7 +118,7 @@ export function PlayerCollectiveStatsPanel({
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-900/90 border border-white/5">
                     <span className="text-[9px] text-gray-400 block">AVG</span>
-                    <strong className="text-sm font-black text-emerald-400">{bat.avg.toFixed(1)}</strong>
+                    <strong className="text-sm font-black text-emerald-400">{bat.avg > 0 ? bat.avg.toFixed(1) : '-'}</strong>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-900/90 border border-white/5">
                     <span className="text-[9px] text-gray-400 block">STRIKE RATE</span>

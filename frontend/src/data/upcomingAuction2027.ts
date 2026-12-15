@@ -2374,8 +2374,8 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "team2026": "RCB",
     "cua": "Uncapped",
     "basePrice": 0.3,
-    "powerIndex": 73.6,
-    "statsSummary": "Uncapped • MPCA • IPL 5r @ 100.0 SR • IPL 9w (9.17 Ec)"
+    "powerIndex": 72.5,
+    "statsSummary": "Uncapped • MPCA • T20 3w (12.14 Ec) • 2/38 Best"
   },
   {
     "sr": 99,
@@ -5686,8 +5686,8 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "team2026": "",
     "cua": "Uncapped",
     "basePrice": 0.3,
-    "powerIndex": 71.8,
-    "statsSummary": "Uncapped • OCA • IPL 10w (8.2 Ec)"
+    "powerIndex": 72.5,
+    "statsSummary": "Uncapped • OCA • T20 7w (7.69 Ec) • 3/19 Best"
   },
   {
     "sr": 237,
