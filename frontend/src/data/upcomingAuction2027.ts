@@ -1,4 +1,4 @@
-// Official TATA IPL 2027 Player Auction Shortlist (282 Players - BCCI Release Dec 3, 2026)
+// Official TATA IPL 2027 Player Auction Shortlist (281 Players - BCCI Updated Register Dec 15, 2026)
 export interface UpcomingAuctionPlayer {
   sr: number
   setCode: string
@@ -76,30 +76,6 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
   {
     "sr": 3,
     "setCode": "BA1",
-    "name": "Jake Fraser-McGurk",
-    "role": "BAT",
-    "nationality": "Overseas",
-    "country": "Australia",
-    "is_overseas": true,
-    "state": "",
-    "age": 24,
-    "batHand": "RHB",
-    "bowlStyle": "",
-    "bowlingStyle": "Pace",
-    "testCaps": 0,
-    "odiCaps": 7,
-    "t20iCaps": 12,
-    "iplCaps": 15,
-    "formerTeam": "Australia",
-    "team2026": "",
-    "cua": "Capped",
-    "basePrice": 2.0,
-    "powerIndex": 88.3,
-    "statsSummary": "Capped • Australia • IPL 385r @ 199.5 SR • 12 T20Is"
-  },
-  {
-    "sr": 4,
-    "setCode": "BA1",
     "name": "Karun Nair",
     "role": "BAT",
     "nationality": "Indian",
@@ -122,7 +98,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • KSCA • IPL 1712r @ 131.3 SR"
   },
   {
-    "sr": 5,
+    "sr": 4,
     "setCode": "BA1",
     "name": "Pathum Nissanka",
     "role": "BAT",
@@ -146,7 +122,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Sri Lanka • IPL 278r @ 158.9 SR • 97 T20Is"
   },
   {
-    "sr": 6,
+    "sr": 5,
     "setCode": "BA1",
     "name": "Shimron Hetmyer",
     "role": "BAT",
@@ -170,7 +146,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • West Indies • IPL 1560r @ 149.3 SR • 90 T20Is"
   },
   {
-    "sr": 7,
+    "sr": 6,
     "setCode": "BA1",
     "name": "Sineth Jayawardena",
     "role": "BAT",
@@ -194,7 +170,55 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Sri Lanka • T20 63r @ 108.6 SR • 4 T20Is"
   },
   {
+    "sr": 7,
+    "setCode": "BA1",
+    "name": "Devon Conway",
+    "role": "BAT",
+    "nationality": "Overseas",
+    "country": "New Zealand",
+    "is_overseas": true,
+    "state": "",
+    "age": 35,
+    "batHand": "LHB",
+    "bowlStyle": "",
+    "bowlingStyle": "Pace",
+    "testCaps": 27,
+    "odiCaps": 35,
+    "t20iCaps": 56,
+    "iplCaps": 29,
+    "formerTeam": "Chennai Super Kings",
+    "team2026": "",
+    "cua": "Capped",
+    "basePrice": 2.0,
+    "powerIndex": 91.2,
+    "statsSummary": "Capped • New Zealand • IPL 1080r @ 139.7 SR (Avg 43.2)"
+  },
+  {
     "sr": 8,
+    "setCode": "BA1",
+    "name": "Mayank Agarwal",
+    "role": "BAT",
+    "nationality": "Indian",
+    "country": "India",
+    "is_overseas": false,
+    "state": "KSCA",
+    "age": 35,
+    "batHand": "RHB",
+    "bowlStyle": "",
+    "bowlingStyle": "Pace",
+    "testCaps": 21,
+    "odiCaps": 5,
+    "t20iCaps": 0,
+    "iplCaps": 131,
+    "formerTeam": "Sunrisers Hyderabad",
+    "team2026": "",
+    "cua": "Capped",
+    "basePrice": 1.0,
+    "powerIndex": 85.8,
+    "statsSummary": "Capped • KSCA • IPL 2756r @ 133.5 SR • 131 IPLs"
+  },
+  {
+    "sr": 9,
     "setCode": "AL1",
     "name": "Ben Stokes",
     "role": "AR",
@@ -218,7 +242,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • England • IPL 935r @ 134.0 SR • IPL 28w (8.64 Ec)"
   },
   {
-    "sr": 9,
+    "sr": 10,
     "setCode": "AL1",
     "name": "Deepak Hooda",
     "role": "AR",
@@ -242,7 +266,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • RCA • IPL 1496r @ 127.6 SR • IPL 10w (8.64 Ec)"
   },
   {
-    "sr": 10,
+    "sr": 11,
     "setCode": "AL1",
     "name": "Dian Forrester",
     "role": "AR",
@@ -266,7 +290,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • T20 511r @ 146.8 SR • T20 9w (8.14 Ec)"
   },
   {
-    "sr": 11,
+    "sr": 12,
     "setCode": "AL1",
     "name": "Duan Jansen",
     "role": "AR",
@@ -290,7 +314,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • IPL 1w (13.25 Ec)"
   },
   {
-    "sr": 12,
+    "sr": 13,
     "setCode": "AL1",
     "name": "Nathan Smith",
     "role": "AR",
@@ -314,7 +338,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • New Zealand • T20 556r @ 128.7 SR • T20 80w (8.46 Ec)"
   },
   {
-    "sr": 13,
+    "sr": 14,
     "setCode": "AL1",
     "name": "Rachin Ravindra",
     "role": "AR",
@@ -338,7 +362,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • New Zealand • IPL 413r @ 143.9 SR • 52 T20Is"
   },
   {
-    "sr": 14,
+    "sr": 15,
     "setCode": "AL1",
     "name": "Shamar Springer",
     "role": "AR",
@@ -362,7 +386,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • West Indies • T20 388r @ 116.2 SR • T20 53w (9.81 Ec)"
   },
   {
-    "sr": 15,
+    "sr": 16,
     "setCode": "AL1",
     "name": "Wanindu Hasaranga",
     "role": "AR",
@@ -386,7 +410,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Sri Lanka • IPL 81r @ 92.0 SR • IPL 46w (8.34 Ec)"
   },
   {
-    "sr": 16,
+    "sr": 17,
     "setCode": "WK1",
     "name": "Connor Esterhuizen",
     "role": "WK",
@@ -408,30 +432,6 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "basePrice": 0.75,
     "powerIndex": 79.5,
     "statsSummary": "Capped • South Africa • T20 797r @ 125.9 SR • 10 T20Is"
-  },
-  {
-    "sr": 17,
-    "setCode": "WK1",
-    "name": "Kusal Mendis",
-    "role": "WK",
-    "nationality": "Overseas",
-    "country": "Sri Lanka",
-    "is_overseas": true,
-    "state": "",
-    "age": 32,
-    "batHand": "RHB",
-    "bowlStyle": "",
-    "bowlingStyle": "Pace",
-    "testCaps": 77,
-    "odiCaps": 164,
-    "t20iCaps": 112,
-    "iplCaps": 1,
-    "formerTeam": "Sri Lanka",
-    "team2026": "",
-    "cua": "Capped",
-    "basePrice": 1.0,
-    "powerIndex": 83.0,
-    "statsSummary": "Capped • Sri Lanka • IPL 20r @ 200.0 SR • 112 T20Is"
   },
   {
     "sr": 18,
@@ -483,6 +483,30 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
   },
   {
     "sr": 20,
+    "setCode": "WK1",
+    "name": "Rahmanullah Gurbaz",
+    "role": "WK",
+    "nationality": "Overseas",
+    "country": "Afghanistan",
+    "is_overseas": true,
+    "state": "",
+    "age": 25,
+    "batHand": "RHB",
+    "bowlStyle": "",
+    "bowlingStyle": "Pace",
+    "testCaps": 1,
+    "odiCaps": 49,
+    "t20iCaps": 69,
+    "iplCaps": 18,
+    "formerTeam": "Kolkata Knight Riders",
+    "team2026": "",
+    "cua": "Capped",
+    "basePrice": 1.5,
+    "powerIndex": 87.6,
+    "statsSummary": "Capped • Afghanistan • IPL 363r @ 134.9 SR • 69 T20Is"
+  },
+  {
+    "sr": 21,
     "setCode": "FA1",
     "name": "Akash Deep",
     "role": "BOWL",
@@ -506,7 +530,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • CAB • IPL 10w (11.83 Ec)"
   },
   {
-    "sr": 21,
+    "sr": 22,
     "setCode": "FA1",
     "name": "Anrich Nortje",
     "role": "BOWL",
@@ -530,7 +554,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • IPL 61w (9.07 Ec)"
   },
   {
-    "sr": 22,
+    "sr": 23,
     "setCode": "FA1",
     "name": "Avesh Khan",
     "role": "BOWL",
@@ -554,7 +578,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • MPCA • IPL 93w (9.26 Ec)"
   },
   {
-    "sr": 23,
+    "sr": 24,
     "setCode": "FA1",
     "name": "Deepak Chahar",
     "role": "BOWL",
@@ -578,7 +602,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • RCA • IPL 96w (8.31 Ec)"
   },
   {
-    "sr": 24,
+    "sr": 25,
     "setCode": "FA1",
     "name": "Jaydev Unadkat",
     "role": "BOWL",
@@ -602,7 +626,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • SCA • IPL 114w (8.81 Ec)"
   },
   {
-    "sr": 25,
+    "sr": 26,
     "setCode": "FA1",
     "name": "Matheesha Pathirana",
     "role": "BOWL",
@@ -626,7 +650,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Sri Lanka • IPL 47w (8.68 Ec)"
   },
   {
-    "sr": 26,
+    "sr": 27,
     "setCode": "FA1",
     "name": "Trent Boult",
     "role": "BOWL",
@@ -650,7 +674,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • New Zealand • IPL 145w (8.49 Ec)"
   },
   {
-    "sr": 27,
+    "sr": 28,
     "setCode": "FA1",
     "name": "Tushar Deshpande",
     "role": "BOWL",
@@ -674,7 +698,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • MCA • IPL 55w (10.11 Ec)"
   },
   {
-    "sr": 28,
+    "sr": 29,
     "setCode": "SP1",
     "name": "Allah Mohammad Ghazanfar",
     "role": "BOWL",
@@ -698,7 +722,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Afghanistan • IPL 15w (10.02 Ec)"
   },
   {
-    "sr": 29,
+    "sr": 30,
     "setCode": "SP1",
     "name": "Arab Gul",
     "role": "BOWL",
@@ -722,7 +746,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Afghanistan • T20 6w (7.04 Ec)"
   },
   {
-    "sr": 30,
+    "sr": 31,
     "setCode": "SP1",
     "name": "Maheesh Theekshana",
     "role": "BOWL",
@@ -746,7 +770,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Sri Lanka • IPL 36w (8.27 Ec)"
   },
   {
-    "sr": 31,
+    "sr": 32,
     "setCode": "SP1",
     "name": "Mujeeb Ur Rahman",
     "role": "BOWL",
@@ -770,7 +794,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Afghanistan • IPL 20w (8.34 Ec)"
   },
   {
-    "sr": 32,
+    "sr": 33,
     "setCode": "UBA1",
     "name": "Himmat Singh",
     "role": "BAT",
@@ -794,7 +818,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • IPL 92r @ 133.3 SR"
   },
   {
-    "sr": 33,
+    "sr": 34,
     "setCode": "UBA1",
     "name": "Mahipal Lomror",
     "role": "BAT",
@@ -818,7 +842,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • RCA • IPL 527r @ 141.3 SR"
   },
   {
-    "sr": 34,
+    "sr": 35,
     "setCode": "UBA1",
     "name": "Nitish Rana",
     "role": "BAT",
@@ -842,7 +866,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • IPL 3078r @ 137.7 SR"
   },
   {
-    "sr": 35,
+    "sr": 36,
     "setCode": "UBA1",
     "name": "Pukhraj Mann",
     "role": "BAT",
@@ -866,7 +890,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HPCA • T20 228r @ 157.2 SR"
   },
   {
-    "sr": 36,
+    "sr": 37,
     "setCode": "UBA1",
     "name": "Sahil Parakh",
     "role": "BAT",
@@ -890,7 +914,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MACA • IPL 46r @ 139.4 SR"
   },
   {
-    "sr": 37,
+    "sr": 38,
     "setCode": "UBA1",
     "name": "Shahrukh Khan",
     "role": "BAT",
@@ -914,7 +938,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA • IPL 746r @ 137.4 SR"
   },
   {
-    "sr": 38,
+    "sr": 39,
     "setCode": "UBA1",
     "name": "Uday Saharan",
     "role": "BAT",
@@ -938,7 +962,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA • T20 231r @ 171.1 SR"
   },
   {
-    "sr": 39,
+    "sr": 40,
     "setCode": "UBA1",
     "name": "Yash Dhull",
     "role": "BAT",
@@ -962,7 +986,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • IPL 16r @ 69.6 SR"
   },
   {
-    "sr": 40,
+    "sr": 41,
     "setCode": "UAL1",
     "name": "Khilan Patel",
     "role": "AR",
@@ -986,7 +1010,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • GUCA • T20 124r @ 253.1 SR"
   },
   {
-    "sr": 41,
+    "sr": 42,
     "setCode": "UAL1",
     "name": "Krish Bhagat",
     "role": "AR",
@@ -1010,7 +1034,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA • IPL 10r @ 47.6 SR"
   },
   {
-    "sr": 42,
+    "sr": 43,
     "setCode": "UAL1",
     "name": "M Hemanth Reddy",
     "role": "AR",
@@ -1034,7 +1058,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • ACA • T20 296r @ 170.1 SR"
   },
   {
-    "sr": 43,
+    "sr": 44,
     "setCode": "UAL1",
     "name": "Manvanth Kumar",
     "role": "AR",
@@ -1058,7 +1082,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KSCA • T20 91r @ 142.2 SR • T20 10w (7.25 Ec)"
   },
   {
-    "sr": 44,
+    "sr": 45,
     "setCode": "UAL1",
     "name": "Nehal Wadhera",
     "role": "AR",
@@ -1082,7 +1106,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HPCA • IPL 784r @ 140.0 SR"
   },
   {
-    "sr": 45,
+    "sr": 46,
     "setCode": "UAL1",
     "name": "Prashant Veer",
     "role": "AR",
@@ -1106,7 +1130,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UPCA • IPL 90r @ 134.3 SR"
   },
   {
-    "sr": 46,
+    "sr": 47,
     "setCode": "UAL1",
     "name": "Sukhdeep Singh Bajwa",
     "role": "AR",
@@ -1130,7 +1154,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA • T20 48r @ 192.0 SR • T20 17w (9.3 Ec)"
   },
   {
-    "sr": 47,
+    "sr": 48,
     "setCode": "UAL1",
     "name": "Vikalp Tiwari",
     "role": "AR",
@@ -1154,7 +1178,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CSCSCA • T20 237r @ 191.1 SR"
   },
   {
-    "sr": 48,
+    "sr": 49,
     "setCode": "UWK1",
     "name": "Abishek Porel",
     "role": "WK",
@@ -1178,7 +1202,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAB • IPL 769r @ 145.4 SR"
   },
   {
-    "sr": 49,
+    "sr": 50,
     "setCode": "UWK1",
     "name": "Bipin Saurabh",
     "role": "WK",
@@ -1202,7 +1226,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • BICA • T20 363r @ 134.9 SR"
   },
   {
-    "sr": 50,
+    "sr": 51,
     "setCode": "UWK1",
     "name": "Mohammed Azharuddeen",
     "role": "WK",
@@ -1226,7 +1250,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KCA • T20 884r @ 137.3 SR"
   },
   {
-    "sr": 51,
+    "sr": 52,
     "setCode": "UWK1",
     "name": "Ravi Singh",
     "role": "WK",
@@ -1250,7 +1274,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • RSPB • IPL 4r @ 200.0 SR"
   },
   {
-    "sr": 52,
+    "sr": 53,
     "setCode": "UWK1",
     "name": "SDNV Prasad",
     "role": "WK",
@@ -1274,7 +1298,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • ACA • T20 231r @ 148.1 SR"
   },
   {
-    "sr": 53,
+    "sr": 54,
     "setCode": "UWK1",
     "name": "Siddharth Joon",
     "role": "WK",
@@ -1298,7 +1322,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 54,
+    "sr": 55,
     "setCode": "UWK1",
     "name": "Tejasvi Dahiya",
     "role": "WK",
@@ -1322,7 +1346,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • IPL 12r @ 80.0 SR"
   },
   {
-    "sr": 55,
+    "sr": 56,
     "setCode": "UWK1",
     "name": "Yash Dalal",
     "role": "WK",
@@ -1346,7 +1370,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HCA"
   },
   {
-    "sr": 56,
+    "sr": 57,
     "setCode": "UFA1",
     "name": "Abhilash Shetty",
     "role": "BOWL",
@@ -1370,7 +1394,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KSCA • T20 6w (7.73 Ec)"
   },
   {
-    "sr": 57,
+    "sr": 58,
     "setCode": "UFA1",
     "name": "Mohammed Izhar",
     "role": "BOWL",
@@ -1394,7 +1418,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • BICA • T20 2w (4.14 Ec)"
   },
   {
-    "sr": 58,
+    "sr": 59,
     "setCode": "UFA1",
     "name": "Money Grewal",
     "role": "BOWL",
@@ -1418,7 +1442,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 59,
+    "sr": 60,
     "setCode": "UFA1",
     "name": "Naman Tiwari",
     "role": "BOWL",
@@ -1442,7 +1466,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UPCA"
   },
   {
-    "sr": 60,
+    "sr": 61,
     "setCode": "UFA1",
     "name": "Onkar Tarmale",
     "role": "BOWL",
@@ -1466,7 +1490,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA"
   },
   {
-    "sr": 61,
+    "sr": 62,
     "setCode": "UFA1",
     "name": "Pratyush Kumar",
     "role": "BOWL",
@@ -1490,7 +1514,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • JSCA • T20 3w (9.4 Ec)"
   },
   {
-    "sr": 62,
+    "sr": 63,
     "setCode": "UFA1",
     "name": "Raj Limbani",
     "role": "BOWL",
@@ -1514,7 +1538,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • BCA • T20 14w (7.97 Ec)"
   },
   {
-    "sr": 63,
+    "sr": 64,
     "setCode": "UFA1",
     "name": "Satyanarayana Raju",
     "role": "BOWL",
@@ -1538,7 +1562,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • ACA • IPL 1w (13.25 Ec)"
   },
   {
-    "sr": 64,
+    "sr": 65,
     "setCode": "USP1",
     "name": "Badal Rawat",
     "role": "BOWL",
@@ -1562,7 +1586,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAP • T20 9w (7.07 Ec)"
   },
   {
-    "sr": 65,
+    "sr": 66,
     "setCode": "USP1",
     "name": "Bailapudi Yeswanth",
     "role": "BOWL",
@@ -1586,7 +1610,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • ACA • T20 12w (6.36 Ec)"
   },
   {
-    "sr": 66,
+    "sr": 67,
     "setCode": "USP1",
     "name": "Gurdeep Singh Sodhi",
     "role": "BOWL",
@@ -1610,7 +1634,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • VCA"
   },
   {
-    "sr": 67,
+    "sr": 68,
     "setCode": "USP1",
     "name": "Kartik Chadha",
     "role": "BOWL",
@@ -1634,7 +1658,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA • T20 4w (9.73 Ec)"
   },
   {
-    "sr": 68,
+    "sr": 69,
     "setCode": "USP1",
     "name": "Kumar Kartikeya",
     "role": "BOWL",
@@ -1658,7 +1682,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA • IPL 12w (8.66 Ec)"
   },
   {
-    "sr": 69,
+    "sr": 70,
     "setCode": "USP1",
     "name": "Mayank Markande",
     "role": "BOWL",
@@ -1682,7 +1706,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA • IPL 37w (8.91 Ec)"
   },
   {
-    "sr": 70,
+    "sr": 71,
     "setCode": "USP1",
     "name": "Satvik Deswal",
     "role": "BOWL",
@@ -1706,7 +1730,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAP"
   },
   {
-    "sr": 71,
+    "sr": 72,
     "setCode": "USP1",
     "name": "Shivam Shukla",
     "role": "BOWL",
@@ -1730,7 +1754,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA • T20 6w (6.68 Ec)"
   },
   {
-    "sr": 72,
+    "sr": 73,
     "setCode": "AL2",
     "name": "Dan Lawrence",
     "role": "AR",
@@ -1754,7 +1778,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • England • T20 3675r @ 142.3 SR • T20 64w (7.56 Ec)"
   },
   {
-    "sr": 73,
+    "sr": 74,
     "setCode": "AL2",
     "name": "James Coles",
     "role": "AR",
@@ -1778,7 +1802,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • England • T20 1231r @ 144.8 SR • T20 41w (8.6 Ec)"
   },
   {
-    "sr": 74,
+    "sr": 75,
     "setCode": "AL2",
     "name": "Keemo Paul",
     "role": "AR",
@@ -1800,30 +1824,6 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "basePrice": 1.5,
     "powerIndex": 86.1,
     "statsSummary": "Capped • West Indies • IPL 18r @ 75.0 SR • IPL 9w (8.72 Ec)"
-  },
-  {
-    "sr": 75,
-    "setCode": "AL2",
-    "name": "Michael Bracewell",
-    "role": "AR",
-    "nationality": "Overseas",
-    "country": "New Zealand",
-    "is_overseas": true,
-    "state": "",
-    "age": 36,
-    "batHand": "LHB",
-    "bowlStyle": "RIGHT ARM Off Spin",
-    "bowlingStyle": "Spin",
-    "testCaps": 10,
-    "odiCaps": 50,
-    "t20iCaps": 52,
-    "iplCaps": 5,
-    "formerTeam": "New Zealand",
-    "team2026": "",
-    "cua": "Capped",
-    "basePrice": 2.0,
-    "powerIndex": 87.5,
-    "statsSummary": "Capped • New Zealand • IPL 58r @ 123.4 SR • IPL 6w (8.64 Ec)"
   },
   {
     "sr": 76,
@@ -3100,30 +3100,6 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
   {
     "sr": 129,
     "setCode": "AL3",
-    "name": "David Wiese",
-    "role": "AR",
-    "nationality": "Overseas",
-    "country": "South Africa",
-    "is_overseas": true,
-    "state": "",
-    "age": 41,
-    "batHand": "RHB",
-    "bowlStyle": "RIGHT ARM Medium Fast",
-    "bowlingStyle": "Pace",
-    "testCaps": 0,
-    "odiCaps": 15,
-    "t20iCaps": 54,
-    "iplCaps": 19,
-    "formerTeam": "South Africa",
-    "team2026": "",
-    "cua": "Capped",
-    "basePrice": 1.5,
-    "powerIndex": 89.7,
-    "statsSummary": "Capped • South Africa • IPL 148r @ 146.5 SR • IPL 16w (8.92 Ec)"
-  },
-  {
-    "sr": 130,
-    "setCode": "AL3",
     "name": "Matthew Forde",
     "role": "AR",
     "nationality": "Overseas",
@@ -3146,7 +3122,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • West Indies • T20 384r @ 137.6 SR • T20 74w (8.22 Ec)"
   },
   {
-    "sr": 131,
+    "sr": 130,
     "setCode": "AL3",
     "name": "Mohammad Nabi",
     "role": "AR",
@@ -3170,7 +3146,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Afghanistan • IPL 215r @ 143.3 SR • IPL 15w (7.54 Ec)"
   },
   {
-    "sr": 132,
+    "sr": 131,
     "setCode": "AL3",
     "name": "Nqobani Mokoena",
     "role": "AR",
@@ -3194,7 +3170,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • T20 30r @ 100.0 SR • T20 21w (9.24 Ec)"
   },
   {
-    "sr": 133,
+    "sr": 132,
     "setCode": "AL3",
     "name": "Roston Chase",
     "role": "AR",
@@ -3218,7 +3194,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • West Indies • T20 2543r @ 124.7 SR • T20 126w (7.24 Ec)"
   },
   {
-    "sr": 134,
+    "sr": 133,
     "setCode": "FA3",
     "name": "Adam Milne",
     "role": "BOWL",
@@ -3242,7 +3218,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • New Zealand • IPL 7w (9.62 Ec)"
   },
   {
-    "sr": 135,
+    "sr": 134,
     "setCode": "FA3",
     "name": "Blessing Muzarabani",
     "role": "BOWL",
@@ -3266,7 +3242,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Zimbabwe • IPL 4w (10.71 Ec)"
   },
   {
-    "sr": 136,
+    "sr": 135,
     "setCode": "FA3",
     "name": "Dilshan Madushanka",
     "role": "BOWL",
@@ -3290,7 +3266,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Sri Lanka • IPL 1w (9.0 Ec)"
   },
   {
-    "sr": 137,
+    "sr": 136,
     "setCode": "FA3",
     "name": "Fazalhaq Farooqi",
     "role": "BOWL",
@@ -3314,7 +3290,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Afghanistan • IPL 6w (8.96 Ec)"
   },
   {
-    "sr": 138,
+    "sr": 137,
     "setCode": "FA3",
     "name": "Gerald Coetzee",
     "role": "BOWL",
@@ -3338,7 +3314,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • IPL 15w (10.37 Ec)"
   },
   {
-    "sr": 139,
+    "sr": 138,
     "setCode": "FA3",
     "name": "Ottneil Baartman",
     "role": "BOWL",
@@ -3362,7 +3338,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • T20 112w (8.11 Ec)"
   },
   {
-    "sr": 140,
+    "sr": 139,
     "setCode": "FA3",
     "name": "Umesh Yadav",
     "role": "BOWL",
@@ -3386,7 +3362,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • PCA • IPL 144w (8.49 Ec)"
   },
   {
-    "sr": 141,
+    "sr": 140,
     "setCode": "FA3",
     "name": "Will O'Rourke",
     "role": "BOWL",
@@ -3410,7 +3386,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • New Zealand • IPL 6w (12.77 Ec)"
   },
   {
-    "sr": 142,
+    "sr": 141,
     "setCode": "UBA3",
     "name": "Ajay Mandal",
     "role": "BAT",
@@ -3434,7 +3410,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CSCSCA • T20 373r @ 128.6 SR"
   },
   {
-    "sr": 143,
+    "sr": 142,
     "setCode": "UBA3",
     "name": "Aman Mokhade",
     "role": "BAT",
@@ -3458,7 +3434,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • VCA • T20 70r @ 145.8 SR"
   },
   {
-    "sr": 144,
+    "sr": 143,
     "setCode": "UBA3",
     "name": "Ankit Kumar",
     "role": "BAT",
@@ -3482,7 +3458,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HCA • T20 426r @ 154.9 SR"
   },
   {
-    "sr": 145,
+    "sr": 144,
     "setCode": "UBA3",
     "name": "Anmolpreet Singh",
     "role": "BAT",
@@ -3506,7 +3482,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA • IPL 139r @ 120.9 SR"
   },
   {
-    "sr": 146,
+    "sr": 145,
     "setCode": "UBA3",
     "name": "Jay Jain",
     "role": "BAT",
@@ -3530,7 +3506,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA"
   },
   {
-    "sr": 147,
+    "sr": 146,
     "setCode": "UBA3",
     "name": "Manan Vohra",
     "role": "BAT",
@@ -3554,7 +3530,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UTCA • IPL 1083r @ 130.6 SR"
   },
   {
-    "sr": 148,
+    "sr": 147,
     "setCode": "UBA3",
     "name": "Paul Walter",
     "role": "BAT",
@@ -3578,7 +3554,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • England • T20 2988r @ 145.3 SR"
   },
   {
-    "sr": 149,
+    "sr": 148,
     "setCode": "UBA3",
     "name": "Rahul Kumar",
     "role": "BAT",
@@ -3602,7 +3578,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA"
   },
   {
-    "sr": 150,
+    "sr": 149,
     "setCode": "UAL3",
     "name": "Arjun Rajput",
     "role": "AR",
@@ -3626,7 +3602,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA • T20 1w (12.5 Ec)"
   },
   {
-    "sr": 151,
+    "sr": 150,
     "setCode": "UAL3",
     "name": "Ayush Vartak",
     "role": "AR",
@@ -3650,7 +3626,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA"
   },
   {
-    "sr": 152,
+    "sr": 151,
     "setCode": "UAL3",
     "name": "Deepesh Devendran",
     "role": "AR",
@@ -3674,7 +3650,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA"
   },
   {
-    "sr": 153,
+    "sr": 152,
     "setCode": "UAL3",
     "name": "Kartik Yadav",
     "role": "AR",
@@ -3698,7 +3674,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UPCA • T20 1w (7.25 Ec)"
   },
   {
-    "sr": 154,
+    "sr": 153,
     "setCode": "UAL3",
     "name": "Mohit Ulva",
     "role": "AR",
@@ -3722,7 +3698,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • SCA • T20 30r @ 157.9 SR • T20 4w (11.88 Ec)"
   },
   {
-    "sr": 155,
+    "sr": 154,
     "setCode": "UAL3",
     "name": "R S Ambrish",
     "role": "AR",
@@ -3746,7 +3722,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA"
   },
   {
-    "sr": 156,
+    "sr": 155,
     "setCode": "UAL3",
     "name": "Tripuresh Singh",
     "role": "AR",
@@ -3770,7 +3746,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA • T20 24r @ 120.0 SR • T20 12w (9.5 Ec)"
   },
   {
-    "sr": 157,
+    "sr": 156,
     "setCode": "UAL3",
     "name": "Varun Bisht",
     "role": "AR",
@@ -3794,7 +3770,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • VCA • T20 81r @ 162.0 SR • T20 2w (9.83 Ec)"
   },
   {
-    "sr": 158,
+    "sr": 157,
     "setCode": "UWK3",
     "name": "Abhishek Pathak",
     "role": "WK",
@@ -3818,7 +3794,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA"
   },
   {
-    "sr": 159,
+    "sr": 158,
     "setCode": "UWK3",
     "name": "Aditya Raval",
     "role": "WK",
@@ -3842,7 +3818,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • GCA"
   },
   {
-    "sr": 160,
+    "sr": 159,
     "setCode": "UWK3",
     "name": "Ashish Siwach",
     "role": "WK",
@@ -3866,7 +3842,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HCA"
   },
   {
-    "sr": 161,
+    "sr": 160,
     "setCode": "UWK3",
     "name": "Athish SR",
     "role": "WK",
@@ -3890,7 +3866,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA"
   },
   {
-    "sr": 162,
+    "sr": 161,
     "setCode": "UWK3",
     "name": "Dinesh Bana",
     "role": "WK",
@@ -3914,7 +3890,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HCA • T20 74r @ 160.9 SR"
   },
   {
-    "sr": 163,
+    "sr": 162,
     "setCode": "UWK3",
     "name": "Hardik Tamore",
     "role": "WK",
@@ -3938,7 +3914,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA • T20 207r @ 138.9 SR"
   },
   {
-    "sr": 164,
+    "sr": 163,
     "setCode": "UWK3",
     "name": "Rituraj Sharma",
     "role": "WK",
@@ -3962,7 +3938,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UPCA"
   },
   {
-    "sr": 165,
+    "sr": 164,
     "setCode": "UWK3",
     "name": "Tushar Raheja",
     "role": "WK",
@@ -3986,7 +3962,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA • T20 51r @ 134.2 SR"
   },
   {
-    "sr": 166,
+    "sr": 165,
     "setCode": "UFA3",
     "name": "Jakeem Pollard",
     "role": "BOWL",
@@ -4010,7 +3986,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • West Indies • T20 4w (7.69 Ec)"
   },
   {
-    "sr": 167,
+    "sr": 166,
     "setCode": "UFA3",
     "name": "KM Asif",
     "role": "BOWL",
@@ -4034,7 +4010,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KCA • IPL 7w (10.42 Ec)"
   },
   {
-    "sr": 168,
+    "sr": 167,
     "setCode": "UFA3",
     "name": "Kuldip Yadav",
     "role": "BOWL",
@@ -4058,7 +4034,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAM • IPL 2w (9.33 Ec)"
   },
   {
-    "sr": 169,
+    "sr": 168,
     "setCode": "UFA3",
     "name": "Navpreet Singh",
     "role": "BOWL",
@@ -4082,7 +4058,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA"
   },
   {
-    "sr": 170,
+    "sr": 169,
     "setCode": "UFA3",
     "name": "Pranav Ragavendra",
     "role": "BOWL",
@@ -4106,7 +4082,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA"
   },
   {
-    "sr": 171,
+    "sr": 170,
     "setCode": "UFA3",
     "name": "Sahil Bhaskar",
     "role": "BOWL",
@@ -4130,7 +4106,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA • T20 2w (10.38 Ec)"
   },
   {
-    "sr": 172,
+    "sr": 171,
     "setCode": "UFA3",
     "name": "Sayan Ghosh",
     "role": "BOWL",
@@ -4154,7 +4130,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAB • T20 45w (7.36 Ec)"
   },
   {
-    "sr": 173,
+    "sr": 172,
     "setCode": "UFA3",
     "name": "Tom Balkin",
     "role": "BOWL",
@@ -4178,7 +4154,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • Australia • T20 6w (8.6 Ec)"
   },
   {
-    "sr": 174,
+    "sr": 173,
     "setCode": "USP3",
     "name": "Aniket Rahal",
     "role": "BOWL",
@@ -4202,7 +4178,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAU"
   },
   {
-    "sr": 175,
+    "sr": 174,
     "setCode": "USP3",
     "name": "Jassinder Singh",
     "role": "BOWL",
@@ -4226,7 +4202,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA"
   },
   {
-    "sr": 176,
+    "sr": 175,
     "setCode": "USP3",
     "name": "Jikku Bright",
     "role": "BOWL",
@@ -4250,7 +4226,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KCA"
   },
   {
-    "sr": 177,
+    "sr": 176,
     "setCode": "USP3",
     "name": "Jishan Adil",
     "role": "BOWL",
@@ -4274,7 +4250,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAP"
   },
   {
-    "sr": 178,
+    "sr": 177,
     "setCode": "USP3",
     "name": "Khairullah Nikmal",
     "role": "BOWL",
@@ -4298,7 +4274,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • Afghanistan"
   },
   {
-    "sr": 179,
+    "sr": 178,
     "setCode": "USP3",
     "name": "Mayur Patel",
     "role": "BOWL",
@@ -4322,7 +4298,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA"
   },
   {
-    "sr": 180,
+    "sr": 179,
     "setCode": "USP3",
     "name": "Ramesh Kumar",
     "role": "BOWL",
@@ -4346,7 +4322,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA"
   },
   {
-    "sr": 181,
+    "sr": 180,
     "setCode": "USP3",
     "name": "Tejpreet Singh",
     "role": "BOWL",
@@ -4370,7 +4346,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA"
   },
   {
-    "sr": 182,
+    "sr": 181,
     "setCode": "AL4",
     "name": "Chris Green",
     "role": "AR",
@@ -4394,7 +4370,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Australia • 1 T20Is"
   },
   {
-    "sr": 183,
+    "sr": 182,
     "setCode": "AL4",
     "name": "Dunith Wellalage",
     "role": "AR",
@@ -4418,7 +4394,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Sri Lanka • T20 739r @ 116.4 SR • T20 73w (7.14 Ec)"
   },
   {
-    "sr": 184,
+    "sr": 183,
     "setCode": "AL4",
     "name": "Eathan Bosch",
     "role": "AR",
@@ -4442,7 +4418,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • T20 344r @ 112.8 SR • T20 53w (8.8 Ec)"
   },
   {
-    "sr": 185,
+    "sr": 184,
     "setCode": "AL4",
     "name": "Jason Smith",
     "role": "AR",
@@ -4466,7 +4442,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • T20 227r @ 127.5 SR • 11 T20Is"
   },
   {
-    "sr": 186,
+    "sr": 185,
     "setCode": "AL4",
     "name": "Zak Foulkes",
     "role": "AR",
@@ -4490,7 +4466,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • New Zealand • T20 292r @ 129.8 SR • T20 77w (8.1 Ec)"
   },
   {
-    "sr": 187,
+    "sr": 186,
     "setCode": "FA4",
     "name": "Billy Stanlake",
     "role": "BOWL",
@@ -4514,7 +4490,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Australia • IPL 7w (8.33 Ec)"
   },
   {
-    "sr": 188,
+    "sr": 187,
     "setCode": "FA4",
     "name": "Dushmantha Chameera",
     "role": "BOWL",
@@ -4538,7 +4514,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • Sri Lanka • IPL 13w (9.54 Ec)"
   },
   {
-    "sr": 189,
+    "sr": 188,
     "setCode": "FA4",
     "name": "Kwena Maphaka",
     "role": "BOWL",
@@ -4562,7 +4538,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • IPL 2w (13.0 Ec)"
   },
   {
-    "sr": 190,
+    "sr": 189,
     "setCode": "FA4",
     "name": "Lizaad Williams",
     "role": "BOWL",
@@ -4586,7 +4562,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • South Africa • IPL 1w (12.0 Ec)"
   },
   {
-    "sr": 191,
+    "sr": 190,
     "setCode": "FA4",
     "name": "Matthew Fisher",
     "role": "BOWL",
@@ -4610,7 +4586,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • New Zealand • T20 30w (9.39 Ec)"
   },
   {
-    "sr": 192,
+    "sr": 191,
     "setCode": "UBA4",
     "name": "Aarya Desai",
     "role": "BAT",
@@ -4634,7 +4610,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • GUCA • T20 187r @ 132.6 SR"
   },
   {
-    "sr": 193,
+    "sr": 192,
     "setCode": "UBA4",
     "name": "Adarsh Singh",
     "role": "BAT",
@@ -4658,7 +4634,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UPCA • T20 52r @ 115.6 SR"
   },
   {
-    "sr": 194,
+    "sr": 193,
     "setCode": "UBA4",
     "name": "Danish Malewar",
     "role": "BAT",
@@ -4682,7 +4658,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • VCA • IPL 2r @ 40.0 SR"
   },
   {
-    "sr": 195,
+    "sr": 194,
     "setCode": "UBA4",
     "name": "Parth Choudhary",
     "role": "BAT",
@@ -4706,7 +4682,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA"
   },
   {
-    "sr": 196,
+    "sr": 195,
     "setCode": "UBA4",
     "name": "Rohan Kunnummal",
     "role": "BAT",
@@ -4730,7 +4706,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KCA • T20 668r @ 132.8 SR"
   },
   {
-    "sr": 197,
+    "sr": 196,
     "setCode": "UBA4",
     "name": "Sachin Yadav",
     "role": "BAT",
@@ -4754,7 +4730,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • RCA"
   },
   {
-    "sr": 198,
+    "sr": 197,
     "setCode": "UBA4",
     "name": "Salman Nizar",
     "role": "BAT",
@@ -4778,7 +4754,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KCA • T20 459r @ 144.3 SR"
   },
   {
-    "sr": 199,
+    "sr": 198,
     "setCode": "UBA4",
     "name": "Yajas Sharma",
     "role": "BAT",
@@ -4802,7 +4778,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 200,
+    "sr": 199,
     "setCode": "UAL4",
     "name": "Aman Bhadoriya",
     "role": "AR",
@@ -4826,7 +4802,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA"
   },
   {
-    "sr": 201,
+    "sr": 200,
     "setCode": "UAL4",
     "name": "Arjun Azad",
     "role": "AR",
@@ -4850,7 +4826,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UTCA • T20 174r @ 156.8 SR"
   },
   {
-    "sr": 202,
+    "sr": 201,
     "setCode": "UAL4",
     "name": "Aryaman Singh",
     "role": "AR",
@@ -4874,7 +4850,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HPCA • T20 36r @ 144.0 SR • T20 9w (6.58 Ec)"
   },
   {
-    "sr": 203,
+    "sr": 202,
     "setCode": "UAL4",
     "name": "Maxwell Swaminathan",
     "role": "AR",
@@ -4898,7 +4874,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA • T20 32r @ 152.4 SR • T20 9w (8.05 Ec)"
   },
   {
-    "sr": 204,
+    "sr": 203,
     "setCode": "UAL4",
     "name": "Pugazhendi Akash",
     "role": "AR",
@@ -4922,7 +4898,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAP • T20 146r @ 214.7 SR • T20 3w (7.18 Ec)"
   },
   {
-    "sr": 205,
+    "sr": 204,
     "setCode": "UAL4",
     "name": "Ritik Tada",
     "role": "AR",
@@ -4946,7 +4922,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA • T20 11r @ 137.5 SR"
   },
   {
-    "sr": 206,
+    "sr": 205,
     "setCode": "UAL4",
     "name": "Sunny Sandhu",
     "role": "AR",
@@ -4970,7 +4946,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA • T20 55r @ 196.4 SR • T20 5w (9.23 Ec)"
   },
   {
-    "sr": 207,
+    "sr": 206,
     "setCode": "UAL4",
     "name": "Yash Kadam",
     "role": "AR",
@@ -4994,7 +4970,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • VCA • T20 178r @ 148.3 SR • T20 13w (7.97 Ec)"
   },
   {
-    "sr": 208,
+    "sr": 207,
     "setCode": "UFA4",
     "name": "Anshuman Hooda",
     "role": "BOWL",
@@ -5018,7 +4994,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 209,
+    "sr": 208,
     "setCode": "UFA4",
     "name": "Arbind Rai",
     "role": "BOWL",
@@ -5042,7 +5018,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KSCA"
   },
   {
-    "sr": 210,
+    "sr": 209,
     "setCode": "UFA4",
     "name": "Atif Mushtaq",
     "role": "BOWL",
@@ -5066,7 +5042,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • JKCA"
   },
   {
-    "sr": 211,
+    "sr": 210,
     "setCode": "UFA4",
     "name": "Ishant Bhardwaj",
     "role": "BOWL",
@@ -5090,7 +5066,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HCA"
   },
   {
-    "sr": 212,
+    "sr": 211,
     "setCode": "UFA4",
     "name": "JJ Basson",
     "role": "BOWL",
@@ -5114,7 +5090,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • South Africa • T20 5w (7.08 Ec)"
   },
   {
-    "sr": 213,
+    "sr": 212,
     "setCode": "UFA4",
     "name": "Rakshan Readdi",
     "role": "BOWL",
@@ -5138,7 +5114,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HYCA • T20 20w (8.12 Ec)"
   },
   {
-    "sr": 214,
+    "sr": 213,
     "setCode": "UFA4",
     "name": "Vidwath Kaverappa",
     "role": "BOWL",
@@ -5162,7 +5138,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KSCA • IPL 2w (9.0 Ec)"
   },
   {
-    "sr": 215,
+    "sr": 214,
     "setCode": "UFA4",
     "name": "Vijay Kumar",
     "role": "BOWL",
@@ -5186,7 +5162,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UPCA"
   },
   {
-    "sr": 216,
+    "sr": 215,
     "setCode": "FA5",
     "name": "Blair Tickner",
     "role": "BOWL",
@@ -5210,7 +5186,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • New Zealand • T20 125w (8.89 Ec)"
   },
   {
-    "sr": 217,
+    "sr": 216,
     "setCode": "FA5",
     "name": "Jayden Seales",
     "role": "BOWL",
@@ -5234,7 +5210,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • West Indies • T20 54w (9.21 Ec)"
   },
   {
-    "sr": 218,
+    "sr": 217,
     "setCode": "FA5",
     "name": "Matthew Potts",
     "role": "BOWL",
@@ -5258,7 +5234,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • England • T20 89w (8.54 Ec)"
   },
   {
-    "sr": 219,
+    "sr": 218,
     "setCode": "FA5",
     "name": "Reece Topley",
     "role": "BOWL",
@@ -5282,7 +5258,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • England • IPL 5w (10.71 Ec)"
   },
   {
-    "sr": 220,
+    "sr": 219,
     "setCode": "FA5",
     "name": "Richard Gleeson",
     "role": "BOWL",
@@ -5306,7 +5282,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Capped • England • IPL 2w (9.71 Ec)"
   },
   {
-    "sr": 221,
+    "sr": 220,
     "setCode": "UBA5",
     "name": "Anirudh Singh",
     "role": "BAT",
@@ -5330,7 +5306,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • RCA"
   },
   {
-    "sr": 222,
+    "sr": 221,
     "setCode": "UBA5",
     "name": "Anmol Sharma",
     "role": "BAT",
@@ -5354,7 +5330,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 223,
+    "sr": 222,
     "setCode": "UBA5",
     "name": "Matthew de Villiers",
     "role": "BAT",
@@ -5378,7 +5354,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • South Africa • T20 583r @ 132.5 SR"
   },
   {
-    "sr": 224,
+    "sr": 223,
     "setCode": "UBA5",
     "name": "Musaif Ajaz",
     "role": "BAT",
@@ -5402,7 +5378,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • JKCA"
   },
   {
-    "sr": 225,
+    "sr": 224,
     "setCode": "UBA5",
     "name": "Rahul Raj Namala",
     "role": "BAT",
@@ -5426,7 +5402,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAU • T20 1r @ 14.3 SR"
   },
   {
-    "sr": 226,
+    "sr": 225,
     "setCode": "UAL5",
     "name": "Atharva Ankolekar",
     "role": "AR",
@@ -5450,7 +5426,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA • T20 115r @ 147.4 SR • T20 22w (7.14 Ec)"
   },
   {
-    "sr": 227,
+    "sr": 226,
     "setCode": "UAL5",
     "name": "Daksh Kamra",
     "role": "AR",
@@ -5474,7 +5450,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HCA"
   },
   {
-    "sr": 228,
+    "sr": 227,
     "setCode": "UAL5",
     "name": "Dev Lakra",
     "role": "AR",
@@ -5498,7 +5474,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • T20 1r @ 100.0 SR"
   },
   {
-    "sr": 229,
+    "sr": 228,
     "setCode": "UAL5",
     "name": "Eden Apple Tom",
     "role": "AR",
@@ -5522,7 +5498,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KCA"
   },
   {
-    "sr": 230,
+    "sr": 229,
     "setCode": "UAL5",
     "name": "Jordan Thompson",
     "role": "AR",
@@ -5546,7 +5522,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • England • T20 1270r @ 157.2 SR • T20 124w (9.49 Ec)"
   },
   {
-    "sr": 231,
+    "sr": 230,
     "setCode": "UAL5",
     "name": "Madhav Singh Pathania",
     "role": "AR",
@@ -5570,7 +5546,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • PCA"
   },
   {
-    "sr": 232,
+    "sr": 231,
     "setCode": "UAL5",
     "name": "Sairaj Patil",
     "role": "AR",
@@ -5594,7 +5570,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA • T20 137r @ 157.5 SR • T20 12w (10.27 Ec)"
   },
   {
-    "sr": 233,
+    "sr": 232,
     "setCode": "UAL5",
     "name": "Swapnil Singh",
     "role": "AR",
@@ -5618,7 +5594,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA • IPL 51r @ 113.3 SR • IPL 7w (8.82 Ec)"
   },
   {
-    "sr": 234,
+    "sr": 233,
     "setCode": "UFA5",
     "name": "Divansh Rawat",
     "role": "BOWL",
@@ -5642,7 +5618,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 235,
+    "sr": 234,
     "setCode": "UFA5",
     "name": "Ganesh Suthar",
     "role": "BOWL",
@@ -5666,7 +5642,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HCA"
   },
   {
-    "sr": 236,
+    "sr": 235,
     "setCode": "UFA5",
     "name": "Jitender Rana",
     "role": "BOWL",
@@ -5690,7 +5666,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • HPCA • T20 3w (9.33 Ec)"
   },
   {
-    "sr": 237,
+    "sr": 236,
     "setCode": "UFA5",
     "name": "Lalit Yadav",
     "role": "BOWL",
@@ -5714,7 +5690,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • OCA • IPL 10w (8.2 Ec)"
   },
   {
-    "sr": 238,
+    "sr": 237,
     "setCode": "UFA5",
     "name": "Manit Jasrotia",
     "role": "BOWL",
@@ -5738,7 +5714,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • JKCA"
   },
   {
-    "sr": 239,
+    "sr": 238,
     "setCode": "UFA5",
     "name": "Parush Mandal",
     "role": "BOWL",
@@ -5762,7 +5738,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA"
   },
   {
-    "sr": 240,
+    "sr": 239,
     "setCode": "UBA6",
     "name": "Dheeraj Kumar",
     "role": "BAT",
@@ -5786,7 +5762,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • ACA • T20 60r @ 139.5 SR"
   },
   {
-    "sr": 241,
+    "sr": 240,
     "setCode": "UBA6",
     "name": "S Sooraj Varma",
     "role": "BAT",
@@ -5810,7 +5786,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • ACA"
   },
   {
-    "sr": 242,
+    "sr": 241,
     "setCode": "UBA6",
     "name": "Shubham Khajuria",
     "role": "BAT",
@@ -5834,7 +5810,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • JKCA • T20 519r @ 128.8 SR"
   },
   {
-    "sr": 243,
+    "sr": 242,
     "setCode": "UBA6",
     "name": "Sumeir Zaveri",
     "role": "BAT",
@@ -5858,7 +5834,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA"
   },
   {
-    "sr": 244,
+    "sr": 243,
     "setCode": "UBA6",
     "name": "Yash Bhatia",
     "role": "BAT",
@@ -5882,7 +5858,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 245,
+    "sr": 244,
     "setCode": "UAL6",
     "name": "Aman Khan",
     "role": "AR",
@@ -5906,7 +5882,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAP • IPL 115r @ 110.6 SR"
   },
   {
-    "sr": 246,
+    "sr": 245,
     "setCode": "UAL6",
     "name": "Atit Sheth",
     "role": "AR",
@@ -5930,7 +5906,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • BCA • T20 274r @ 134.3 SR • T20 73w (7.91 Ec)"
   },
   {
-    "sr": 247,
+    "sr": 246,
     "setCode": "UAL6",
     "name": "Chiragvir Dhindsa",
     "role": "AR",
@@ -5954,7 +5930,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UTCA • T20 41r @ 117.1 SR • T20 6w (5.5 Ec)"
   },
   {
-    "sr": 248,
+    "sr": 247,
     "setCode": "UAL6",
     "name": "Hrithik Shokeen",
     "role": "AR",
@@ -5978,7 +5954,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • IPL 66r @ 101.5 SR • IPL 5w (9.24 Ec)"
   },
   {
-    "sr": 249,
+    "sr": 248,
     "setCode": "UAL6",
     "name": "Mayank Rawat",
     "role": "AR",
@@ -6002,7 +5978,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • T20 38r @ 108.6 SR • T20 3w (9.25 Ec)"
   },
   {
-    "sr": 250,
+    "sr": 249,
     "setCode": "UAL6",
     "name": "Praveen Dubey",
     "role": "AR",
@@ -6026,7 +6002,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KSCA • IPL 23r @ 69.7 SR • IPL 2w (8.54 Ec)"
   },
   {
-    "sr": 251,
+    "sr": 250,
     "setCode": "UAL6",
     "name": "Tanush Kotian",
     "role": "AR",
@@ -6050,7 +6026,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA • IPL 24r @ 77.4 SR"
   },
   {
-    "sr": 252,
+    "sr": 251,
     "setCode": "UAL6",
     "name": "Yuvraj Chaudhary",
     "role": "AR",
@@ -6074,7 +6050,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAU • T20 145r @ 143.6 SR • T20 2w (10.0 Ec)"
   },
   {
-    "sr": 253,
+    "sr": 252,
     "setCode": "UFA6",
     "name": "Ajay Yadav",
     "role": "BOWL",
@@ -6098,7 +6074,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 254,
+    "sr": 253,
     "setCode": "UFA6",
     "name": "Gideon Peters",
     "role": "BOWL",
@@ -6122,7 +6098,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • South Africa • T20 13w (8.56 Ec)"
   },
   {
-    "sr": 255,
+    "sr": 254,
     "setCode": "UFA6",
     "name": "Harsh Tanna",
     "role": "BOWL",
@@ -6146,7 +6122,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA"
   },
   {
-    "sr": 256,
+    "sr": 255,
     "setCode": "UFA6",
     "name": "Irfan Umair",
     "role": "BOWL",
@@ -6170,7 +6146,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MCA"
   },
   {
-    "sr": 257,
+    "sr": 256,
     "setCode": "UFA6",
     "name": "Sayed Irfan Aftab",
     "role": "BOWL",
@@ -6194,7 +6170,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAB"
   },
   {
-    "sr": 258,
+    "sr": 257,
     "setCode": "UFA6",
     "name": "Sunil Kumar",
     "role": "BOWL",
@@ -6218,7 +6194,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • JKCA • T20 4w (8.63 Ec)"
   },
   {
-    "sr": 259,
+    "sr": 258,
     "setCode": "UAL7",
     "name": "Divyansh Joshi",
     "role": "AR",
@@ -6242,7 +6218,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UPCA • T20 124r @ 142.5 SR"
   },
   {
-    "sr": 260,
+    "sr": 259,
     "setCode": "UAL7",
     "name": "Kartik Siddhu",
     "role": "AR",
@@ -6266,7 +6242,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • UPCA"
   },
   {
-    "sr": 261,
+    "sr": 260,
     "setCode": "UAL7",
     "name": "R Rajkumar",
     "role": "AR",
@@ -6290,7 +6266,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA • T20 109r @ 165.2 SR • T20 5w (9.42 Ec)"
   },
   {
-    "sr": 262,
+    "sr": 261,
     "setCode": "UAL7",
     "name": "Rajandeep Singh",
     "role": "AR",
@@ -6314,7 +6290,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • JSCA • T20 29r @ 76.3 SR • T20 2w (9.47 Ec)"
   },
   {
-    "sr": 263,
+    "sr": 262,
     "setCode": "UAL7",
     "name": "Sammar Gajjar",
     "role": "AR",
@@ -6338,7 +6314,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • SCA • T20 80r @ 121.2 SR • T20 1w (8.29 Ec)"
   },
   {
-    "sr": 264,
+    "sr": 263,
     "setCode": "UAL7",
     "name": "Shubhang Hegde",
     "role": "AR",
@@ -6362,7 +6338,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • KSCA • T20 1w (7.9 Ec)"
   },
   {
-    "sr": 265,
+    "sr": 264,
     "setCode": "UAL7",
     "name": "Vanshaj Sharma",
     "role": "AR",
@@ -6386,7 +6362,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • JKCA • T20 5r @ 50.0 SR • T20 6w (7.56 Ec)"
   },
   {
-    "sr": 266,
+    "sr": 265,
     "setCode": "UAL7",
     "name": "Yash Dabas",
     "role": "AR",
@@ -6410,7 +6386,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 267,
+    "sr": 266,
     "setCode": "UAL8",
     "name": "Amshi de Silva",
     "role": "AR",
@@ -6434,7 +6410,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Associate • USA • T20 23r @ 153.3 SR • T20 18w (9.38 Ec)"
   },
   {
-    "sr": 268,
+    "sr": 267,
     "setCode": "UAL8",
     "name": "Aryan Pandey",
     "role": "AR",
@@ -6458,7 +6434,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • MPCA"
   },
   {
-    "sr": 269,
+    "sr": 268,
     "setCode": "UAL8",
     "name": "Ashwanth Valthapa",
     "role": "AR",
@@ -6482,7 +6458,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • TNCA"
   },
   {
-    "sr": 270,
+    "sr": 269,
     "setCode": "UAL8",
     "name": "Harsh Tyagi",
     "role": "AR",
@@ -6506,7 +6482,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • T20 276r @ 133.3 SR • T20 18w (7.0 Ec)"
   },
   {
-    "sr": 271,
+    "sr": 270,
     "setCode": "UAL8",
     "name": "Luckyraj Vaghela",
     "role": "AR",
@@ -6530,7 +6506,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • SCA"
   },
   {
-    "sr": 272,
+    "sr": 271,
     "setCode": "UAL8",
     "name": "Mopada Ravikiran",
     "role": "AR",
@@ -6554,7 +6530,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • ACA"
   },
   {
-    "sr": 273,
+    "sr": 272,
     "setCode": "UAL8",
     "name": "Rohit Kumar",
     "role": "AR",
@@ -6578,7 +6554,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAB • T20 4r @ 80.0 SR • T20 12w (9.21 Ec)"
   },
   {
-    "sr": 274,
+    "sr": 273,
     "setCode": "UAL8",
     "name": "Yash Rathod",
     "role": "AR",
@@ -6602,7 +6578,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • VCA • T20 75r @ 133.9 SR"
   },
   {
-    "sr": 275,
+    "sr": 274,
     "setCode": "UAL9",
     "name": "Ankit Dabas",
     "role": "AR",
@@ -6626,7 +6602,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • T20 18r @ 72.0 SR"
   },
   {
-    "sr": 276,
+    "sr": 275,
     "setCode": "UAL9",
     "name": "Irfan ul-Haq",
     "role": "AR",
@@ -6650,7 +6626,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAP"
   },
   {
-    "sr": 277,
+    "sr": 276,
     "setCode": "UAL9",
     "name": "Jitender Pal",
     "role": "AR",
@@ -6674,7 +6650,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAU"
   },
   {
-    "sr": 278,
+    "sr": 277,
     "setCode": "UAL9",
     "name": "Jonty Sidhu",
     "role": "AR",
@@ -6698,7 +6674,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA • T20 21r @ 175.0 SR • T20 2w (3.5 Ec)"
   },
   {
-    "sr": 279,
+    "sr": 278,
     "setCode": "UAL9",
     "name": "Pavan Shankar",
     "role": "AR",
@@ -6722,7 +6698,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • CAP"
   },
   {
-    "sr": 280,
+    "sr": 279,
     "setCode": "UAL9",
     "name": "Rohan Rana",
     "role": "AR",
@@ -6746,7 +6722,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 281,
+    "sr": 280,
     "setCode": "UAL9",
     "name": "Siddhant Bansal",
     "role": "AR",
@@ -6770,7 +6746,7 @@ export const UPCOMING_AUCTION_2027_POOL: UpcomingAuctionPlayer[] = [
     "statsSummary": "Uncapped • DDCA"
   },
   {
-    "sr": 282,
+    "sr": 281,
     "setCode": "UAL9",
     "name": "Sumit Sharma",
     "role": "AR",

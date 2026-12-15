@@ -2913,14 +2913,31 @@ export function generateDynamicAuctionPool(
   const pool: DynamicAuctionPlayer[] = []
   const normUserTeam = (userTeamId || 'rcb').toLowerCase()
 
-  // ─── MEGA INCEPTION SCRATCH MODE: ALL DB PLAYERS EXCEPT THE DRAFTED ONES GO TO MEGA AUCTION ───
+  // Canonical alias normalization between squad2026 names and BCCI auction shortlist spellings
+  const ROSTER_CANONICAL_ALIASES: Record<string, string> = {
+    'am ghazanfar': 'allah mohammad ghazanfar',
+    'yudhvir singh': 'yudhvir singh charak',
+    'praveen dubey': 'pravin dubey',
+    'tejasvi dahiya': 'tejasvi singh',
+    'danish': 'danish malewar',
+    'mayank agarwal': 'ma agarwal',
+    'varun chakaravarthy': 'varun chakravarthy',
+    'digvesh rathi': 'digvesh singh',
+  }
+  const canonicalKey = (rawName: string) => {
+    const clean = rawName.trim().toLowerCase().replace(/\s+/g, ' ')
+    return ROSTER_CANONICAL_ALIASES[clean] || clean
+  }
+
+  // ─── MEGA INCEPTION SCRATCH MODE: ALL ACTIVE DB PLAYERS EXCEPT THE DRAFTED ONES GO TO MEGA AUCTION ───
   if (isScratchMode) {
     const allDraftedNames = new Set<string>()
     const draftedInitPairs = new Set<string>()
     const registerDrafted = (rawName: string) => {
-      const clean = rawName.trim().toLowerCase()
+      const clean = canonicalKey(rawName)
       if (!clean) return
       allDraftedNames.add(clean)
+      allDraftedNames.add(rawName.trim().toLowerCase())
       const tokens = clean.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
       if (tokens.length >= 2) {
         draftedInitPairs.add(`${tokens[0][0]}_${tokens[tokens.length - 1]}`)
@@ -2939,8 +2956,9 @@ export function generateDynamicAuctionPool(
     }
 
     const isDrafted = (rawName: string) => {
-      const clean = rawName.trim().toLowerCase()
-      if (allDraftedNames.has(clean)) return true
+      const rawLower = rawName.trim().toLowerCase()
+      const clean = canonicalKey(rawName)
+      if (allDraftedNames.has(rawLower) || allDraftedNames.has(clean)) return true
       const tokens = clean.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
       if (tokens.length >= 2 && draftedInitPairs.has(`${tokens[0][0]}_${tokens[tokens.length - 1]}`)) {
         return true
@@ -2951,7 +2969,7 @@ export function generateDynamicAuctionPool(
     const seenNames = new Set<string>()
     const seenStatsRefs = new Set<object>()
     const markAdded = (rawName: string) => {
-      const cleanName = rawName.trim().toLowerCase()
+      const cleanName = canonicalKey(rawName)
       if (seenNames.has(cleanName)) return false
       const stRef = getPlayerCareerStats(rawName)
       if (stRef && !stRef.uncappedProspect && seenStatsRefs.has(stRef)) return false
@@ -3066,12 +3084,14 @@ export function generateDynamicAuctionPool(
     })
   }
 
-  // Set of players currently retained/active in user squad
-  const userActiveNames = new Set<string>(
-    currentCampaignSquad
-      .filter((p) => !p.is_released)
-      .map((p) => p.name.trim().toLowerCase())
-  )
+  // Set of players currently retained/active in user squad (raw + canonical)
+  const userActiveNames = new Set<string>()
+  currentCampaignSquad
+    .filter((p) => !p.is_released)
+    .forEach((p) => {
+      userActiveNames.add(p.name.trim().toLowerCase())
+      userActiveNames.add(canonicalKey(p.name))
+    })
 
   // Protected franchise marquee icons that can NEVER be released by any AI team
   const UNTOUCHABLE_MARQUEE_NAMES = new Set([
@@ -3102,6 +3122,7 @@ export function generateDynamicAuctionPool(
     rivalSquad.forEach((p: any) => {
       if (!p.is_released) {
         allRivalActiveNames.add(p.name.trim().toLowerCase())
+        allRivalActiveNames.add(canonicalKey(p.name))
       }
     })
   })
@@ -3164,7 +3185,10 @@ export function generateDynamicAuctionPool(
   })
 
   const occupiedStatsRefs = new Set<object>()
+  const occupiedCanonicalNames = new Set<string>()
   const markOccupied = (nm: string) => {
+    occupiedCanonicalNames.add(nm.trim().toLowerCase())
+    occupiedCanonicalNames.add(canonicalKey(nm))
     const ref = getPlayerCareerStats(nm)
     if (ref && !ref.uncappedProspect) occupiedStatsRefs.add(ref)
   }
@@ -3173,15 +3197,19 @@ export function generateDynamicAuctionPool(
   tradedNames.forEach(markOccupied)
 
   const canEnterOfficialAuction = (rawName: string) => {
-    const cleanName = rawName.trim().toLowerCase()
-    if (pool.some((p) => p.name.trim().toLowerCase() === cleanName)) return false
-    if (userActiveNames.has(cleanName) || allRivalActiveNames.has(cleanName) || tradedNames.has(cleanName)) return false
+    const rawLower = rawName.trim().toLowerCase()
+    const cleanName = canonicalKey(rawName)
+    if (pool.some((p) => canonicalKey(p.name) === cleanName || p.name.trim().toLowerCase() === rawLower)) return false
+    if (occupiedCanonicalNames.has(rawLower) || occupiedCanonicalNames.has(cleanName)) return false
+    if (userActiveNames.has(rawLower) || userActiveNames.has(cleanName)) return false
+    if (allRivalActiveNames.has(rawLower) || allRivalActiveNames.has(cleanName)) return false
+    if (tradedNames.has(rawLower) || tradedNames.has(cleanName)) return false
     const ref = getPlayerCareerStats(rawName)
     if (ref && !ref.uncappedProspect && occupiedStatsRefs.has(ref)) return false
     return true
   }
 
-  // 3. Add Official 282-Player Upcoming IPL 2027 Auction List (excluding anyone active on user/rival rosters or traded)
+  // 3. Add Official 281-Player TATA IPL 2027 Auction Shortlist ONLY (excluding anyone active on user/rival rosters or traded)
   UPCOMING_AUCTION_2027_POOL.forEach((up) => {
     if (canEnterOfficialAuction(up.name)) {
       markOccupied(up.name)
@@ -3196,63 +3224,6 @@ export function generateDynamicAuctionPool(
         formerTeam: up.formerTeam,
         statsSummary: up.statsSummary,
         releaseReason: `IPL 2027 Set ${up.setCode} • ${up.cua}`
-      })
-    }
-  })
-
-  // 4. Add Remaining Free Agents & International Stars (ONLY if NOT currently in ANY team's active squad or traded)
-  RELEASED_AUCTION_POOL.forEach((mp, idx) => {
-    if (canEnterOfficialAuction(mp.name)) {
-      markOccupied(mp.name)
-      pool.push({
-        id: `marquee_${idx + 1}`,
-        name: mp.name,
-        role: mp.role,
-        nationality: mp.is_overseas ? 'Overseas' : 'Indian',
-        is_overseas: mp.is_overseas,
-        basePrice: getStatAdjustedBasePrice({ name: mp.name, role: mp.role, powerIndex: mp.powerIndex }),
-        powerIndex: mp.powerIndex,
-        formerTeam: mp.formerTeam,
-        statsSummary: mp.reason,
-        releaseReason: 'Mega Auction Open Lot'
-      })
-    }
-  })
-
-  // 5. Add Unattached Draft Prospects not currently on any active roster
-  INAUGURAL_DRAFT_POOL.forEach((dp, idx) => {
-    if (canEnterOfficialAuction(dp.name)) {
-      markOccupied(dp.name)
-      pool.push({
-        id: `prospect_${idx + 1}`,
-        name: dp.name,
-        role: dp.role,
-        nationality: dp.nationality,
-        is_overseas: dp.is_overseas,
-        basePrice: getStatAdjustedBasePrice({ name: dp.name, role: dp.role, powerIndex: dp.powerIndex }),
-        powerIndex: dp.powerIndex,
-        formerTeam: dp.iplHeritage,
-        statsSummary: dp.tacticalTag,
-        releaseReason: 'Open Draft Prospect Lot'
-      })
-    }
-  })
-
-  // 6. Expand Mini-Auction Pool with Remaining Verified DB Players not currently on any active roster
-  EXTRA_DB_PLAYERS.forEach((dbp) => {
-    if (canEnterOfficialAuction(dbp.name)) {
-      markOccupied(dbp.name)
-      pool.push({
-        id: dbp.player_id,
-        name: dbp.name,
-        role: dbp.role,
-        nationality: dbp.nationality,
-        is_overseas: dbp.is_overseas,
-        basePrice: getStatAdjustedBasePrice({ name: dbp.name, role: dbp.role, Power_Index: Math.min(89.5, dbp.Power_Index) }),
-        powerIndex: Math.min(89.5, dbp.Power_Index),
-        formerTeam: 'Auction DB',
-        statsSummary: dbp.statsSummary,
-        releaseReason: 'Full DB Registered Lot'
       })
     }
   })

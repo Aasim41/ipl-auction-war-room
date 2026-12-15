@@ -17839,6 +17839,7 @@ const PLAYER_NAME_ALIASES: Record<string, string> = {
   "m swaminathan": "maxwell swaminathan",
   "m theekshana": "maheesh theekshana",
   "m vohra": "manan vohra",
+  "mayank agarwal": "ma agarwal",
   "md nidheesh": "m nidheesh",
   "mg bracewell": "michael bracewell",
   "mj fisher": "matthew fisher",
