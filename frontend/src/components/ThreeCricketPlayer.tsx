@@ -384,7 +384,7 @@ export function ThreeCricketPlayer({
   }, [franchiseColor, franchiseShort, playerName, role, jerseyNumber, height, currentPose, isRotating]);
 
   return (
-    <div className="relative w-full rounded-3xl overflow-hidden bg-gradient-to-b from-slate-900/60 via-[#0a180f]/80 to-slate-950/90 border border-emerald-500/20 shadow-2xl backdrop-blur-md">
+    <div className="relative w-full rounded-3xl overflow-hidden bg-gradient-to-b from-slate-900/60 via-[#0a180f]/80 to-slate-950/90 border border-emerald-500/20 shadow-2xl">
       {/* 3D Canvas Mount */}
       <div 
         ref={mountRef} 

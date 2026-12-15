@@ -112,7 +112,7 @@ export function GamerOnboardingModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm select-none">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 select-none">
       <div className="relative w-full max-w-lg bg-slate-950 border border-white/15 rounded-2xl p-4 sm:p-5 shadow-2xl text-white animate-scale-in">
         {/* Minimal Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3.5">

@@ -311,7 +311,7 @@ export function ThreeTradeTable({
       {/* Top Overlay Badge */}
       <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none">
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-xl bg-slate-900/90 border border-white/15 text-[10px] font-mono font-bold text-amber-300 shadow-md backdrop-blur-md">
+          <span className="px-2.5 py-1 rounded-xl bg-slate-900/90 border border-white/15 text-[10px] font-mono font-bold text-amber-300 shadow-md">
             ⚡ 3D WAR ROOM TABLE
           </span>
           <span className="text-[10px] font-mono text-gray-400 bg-slate-900/80 px-2 py-0.5 rounded-lg border border-white/10 hidden sm:inline">

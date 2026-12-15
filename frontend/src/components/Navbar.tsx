@@ -48,7 +48,7 @@ export function Navbar() {
     setMounted(true)
   }, [])
 
-  if (pathname === '/select-team' || pathname === '/select-mode') return null
+  if (pathname === '/' || pathname === '/select-team' || pathname === '/select-mode' || pathname === '/privacy') return null
 
   const activeCamp = mounted ? getActiveCampaign() : null
   const franchise = activeCamp ? getFranchise(activeCamp.teamId) : getFranchise('rcb')
@@ -195,13 +195,13 @@ export function Navbar() {
 
   return (
     <>
-      <nav className="app-safe-navbar fixed top-0 left-0 right-0 w-full z-50 bg-slate-950/95 backdrop-blur-xl border-t border-t-white/10 border-b border-white/10 shadow-2xl flex flex-col select-none overflow-x-hidden">
+      <nav className="app-safe-navbar fixed top-0 left-0 right-0 w-full z-50 bg-slate-950/95 border-t border-t-white/10 border-b border-white/10 shadow-2xl flex flex-col select-none overflow-x-hidden">
         {/* Interactive Navbar Controls Row */}
-        <div className="w-full h-12 sm:h-13 flex items-center justify-between px-1.5 sm:px-4 gap-1 sm:gap-2">
+        <div className="w-full h-12 sm:h-13 flex items-center justify-between px-1.5 sm:px-4 gap-1 sm:gap-2 min-w-0">
           
           {/* Left: Navigation & Franchise Identity */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            {pathname !== '/' && pathname !== '/playing-xi' ? (
+            {pathname !== '/playing-xi' ? (
               <button
                 onClick={() => {
                   gameAudio.playUiTap('light')
@@ -225,19 +225,19 @@ export function Navbar() {
                 setAuthModalTab('saves')
                 setShowAuthModal(true)
               }}
-              className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white transition-all cursor-pointer border border-white/10 group shrink-0"
+              className="flex items-center gap-1 sm:gap-1.5 px-1 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white transition-all cursor-pointer border border-white/10 group shrink-0"
               title="Click to view all Franchise Saves & Careers"
             >
-              <TeamLogo teamId={franchise.id} size={18} className="transition-transform group-hover:scale-105 shrink-0" />
-              <span className="font-mono font-black text-xs text-amber-400">
+              <TeamLogo teamId={franchise.id} size={16} className="transition-transform group-hover:scale-105 shrink-0 sm:w-[18px] sm:h-[18px]" />
+              <span className="font-mono font-black text-[11px] sm:text-xs text-amber-400">
                 {franchise.short}
               </span>
-              <ChevronDown size={11} className="text-gray-400 group-hover:text-white transition-colors shrink-0" />
+              <ChevronDown size={10} className="text-gray-400 group-hover:text-white transition-colors shrink-0" />
             </button>
           </div>
 
-          {/* Center: Minimal Sequential Phase Stepper (Always 100% Fully Visible) */}
-          <div className="flex items-center justify-center gap-0.5 sm:gap-1.5 shrink-0">
+          {/* Center: Minimal Sequential Phase Stepper (Always fits mobile 360px-390px+) */}
+          <div className="flex items-center justify-center gap-0.5 sm:gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
             {PHASES.map((phase) => {
               const isActive = pathname === phase.href
               const isLocked = phase.isLocked
@@ -248,9 +248,9 @@ export function Navbar() {
                     key={phase.id}
                     onClick={() => triggerLockedAlert(phase.label, phase.isConcluded)}
                     title={phase.isConcluded ? "Concluded and locked by BCCI regulations" : "Complete current phase to unlock"}
-                    className="px-1.5 sm:px-2.5 py-0.5 rounded-md text-[9.5px] sm:text-[11px] font-bold flex items-center gap-1 shrink-0 bg-slate-900/85 text-slate-300 border border-white/15 cursor-not-allowed opacity-90 hover:border-white/25 transition-colors"
+                    className="px-1 sm:px-2.5 py-0.5 rounded-md text-[8.5px] sm:text-[11px] font-bold flex items-center gap-0.5 sm:gap-1 shrink-0 bg-slate-900/85 text-slate-300 border border-white/15 cursor-not-allowed opacity-90 hover:border-white/25 transition-colors whitespace-nowrap"
                   >
-                    <Lock size={9} className={phase.isConcluded ? "text-amber-400" : "text-slate-400"} />
+                    <Lock size={8} className={`sm:w-[9px] sm:h-[9px] shrink-0 ${phase.isConcluded ? "text-amber-400" : "text-slate-400"}`} />
                     <span>{phase.shortLabel}</span>
                   </div>
                 )
@@ -267,13 +267,13 @@ export function Navbar() {
                       advancePhase('playing_xi')
                     }
                   }}
-                  className={`px-1 sm:px-2 py-0.5 rounded-md text-[8.5px] sm:text-[10px] font-black flex items-center gap-0.5 sm:gap-1 game-tap shrink-0 cursor-pointer ${
+                  className={`px-1 sm:px-2 py-0.5 rounded-md text-[8.5px] sm:text-[10px] font-black flex items-center gap-0.5 sm:gap-1 game-tap shrink-0 cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30 animate-badge-pop'
                       : 'text-gray-300 hover:text-white bg-slate-900/80 hover:bg-white/10 border border-white/10'
                   }`}
                 >
-                  <phase.icon size={10} className={isActive ? 'text-slate-950' : 'text-gray-400'} />
+                  <phase.icon size={9} className={`sm:w-[10px] sm:h-[10px] shrink-0 ${isActive ? 'text-slate-950' : 'text-gray-400'}`} />
                   <span>{phase.shortLabel}</span>
                 </Link>
               )
@@ -323,7 +323,7 @@ export function Navbar() {
       {/* Lock Notification Toast Alert */}
       {lockedToast && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 animate-shake-reject">
-          <div className="px-5 py-2.5 rounded-2xl bg-slate-950 border border-amber-500/50 shadow-2xl flex items-center gap-2 text-xs font-black text-amber-300 backdrop-blur-xl">
+          <div className="px-5 py-2.5 rounded-2xl bg-slate-950 border border-amber-500/50 shadow-2xl flex items-center gap-2 text-xs font-black text-amber-300">
             <Lock size={14} className="text-amber-400" />
             <span>{lockedToast}</span>
           </div>

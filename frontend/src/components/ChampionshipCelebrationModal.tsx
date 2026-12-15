@@ -99,7 +99,7 @@ export function ChampionshipCelebrationModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/90 backdrop-blur-xl animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/90 animate-fadeIn">
       {/* ─── Confetti Particle Canvas ─── */}
       <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none z-0" />
 

@@ -288,7 +288,7 @@ export default function ThreeChampionshipCup({
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
       {/* Top Floating Badge */}
-      <div className="absolute top-2.5 left-3 flex items-center gap-1.5 bg-slate-950/85 backdrop-blur-md px-2.5 py-1 rounded-full border border-amber-500/40 text-[10px] font-mono text-amber-300 pointer-events-none shadow-lg">
+      <div className="absolute top-2.5 left-3 flex items-center gap-1.5 bg-slate-950/85 px-2.5 py-1 rounded-full border border-amber-500/40 text-[10px] font-mono text-amber-300 pointer-events-none shadow-lg">
         <Trophy size={12} className="text-amber-400 animate-pulse" />
         <span className="font-black tracking-wider uppercase">IPL CHAMPIONSHIP CUP</span>
       </div>
@@ -310,10 +310,10 @@ export default function ThreeChampionshipCup({
 
       {/* Bottom Floating Plaque */}
       <div className="absolute bottom-2.5 inset-x-3 flex items-center justify-between pointer-events-none text-[10px] font-mono text-gray-400">
-        <span className="bg-slate-950/80 px-2 py-0.5 rounded border border-white/10 backdrop-blur-sm">
+        <span className="bg-slate-950/80 px-2 py-0.5 rounded border border-white/10">
           🖐 Drag to inspect 3D Trophy
         </span>
-        <span className="text-amber-400 font-bold bg-slate-950/80 px-2 py-0.5 rounded border border-amber-500/30 backdrop-blur-sm">
+        <span className="text-amber-400 font-bold bg-slate-950/80 px-2 py-0.5 rounded border border-amber-500/30">
           🏆 Goal: 2027 Glory
         </span>
       </div>

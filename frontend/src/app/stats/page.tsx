@@ -177,7 +177,7 @@ export default function StatsHub() {
 
       {/* ─── PLAYER ANALYTICS MODAL ───────────────────────────── */}
       {selectedPlayer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
           <div className="w-full max-w-md p-5 sm:p-6 rounded-2xl bg-slate-900 border border-white/15 shadow-2xl space-y-4 animate-scale-in">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">

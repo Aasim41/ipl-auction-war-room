@@ -53,10 +53,12 @@ export default function SelectModePage() {
     <div className="min-h-[100dvh] relative overflow-x-hidden flex flex-col justify-between p-4 sm:p-6 pt-[max(env(safe-area-inset-top,0px),18px)] pb-[max(env(safe-area-inset-bottom,0px),20px)] text-white bg-slate-950 select-none">
       {/* Top Bar: App Title & Account Switcher */}
       <header className="max-w-3xl w-full mx-auto flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400">
-            <Trophy size={16} />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/ipl-manager-logo.png"
+            alt="IPL Manager Logo"
+            className="w-10 h-10 object-contain drop-shadow-[0_4px_10px_rgba(245,158,11,0.35)] shrink-0"
+          />
           <span className="font-display text-sm sm:text-base font-black tracking-wide text-white">
             IPL Manager
           </span>

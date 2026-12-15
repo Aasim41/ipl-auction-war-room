@@ -3346,7 +3346,7 @@ export default function BallByBallMatchSimulator({
                 <div className="relative my-0.5 h-[380px] sm:h-[420px] md:h-[460px] shrink-0 rounded-2xl overflow-hidden border border-white/15 bg-[#06090e] shadow-2xl select-none">
 
                   {/* Subtle Stance & Field Orientation Indicator (Confirms LHB/RHB Mirroring) */}
-                  <div className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-full bg-slate-950/85 border border-white/15 text-[9px] font-mono font-bold text-slate-200 backdrop-blur-sm pointer-events-none">
+                  <div className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded-full bg-slate-950/85 border border-white/15 text-[9px] font-mono font-bold text-slate-200 pointer-events-none">
                     {isStrikerLeftHanded ? '◀ OFF SIDE • LHB' : 'RHB • OFF SIDE ▶'}
                   </div>
 
@@ -3752,7 +3752,7 @@ export default function BallByBallMatchSimulator({
                     className="absolute z-20 flex flex-col items-center pointer-events-none transition-all duration-700"
                     style={{ left: isStrikerLeftHanded ? '52%' : '48%', top: '74%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <div className="mb-1 px-2 py-0.5 rounded-full bg-slate-950/95 border border-amber-400/80 text-[9px] font-sans font-bold text-amber-200 whitespace-nowrap shadow-md flex items-center gap-1 backdrop-blur-md">
+                    <div className="mb-1 px-2 py-0.5 rounded-full bg-slate-950/95 border border-amber-400/80 text-[9px] font-sans font-bold text-amber-200 whitespace-nowrap shadow-md flex items-center gap-1">
                       <span>{formatPlayerInitial(strikerPlayer?.name) || 'Batter'}*</span>
                       <span className="text-white font-mono text-[8.5px]">({activeInnings.battingScorecard.find(b => b.name === strikerPlayer?.name)?.runs || 0})</span>
                     </div>
@@ -3827,7 +3827,7 @@ export default function BallByBallMatchSimulator({
                             </span>
                           </>
                         )}
-                        <div className="mb-1 px-2 py-0.5 rounded-full bg-slate-950/95 border border-rose-500/80 text-[8.5px] font-sans font-bold text-rose-200 whitespace-nowrap shadow-md backdrop-blur-md">
+                        <div className="mb-1 px-2 py-0.5 rounded-full bg-slate-950/95 border border-rose-500/80 text-[8.5px] font-sans font-bold text-rose-200 whitespace-nowrap shadow-md">
                           {formatPlayerInitial(bowlerPlayer?.name) || 'Bowler'}
                         </div>
                         <div className="relative flex items-center justify-center">
@@ -3918,7 +3918,7 @@ export default function BallByBallMatchSimulator({
                                 style={{ backgroundColor: bowlingTeamColor }}
                               />
                             </div>
-                            <span className={`mt-0.5 text-[8px] font-sans font-semibold px-1.5 py-0.2 rounded-full shadow-md whitespace-nowrap border backdrop-blur-md ${
+                            <span className={`mt-0.5 text-[8px] font-sans font-semibold px-1.5 py-0.2 rounded-full shadow-md whitespace-nowrap border ${
                               f.isDeep 
                                 ? 'bg-slate-950/90 text-amber-200 border-amber-500/50' 
                                 : 'bg-slate-950/90 text-slate-200 border-white/15'
@@ -3933,7 +3933,7 @@ export default function BallByBallMatchSimulator({
 
                   {/* Wagon Wheel Broadcast Legend (Strictly 1s, 2s, 4s, 6s) */}
                   {radarViewMode === 'wagon' && (
-                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 bg-slate-950/95 px-3 py-1 rounded-full border border-amber-500/40 text-[9px] font-mono text-white shadow-xl backdrop-blur-md whitespace-nowrap">
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2.5 bg-slate-950/95 px-3 py-1 rounded-full border border-amber-500/40 text-[9px] font-mono text-white shadow-xl whitespace-nowrap">
                       <span className="flex items-center gap-1 text-emerald-300 font-bold">
                         <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" /> 1s ({wagonWheelShots.filter(b => b.runs === 1).length})
                       </span>
@@ -4443,7 +4443,7 @@ export default function BallByBallMatchSimulator({
 
       {/* ─── MODAL 1: BATTING ORDER REORDERING MANAGER ─── */}
       {showBattingOrderModal && (
-        <div className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[1000] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
           <div className="w-full max-w-lg bg-slate-900 border border-white/20 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
@@ -4572,7 +4572,7 @@ export default function BallByBallMatchSimulator({
 
       {/* ─── MODAL 2: BOWLER ROTATION MANAGER ─── */}
       {showBowlerModal && (
-        <div className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[1000] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
           <div className="w-full max-w-lg bg-slate-900 border border-white/20 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
@@ -4691,7 +4691,7 @@ export default function BallByBallMatchSimulator({
 
       {/* ─── MODAL: OPENING BOWLERS SELECTOR (OVERS 1 & 2) ─── */}
       {showOpeningBowlersModal && (
-        <div className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[1000] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
           <div className="w-full max-w-lg bg-slate-900 border border-white/20 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
@@ -4790,7 +4790,7 @@ export default function BallByBallMatchSimulator({
 
       {/* ─── MODAL: NEXT BATTER SELECTION (AUTOMATIC ON WICKET) ─── */}
       {showNextBatterModal && (
-        <div className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[1000] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
           <div className="w-full max-w-lg bg-slate-900 border border-white/20 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
@@ -4927,7 +4927,7 @@ export default function BallByBallMatchSimulator({
 
       {/* ─── MODAL 3: OPENING PAIR SELECTOR (USER CHOOSES OPENERS) ─── */}
       {showOpeningPairModal && (
-        <div className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[1000] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
           <div className="w-full max-w-lg bg-slate-900 border border-white/20 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
@@ -5022,7 +5022,7 @@ export default function BallByBallMatchSimulator({
 
       {/* ─── MODAL 4: PAST COMPLETED OVERS SUMMARY ─── */}
       {showPastOversModal && (
-        <div className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[1000] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
           <div className="w-full max-w-lg bg-slate-900 border border-white/20 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
@@ -5099,7 +5099,7 @@ export default function BallByBallMatchSimulator({
 
       {/* ─── MODAL: COMPLETE MATCH COMMENTARY FEED (SINCE BALL 0.1) ─── */}
       {showCommentaryModal && (
-        <div className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
+        <div className="fixed inset-0 z-[1000] bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn">
           <div className="w-full max-w-lg bg-slate-900 border border-white/20 rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0 gap-2">
               <div className="flex items-center gap-2 min-w-0">

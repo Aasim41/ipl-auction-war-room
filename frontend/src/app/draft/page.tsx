@@ -444,7 +444,7 @@ export default function InauguralDraftPage() {
 
       {/* ─── DRAFT CONFIRMATION POPUP MODAL ─── */}
       {confirmingProspect && (
-        <div className="fixed inset-0 z-[1100] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 animate-fadeIn">
+        <div className="fixed inset-0 z-[1100] bg-slate-950/85 flex items-center justify-center p-3 animate-fadeIn">
           <div className="w-full max-w-md bg-slate-900 border border-amber-500/40 rounded-3xl p-5 shadow-2xl flex flex-col gap-4 text-center">
             
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">

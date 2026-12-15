@@ -162,7 +162,7 @@ export default function SelectTeamPage() {
           triggerGameHaptic('light')
           router.push('/select-mode')
         }}
-        className="fixed top-[max(env(safe-area-inset-top,0px),14px)] left-[max(env(safe-area-inset-left,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 border border-white/20 cursor-pointer shadow-xl backdrop-blur-md"
+        className="fixed top-[max(env(safe-area-inset-top,0px),14px)] left-[max(env(safe-area-inset-left,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 border border-white/20 cursor-pointer shadow-xl"
         title="Change Game Mode"
       >
         <ArrowLeft size={14} className="text-amber-400" />
@@ -178,7 +178,7 @@ export default function SelectTeamPage() {
             triggerGameHaptic('light')
             setShowAutoGuide(true)
           }}
-          className="fixed top-[max(env(safe-area-inset-top,0px),14px)] right-[max(env(safe-area-inset-right,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-amber-300 font-bold text-xs flex items-center gap-1.5 border border-amber-500/30 cursor-pointer shadow-xl backdrop-blur-md"
+          className="fixed top-[max(env(safe-area-inset-top,0px),14px)] right-[max(env(safe-area-inset-right,0px),14px)] z-40 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-amber-300 font-bold text-xs flex items-center gap-1.5 border border-amber-500/30 cursor-pointer shadow-xl"
           title="View Guide for Selected Mode"
         >
           <BookOpen size={13} className="text-amber-400" />
@@ -348,13 +348,13 @@ export default function SelectTeamPage() {
           })}
         </div>
 
-        {/* Enter Squad War Room or New Team Draft Button */}
-        <div className="mt-5 flex justify-center">
+        {/* Enter Squad War Room or New Team Draft Button (sticky on mobile thumb zone) */}
+        <div className="sticky bottom-[max(env(safe-area-inset-bottom,0px),10px)] z-30 mt-5 pt-2 flex justify-center pointer-events-none">
           <button
             type="button"
             disabled={!confirmedTeam}
             onClick={handleConfirmProceed}
-            className={`px-8 py-3 rounded-2xl font-display text-sm sm:text-base font-bold tracking-wide flex items-center gap-2.5 game-tap shadow-2xl ${
+            className={`pointer-events-auto px-8 py-3 rounded-2xl font-display text-sm sm:text-base font-bold tracking-wide flex items-center gap-2.5 game-tap shadow-2xl ${
               confirmedTeam
                 ? 'text-black cursor-pointer'
                 : 'bg-slate-800 text-gray-400 border border-white/10 cursor-not-allowed'

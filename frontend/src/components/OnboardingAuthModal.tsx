@@ -234,7 +234,7 @@ export function OnboardingAuthModal({
   const showCreateOnly = forceCreate || (mode === 'create' && !currentUser?.isCustom)
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm overflow-x-hidden select-none">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 overflow-x-hidden select-none">
       <div className="relative w-full max-w-md bg-slate-950 border border-white/15 rounded-2xl p-4 sm:p-5 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
         {/* Minimal Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3.5">

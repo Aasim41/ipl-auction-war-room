@@ -621,7 +621,7 @@ export default function ThreeCricketArena({
 
       {/* Top Overlay: 3D Camera Controls & View Mode Pills */}
       <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none z-10">
-        <div className="flex items-center gap-1.5 bg-slate-950/85 backdrop-blur-md px-2 py-1 rounded-full border border-white/15 text-[10px] font-mono pointer-events-auto shadow-lg">
+        <div className="flex items-center gap-1.5 bg-slate-950/85 px-2 py-1 rounded-full border border-white/15 text-[10px] font-mono pointer-events-auto shadow-lg">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-white font-bold">3D ARENA</span>
           <span className="text-gray-400">|</span>
@@ -630,7 +630,7 @@ export default function ThreeCricketArena({
         </div>
 
         {/* Camera Preset Switcher */}
-        <div className="flex items-center gap-1 bg-slate-950/90 backdrop-blur-md p-0.5 rounded-xl border border-white/15 pointer-events-auto shadow-lg">
+        <div className="flex items-center gap-1 bg-slate-950/90 p-0.5 rounded-xl border border-white/15 pointer-events-auto shadow-lg">
           <button
             onClick={() => setCamMode('broadcast')}
             className={`px-2 py-0.5 rounded-lg text-[9px] font-bold font-mono transition-all cursor-pointer ${
@@ -676,19 +676,19 @@ export default function ThreeCricketArena({
       {/* Floating Tactical Badges for Batters and Bowler on Field */}
       <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between pointer-events-none z-10 text-[10px] font-mono">
         {/* Striker Badge */}
-        <div className="flex items-center gap-1 bg-slate-950/90 backdrop-blur-md px-2.5 py-1 rounded-xl border border-amber-500/40 text-amber-300 shadow-md">
+        <div className="flex items-center gap-1 bg-slate-950/90 px-2.5 py-1 rounded-xl border border-amber-500/40 text-amber-300 shadow-md">
           <span>🏏 {strikerName}*</span>
           <span className="text-white font-bold font-sans">({strikerRuns})</span>
         </div>
 
         {/* Runner Badge */}
-        <div className="flex items-center gap-1 bg-slate-950/80 backdrop-blur-md px-2 py-1 rounded-xl border border-white/10 text-gray-300 shadow-sm">
+        <div className="flex items-center gap-1 bg-slate-950/80 px-2 py-1 rounded-xl border border-white/10 text-gray-300 shadow-sm">
           <span>🏃 {nonStrikerName}</span>
           <span className="text-gray-400 font-sans">({nonStrikerRuns})</span>
         </div>
 
         {/* Bowler Badge */}
-        <div className="flex items-center gap-1 bg-slate-950/90 backdrop-blur-md px-2.5 py-1 rounded-xl border border-rose-500/40 text-rose-300 shadow-md">
+        <div className="flex items-center gap-1 bg-slate-950/90 px-2.5 py-1 rounded-xl border border-rose-500/40 text-rose-300 shadow-md">
           <span>🎯 {bowlerName}</span>
           <span className="text-white font-bold font-sans">({bowlerFigures})</span>
         </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Trophy, User } from 'lucide-react'
+import { ArrowRight, User } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useCampaignStore } from '../store/useCampaignStore'
 import { OnboardingAuthModal } from '../components/OnboardingAuthModal'
@@ -111,9 +111,11 @@ export default function EntrySplashPage() {
 
       {!showLoading && (
         <div className="max-w-sm w-full text-center space-y-5">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-amber-400">
-            <Trophy size={26} />
-          </div>
+          <img
+            src="/ipl-manager-logo.png"
+            alt="IPL Manager Logo"
+            className="w-28 h-28 mx-auto object-contain drop-shadow-[0_10px_24px_rgba(245,158,11,0.38)]"
+          />
           <div className="space-y-1">
             <h1 className="font-display text-2xl font-black tracking-tight text-white">IPL Manager</h1>
             <p className="text-xs text-gray-400">

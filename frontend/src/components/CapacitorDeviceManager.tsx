@@ -144,7 +144,7 @@ export function CapacitorDeviceManager() {
   if (!showExitToast) return null
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[10000] px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/50 text-white text-xs font-semibold shadow-2xl backdrop-blur-md pointer-events-none animate-fade-up whitespace-nowrap">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[10000] px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/50 text-white text-xs font-semibold shadow-2xl pointer-events-none animate-fade-up whitespace-nowrap">
       Press or swipe back again to exit IPL Manager
     </div>
   )

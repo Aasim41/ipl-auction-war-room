@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Trophy, Shield, Zap, Sparkles, Activity, Gavel, Play, FastForward } from 'lucide-react'
+import { Shield, Zap, Sparkles, Activity, Play, FastForward } from 'lucide-react'
 import { gameAudio, triggerGameHaptic } from '../lib/gameAudioAndHaptics'
 
 interface GameLoadingScreenProps {
@@ -68,7 +68,7 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
           handleEnterWarRoom()
         }
       }}
-      className="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-between p-3 sm:p-5 overflow-y-auto select-none touch-pan-y"
+      className="fixed inset-0 z-[9999] bg-slate-950 flex flex-col items-center justify-between p-3 sm:p-5 overflow-y-auto select-none touch-pan-y"
     >
       {/* Top Gaming Bar with ALWAYS-VISIBLE Skip/Enter CTA */}
       <div className="relative z-20 w-full flex items-center justify-between text-xs text-gray-400 font-mono py-1 px-1 sm:px-3">
@@ -96,14 +96,13 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
       {/* Center Cinematic Logo & Animation (Edge-to-edge responsive for mobile) */}
       <div className="relative z-10 flex flex-col items-center text-center w-full max-w-2xl my-auto py-1 sm:py-3 px-2">
         
-        {/* Trophy & Gavel Icon Badge */}
-        <div className="relative mb-1.5 sm:mb-3">
-          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 p-[2px] shadow-xl">
-            <div className="w-full h-full bg-slate-950 rounded-2xl flex items-center justify-center relative overflow-hidden">
-              <Trophy size={24} className="text-amber-400 sm:w-8 sm:h-8" />
-              <Gavel size={12} className="absolute bottom-1 right-1 text-rose-400 sm:w-3.5 sm:h-3.5" />
-            </div>
-          </div>
+        {/* Official IPL Manager Transparent Crest Logo */}
+        <div className="relative mb-2 sm:mb-3">
+          <img
+            src="/ipl-manager-logo.png"
+            alt="IPL Manager Logo"
+            className="w-28 h-28 sm:w-36 sm:h-36 object-contain drop-shadow-[0_10px_28px_rgba(245,158,11,0.42)]"
+          />
         </div>
 
         {/* Game Title */}
@@ -128,7 +127,7 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
         </div>
 
         {/* Loading Progress Bar */}
-        <div className="w-full max-w-md sm:max-w-lg bg-slate-900/90 border border-white/15 rounded-2xl p-2.5 sm:p-3 shadow-2xl backdrop-blur-xl">
+        <div className="w-full max-w-md sm:max-w-lg bg-slate-900/90 border border-white/15 rounded-2xl p-2.5 sm:p-3 shadow-2xl">
           <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
             <span className="text-slate-200 flex items-center gap-1.5">
               <Sparkles size={11} className="text-amber-400 animate-spin" />

@@ -1,4 +1,4 @@
-name: Build Android APK (AuctionXI Capacitor)
+name: Build IPL Manager Android AAB & APK
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    name: Build Android Debug APK
+    name: Build Play Store AAB & Release APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -25,99 +25,135 @@ jobs:
           cache: 'npm'
           cache-dependency-path: frontend/package.json
 
+      - name: Install Frontend Dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Typecheck & Build Next.js Static Export
+        working-directory: ./frontend
+        run: |
+          npx tsc --noEmit
+          npm run build
+
       - name: Set up Java 21 (JDK)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '21'
-          cache: 'gradle'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Install Frontend Dependencies
+      - name: Configure Fast Maven Central Mirror
         run: |
-          cd frontend
-          npm install
-
-      - name: Build Next.js Web Assets
-        run: |
-          cd frontend
-          npm run build
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          allprojects {
+              buildscript {
+                  repositories.all { repo ->
+                      if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org")) {
+                          repo.setUrl("https://maven-central.storage-download.googleapis.com/maven2/")
+                      }
+                  }
+              }
+              repositories.all { repo ->
+                  if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("repo.maven.apache.org")) {
+                      repo.setUrl("https://maven-central.storage-download.googleapis.com/maven2/")
+                  }
+              }
+          }
+          EOF
 
       - name: Sync Capacitor Android
-        run: |
-          cd frontend
-          npx cap sync android || npx cap add android
+        working-directory: ./frontend
+        run: npx cap sync android
 
-      - name: Make Gradle Executable
+      - name: Prepare Release Signing Key
+        working-directory: ./frontend/android/app
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          cd frontend/android
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > release.keystore
+            echo "Using persistent Play Store upload keystore from GitHub Secrets."
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set. Generating fallback keystore for test verification; configure persistent secrets before publishing to Play Console."
+            keytool -genkeypair -v \
+              -keystore release.keystore \
+              -alias iplmanager \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass iplmanager123 \
+              -keypass iplmanager123 \
+              -dname "CN=IPL Manager, OU=Mobile, O=IPL Manager, L=Bengaluru, S=KA, C=IN"
+          fi
+
+      - name: Build Android Play Store AAB & Release APK
+        working-directory: ./frontend/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
           chmod +x ./gradlew
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace \
+              -PRELEASE_STORE_FILE=release.keystore \
+              -PRELEASE_STORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" \
+              -PRELEASE_KEY_ALIAS="$ANDROID_KEY_ALIAS" \
+              -PRELEASE_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          else
+            ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace \
+              -PRELEASE_STORE_FILE=release.keystore \
+              -PRELEASE_STORE_PASSWORD=iplmanager123 \
+              -PRELEASE_KEY_ALIAS=iplmanager \
+              -PRELEASE_KEY_PASSWORD=iplmanager123
+          fi
 
-      - name: Build Android Debug APK
+      - name: Prepare Release Artifacts
         run: |
-          cd frontend/android
-          for attempt in 1 2 3; do
-            if ./gradlew assembleDebug --no-daemon --stacktrace; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              sleep $((attempt * 30))
-            fi
-          done
-          exit 1
+          mkdir -p release-artifacts
+          cp frontend/android/app/build/outputs/bundle/release/app-release.aab release-artifacts/IPL-Manager-v1.0.0.aab
+          cp frontend/android/app/build/outputs/apk/release/app-release.apk release-artifacts/IPL-Manager-v1.0.0.apk
+          ls -lh release-artifacts/
 
-      - name: Prepare APK Release Artifacts
-        run: |
-          mkdir -p release-apks
-          cp frontend/android/app/build/outputs/apk/debug/*.apk release-apks/AuctionXI-debug.apk
-          cp frontend/android/app/build/outputs/apk/debug/*.apk release-apks/AuctionXI-v1.0.apk
-          ls -la release-apks/
-
-      - name: Upload AuctionXI APK Artifact
+      - name: Upload Play Store AAB & APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: AuctionXI-Android-Debug-APK
-          path: release-apks/*.apk
+          name: IPL-Manager-PlayStore-Build
+          path: release-artifacts/*
           retention-days: 14
 
-      - name: Publish Direct APK Download to GitHub Releases
+      - name: Publish Release to GitHub Releases
         if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.0.0-apk"
-          TITLE="AuctionXI Mobile App v1.0 (Android APK)"
+          TAG="v1.0.0-playstore"
+          TITLE="IPL Manager v1.0.0 (Play Store AAB & Android APK)"
 
           cat << 'EOF' > release_notes.md
-          ### 🏏 AuctionXI: IPL War Room & Tournament Arena (Official Android APK)
+          ### IPL Manager v1.0.0 — Android Play Store & Mobile Release
 
-          **Direct APK Downloads**:
-          - 📲 **[AuctionXI-v1.0.apk](https://github.com/Aasim41/ipl-auction-war-room/releases/download/v1.0.0-apk/AuctionXI-v1.0.apk)**
-          - 🛠️ **[AuctionXI-debug.apk](https://github.com/Aasim41/ipl-auction-war-room/releases/download/v1.0.0-apk/AuctionXI-debug.apk)**
+          - **Google Play Store App Bundle**: `IPL-Manager-v1.0.0.aab`
+          - **Direct Android APK**: `IPL-Manager-v1.0.0.apk`
 
-          Download either APK directly to your Android device to install and play the full game!
-
-          **Championship Features Included**:
-          - 🪙 **Interactive IPL Match Toss Ceremony**: Real 3D coin toss ceremony with Heads/Tails call and Bat/Bowl matchday election.
-          - 🏏 **Dual Team Sheets (Bat-First vs Bowl-First)**: Toggle and optimize separate lineups with complementary 12th man Impact Players.
-          - 🏟️ **Pitch & Venue Calibrated AI**: Wankhede pace bounce, Chepauk spin choke, Chinnaswamy boundary hitting, and Ekana cutters.
-          - 🎯 **Tactical Rival Counters**: Exploits and neutralizes opponent strengths and weaknesses.
-          - 📊 **Official 74-Match IPL Schedule & Live Points Table**: Real-time NRR and standings recomputed deterministically across all 10 teams.
-          - 🔊 **Broadcast Stadium Audio**: Willow cracks, crowd roars, and stump shatter sound effects.
-          - 🔨 **Mega & Mini Auction War Room**: Gavel bidding, RTM cards, and BCCI roster validation.
+          **Key Features**:
+          - **Official Squads & New Team Draft**: Manage authentic 2027 IPL rosters or draft a franchise from scratch across a 550+ verified T20 player database.
+          - **Trade Window & Retain/Release**: Negotiate player + cash swaps against adaptive AI franchises within the BCCI ₹125 Cr cap.
+          - **Live Gavel Auction Arena**: Counter AI bids in real time with full career T20 stats, RTM strategy, and purse compliance.
+          - **Ball-by-Ball Match Simulator**: Dynamic LHB/RHB fielding map, shot trajectories, Strategic Impact Player (12th Man) sub, and broadcast audio + haptics.
+          - **74-Match IPL Season & Analytics**: Deterministic Points Table & NRR, Orange & Purple Cap leaderboards, Manhattan & Worm over charts, and IPL Trophy Cabinet.
           EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG exists. Updating notes and uploading APKs with --clobber..."
             gh release edit "$TAG" --title "$TITLE" --notes-file release_notes.md
-            gh release upload "$TAG" release-apks/AuctionXI-v1.0.apk release-apks/AuctionXI-debug.apk --clobber
+            gh release upload "$TAG" release-artifacts/IPL-Manager-v1.0.0.aab release-artifacts/IPL-Manager-v1.0.0.apk --clobber
           else
-            echo "Creating new GitHub Release $TAG..."
-            gh release create "$TAG" release-apks/AuctionXI-v1.0.apk release-apks/AuctionXI-debug.apk \
+            gh release create "$TAG" release-artifacts/IPL-Manager-v1.0.0.aab release-artifacts/IPL-Manager-v1.0.0.apk \
               --title "$TITLE" \
               --notes-file release_notes.md \
               --latest
           fi
-          echo "GitHub Release verified successfully with APK downloads!"

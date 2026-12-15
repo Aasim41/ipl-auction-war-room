@@ -105,7 +105,7 @@ export default function GameModeSelectionModal({
 
   return (
     <div 
-      className="fixed inset-0 z-[1000] bg-slate-950/90 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn"
+      className="fixed inset-0 z-[1000] bg-slate-950/90 flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-fadeIn"
     >
       <div 
         className="relative w-full max-w-3xl bg-slate-900/95 border border-white/15 rounded-3xl p-4 sm:p-7 shadow-2xl flex flex-col gap-4 overflow-hidden my-auto max-h-[96vh]"

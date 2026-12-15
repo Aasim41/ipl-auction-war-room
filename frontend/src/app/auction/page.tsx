@@ -1072,12 +1072,12 @@ export default function MiniAuctionPage() {
           
           {/* Column 1 (Left 7 cols): Live Hammer Stage & Paddle Controls */}
           <div 
-            className={`lg:col-span-7 p-3 sm:p-4 rounded-2xl border border-white/10 bg-slate-950/80 backdrop-blur-md flex flex-col justify-between shadow-2xl relative overflow-hidden ${auctionView === 'stage' ? 'flex' : 'hidden lg:flex'}`}
+            className={`lg:col-span-7 p-3 sm:p-4 rounded-2xl border border-white/10 bg-slate-950/80 flex flex-col justify-between shadow-2xl relative overflow-hidden ${auctionView === 'stage' ? 'flex' : 'hidden lg:flex'}`}
           >
             
             {/* Dramatic Gavel Slam Strike Animation Overlay */}
             {gavelPhase === 'sold' && (
-              <div className="absolute inset-0 z-30 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center p-4 pointer-events-none">
+              <div className="absolute inset-0 z-30 bg-black/60 flex flex-col items-center justify-center p-4 pointer-events-none">
                 <div className="relative flex items-center justify-center mb-3">
                   <div className="absolute w-32 h-32 rounded-full border-4 border-amber-400/80 animate-shockwave" />
                   <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-tr from-amber-500 to-rose-600 flex items-center justify-center shadow-[0_0_50px_rgba(245,158,11,0.8)] animate-gavel-slam">
@@ -1154,7 +1154,7 @@ export default function MiniAuctionPage() {
                   timer <= 3 ? 'bg-rose-500/30 text-rose-300 border border-rose-500/50 animate-pulse' : 'bg-slate-800 text-white border border-white/10'
                 }`}>
                   <Clock size={13} className={timer <= 3 ? 'text-rose-400' : 'text-amber-400'} />
-                  <span>00:0{timer}s</span>
+                  <span>00:{String(timer).padStart(2, '0')}s</span>
                 </div>
                 <span className={`px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider shadow-sm ${
                   gavelPhase === 'sold'
@@ -1815,7 +1815,7 @@ export default function MiniAuctionPage() {
 
       {/* MODAL 1: Quick Player Preview Modal from Pool */}
       {previewPlayer && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto touch-pan-y">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2 sm:p-4 overflow-y-auto touch-pan-y">
           <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-slate-900 border border-amber-500/30 max-w-md w-full shadow-2xl relative animate-scale-up max-h-[94dvh] overflow-y-auto">
             <button
               onClick={() => setPreviewPlayer(null)}
@@ -1883,7 +1883,7 @@ export default function MiniAuctionPage() {
 
       {/* MODAL 2: Full Expanded Auction Pool Grid */}
       {showFullPoolModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto touch-pan-y">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2 sm:p-4 overflow-y-auto touch-pan-y">
           <div className="p-3 sm:p-5 rounded-2xl sm:rounded-3xl bg-slate-900 border border-white/15 max-w-4xl w-full max-h-[96dvh] flex flex-col shadow-2xl relative animate-scale-up">
             
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
@@ -2017,7 +2017,7 @@ export default function MiniAuctionPage() {
 
       {/* MODAL 4: AI Auto-Auction Results Summary */}
       {autoAuctionSummary && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto touch-pan-y overscroll-contain">
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-2 sm:p-4 overflow-y-auto touch-pan-y overscroll-contain">
           <div className="p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-slate-900 border-2 border-amber-500/50 max-w-4xl w-full shadow-2xl relative animate-scale-up h-auto max-h-[96dvh] flex flex-col overflow-y-auto sm:overflow-hidden landscape:overflow-hidden touch-pan-y">
             
             {/* Responsive 2-Column War Room Layout in Landscape/Wide, Stacked with Smooth Scroll in Portrait */}

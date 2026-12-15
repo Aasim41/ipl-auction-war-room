@@ -446,13 +446,13 @@ export function ThreeLineupField({
             <span>•</span>
             <span>{franchiseShort} TACTICAL</span>
           </span>
-          <span className="text-[10px] font-mono text-gray-400 bg-slate-900/80 px-2 py-0.5 rounded-lg border border-white/10 backdrop-blur-md hidden sm:inline">
+          <span className="text-[10px] font-mono text-gray-400 bg-slate-900/80 px-2 py-0.5 rounded-lg border border-white/10 hidden sm:inline">
             Drag to Orbit 360°
           </span>
         </div>
 
         {/* Camera Angle Selector Controls */}
-        <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-white/15 pointer-events-auto backdrop-blur-md shadow-lg">
+        <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-white/15 pointer-events-auto shadow-lg">
           <button
             onClick={() => setCameraView('3D')}
             className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-black transition-all cursor-pointer ${

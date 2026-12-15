@@ -40,7 +40,7 @@ export default function MatchScorecardModal({
   const pomName = result?.pomPlayer ? formatPlayerInitial(result.pomPlayer) : null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 touch-pan-y animate-fadeIn">
+    <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-2 sm:p-4 touch-pan-y animate-fadeIn">
       <div className="bg-slate-950 border border-white/20 rounded-2xl sm:rounded-3xl max-w-2xl w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl text-white">
         
         {/* Modal Header: Fixture Title, Teams & Close Button */}

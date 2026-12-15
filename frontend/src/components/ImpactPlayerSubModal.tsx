@@ -39,7 +39,7 @@ export function ImpactPlayerSubModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 animate-fadeIn">
       <div className="w-full max-w-xl bg-slate-900 border-2 border-amber-400/50 rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-4 text-white">
         
         {/* Header */}

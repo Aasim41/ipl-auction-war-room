@@ -8,9 +8,15 @@ import { AmbientBackground } from "../components/AmbientBackground";
 import { CapacitorDeviceManager } from "../components/CapacitorDeviceManager";
 
 export const metadata: Metadata = {
-  title: "IPL Manager — Franchise Auction & T20 Season Simulator",
+  title: "IPL Manager",
+  applicationName: "IPL Manager",
   description: "Build your franchise in Trade & Auction, manage retentions, and play the full 74-match IPL Manager T20 championship.",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "IPL Manager",
+    statusBarStyle: "black-translucent",
+  },
   icons: {
     icon: "/icon.png",
     apple: "/apple-icon.png",
@@ -23,7 +29,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#0a0b10",
+  themeColor: "#0b1120",
 };
 
 export default function RootLayout({

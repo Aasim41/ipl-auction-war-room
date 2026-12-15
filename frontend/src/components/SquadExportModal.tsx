@@ -174,7 +174,7 @@ export default function SquadExportModal({ franchise, squad, stadiumName, stadiu
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 animate-fade-in">
       <div className="relative w-full max-w-4xl bg-slate-950 border border-slate-700/60 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden">
         
         {/* Glow Header */}

@@ -314,7 +314,7 @@ export default function ThreeAuctionStage({
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
       {/* Top Floating Auction HUD */}
-      <div className="absolute top-2.5 left-3 flex items-center gap-1.5 bg-slate-950/85 backdrop-blur-md px-2.5 py-1 rounded-full border border-amber-500/40 text-[10px] font-mono text-amber-300 pointer-events-none shadow-lg">
+      <div className="absolute top-2.5 left-3 flex items-center gap-1.5 bg-slate-950/85 px-2.5 py-1 rounded-full border border-amber-500/40 text-[10px] font-mono text-amber-300 pointer-events-none shadow-lg">
         <Gavel size={12} className={gavelPhase === 'sold' ? 'text-rose-500 animate-bounce' : 'text-amber-400'} />
         <span className="font-black uppercase tracking-wider">
           {gavelPhase === 'sold' ? '🔨 HAMMER STRUCK • SOLD!' : gavelPhase === 'going_twice' ? '⚠️ GOING TWICE!' : gavelPhase === 'going_once' ? '⏳ GOING ONCE...' : 'LIVE AUCTION STAGE'}
@@ -323,12 +323,12 @@ export default function ThreeAuctionStage({
 
       {/* Center 3D Floating Bid Bubble */}
       <div className="absolute bottom-2.5 inset-x-3 flex items-center justify-between pointer-events-none text-xs font-mono">
-        <div className="flex items-center gap-1.5 bg-slate-950/90 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-white/15 shadow-xl">
+        <div className="flex items-center gap-1.5 bg-slate-950/90 px-3 py-1.5 rounded-2xl border border-white/15 shadow-xl">
           <span className="text-[10px] text-gray-400">Top Bidder:</span>
           <strong className="text-white text-xs truncate max-w-[120px]">{highestBidder}</strong>
         </div>
 
-        <div className="flex items-center gap-1 bg-gradient-to-r from-amber-500/20 to-amber-600/30 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-amber-500/50 shadow-xl">
+        <div className="flex items-center gap-1 bg-gradient-to-r from-amber-500/20 to-amber-600/30 px-3 py-1.5 rounded-2xl border border-amber-500/50 shadow-xl">
           <IndianRupee size={12} className="text-amber-400" />
           <span className="font-black text-amber-300 text-sm">{currentBid.toFixed(2)} Cr</span>
         </div>

@@ -2,11 +2,11 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.auctionxi.app',
-  appName: 'IPL GM: War Room',
+  appName: 'IPL Manager',
   webDir: 'out',
+  backgroundColor: '#0b1120',
   server: {
     androidScheme: 'https',
-    cleartext: true,
   },
   plugins: {
     LocalNotifications: {
