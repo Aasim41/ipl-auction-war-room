@@ -26,6 +26,12 @@ frontend/android/local.properties
 .env.local
 .DS_Store
 
+# Signing Keys & Keystores (never commit)
+*.keystore
+*.jks
+*.p12
+keystore.properties
+
 .env
 .env.*
 *.env*
