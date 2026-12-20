@@ -72,6 +72,8 @@ jobs:
         working-directory: ./frontend/android/app
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             CLEAN_B64=$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d ' \t\r\n"'"'"'')
@@ -79,7 +81,13 @@ jobs:
               echo "::error::ANDROID_KEYSTORE_BASE64 is invalid base64 (cleaned length: ${#CLEAN_B64}). Re-copy the entire contents of ANDROID_KEYSTORE_BASE64.txt without extra labels or truncation."
               exit 1
             fi
-            echo "Using persistent Play Store upload keystore from GitHub Secrets (${#CLEAN_B64} base64 chars)."
+            CLEAN_PW=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')
+            CLEAN_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d ' \t\r\n')
+            if ! keytool -list -keystore release.keystore -alias "$CLEAN_ALIAS" -storepass "$CLEAN_PW" >/dev/null 2>&1; then
+              echo "::error::Keystore decoded (${#CLEAN_B64} base64 chars), but ANDROID_KEYSTORE_PASSWORD (len=${#CLEAN_PW}) or ANDROID_KEY_ALIAS failed keytool verification. Copy the exact 24-char ASCII password from ANDROID_PASSWORD.txt (no spaces/symbols) into both ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD."
+              exit 1
+            fi
+            echo "Using persistent Play Store upload keystore from GitHub Secrets (${#CLEAN_B64} base64 chars, alias verified)."
           else
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set. Generating fallback keystore for test verification; configure persistent secrets before publishing to Play Console."
             keytool -genkeypair -v \
@@ -103,11 +111,14 @@ jobs:
         run: |
           chmod +x ./gradlew
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            CLEAN_STORE_PW=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n')
+            CLEAN_KEY_PW=$(printf '%s' "${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" | tr -d '\r\n')
+            CLEAN_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d ' \t\r\n')
             ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace \
               -PRELEASE_STORE_FILE=release.keystore \
-              -PRELEASE_STORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" \
-              -PRELEASE_KEY_ALIAS="$ANDROID_KEY_ALIAS" \
-              -PRELEASE_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+              -PRELEASE_STORE_PASSWORD="$CLEAN_STORE_PW" \
+              -PRELEASE_KEY_ALIAS="$CLEAN_ALIAS" \
+              -PRELEASE_KEY_PASSWORD="$CLEAN_KEY_PW"
           else
             ./gradlew bundleRelease assembleRelease --no-daemon --stacktrace \
               -PRELEASE_STORE_FILE=release.keystore \
