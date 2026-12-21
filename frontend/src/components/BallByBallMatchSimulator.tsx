@@ -1372,19 +1372,7 @@ export default function BallByBallMatchSimulator({
       gameAudio.playBoundaryHorn('four', 0.24);
       triggerGameHaptic('four');
     } else if (isWicket) {
-      if (isRunOut) {
-        gameAudio.playDismissalRunOut();
-      } else if (dismissal.startsWith('lbw ')) {
-        gameAudio.playDismissalLbw();
-      } else if (dismissal.startsWith('c & b ')) {
-        gameAudio.playDismissalCaughtAndBowled();
-      } else if (dismissal.startsWith('st ')) {
-        gameAudio.playDismissalStumped();
-      } else if (dismissal.startsWith('b ')) {
-        gameAudio.playDismissalBowled();
-      } else {
-        gameAudio.playDismissalCaught();
-      }
+      gameAudio.playDismissalForType(dismissal, isRunOut, shotZone.name === 'Keeper');
       triggerGameHaptic('wicket');
     } else if (runs === 2 || runs === 3) {
       gameAudio.playWillowCrack('single');
@@ -2067,27 +2055,31 @@ export default function BallByBallMatchSimulator({
           shotZone = { x: parseFloat(pickedF.x), y: parseFloat(pickedF.y), name: pickedF.name };
         }
         dismissal = `run out (${catcherPlayer})`;
-        commentary = `DIRECT HIT! ${catcherPlayer} swoops at ${shotZone.name} — ${strikerName} is short!`;
+        commentary = `RUN OUT! ${catcherPlayer} hits the stumps directly — ${strikerName} is short of the crease!`;
+      } else if (wRoll < 0.035) {
+        shotZone = { x: 50, y: 76, name: 'Stumps' };
+        dismissal = `hit wicket b ${bowlerName}`;
+        commentary = `HIT WICKET! ${strikerName} steps back onto the stumps!`;
       } else if (wRoll < bowledCap) {
         shotZone = { x: 50, y: 76, name: 'Stumps' };
         dismissal = `b ${bowlerName}`;
-        commentary = `CLEAN BOWLED! ${bowlerName} beats the bat and sends the stumps flying!`;
+        commentary = `BOWLED! ${bowlerName} beats the bat and knocks the stumps over!`;
       } else if (wRoll < lbwCap) {
         shotZone = { x: 50, y: 74, name: 'LBW • Pads' };
         dismissal = `lbw b ${bowlerName}`;
-        commentary = `OUT LBW! Trapped dead in front on the crease — finger goes up!`;
+        commentary = `OUT LBW! Ball hits the pads right in front of the stumps!`;
       } else if (wRoll < cAndBCap) {
         shotZone = { x: 46, y: 26, name: 'Bowler (C&B)' };
         dismissal = `c & b ${bowlerName}`;
-        commentary = `CAUGHT & BOWLED! Check-driven straight back — ${bowlerName} takes a sharp return catch!`;
+        commentary = `CAUGHT & BOWLED! ${bowlerName} grabs a sharp catch off their own ball!`;
       } else if (wRoll < stumpedCap) {
         shotZone = { x: 50, y: 88, name: 'Keeper' };
         dismissal = `st ${wkName} b ${bowlerName}`;
-        commentary = `STUMPED! Beaten in flight, ${wkName} whips the bails off in a flash!`;
-      } else if (Math.random() < 0.14) {
+        commentary = `STUMPED! ${wkName} knocks the bails off before ${strikerName} gets back!`;
+      } else if (Math.random() < 0.16) {
         shotZone = { x: 50, y: 88, name: 'Keeper' };
         dismissal = `c ${wkName} b ${bowlerName}`;
-        commentary = `CAUGHT BEHIND! Feather outside edge safely pouched by ${wkName}!`;
+        commentary = `CAUGHT BEHIND! Outside edge safely caught by keeper ${wkName}!`;
       } else {
         const pool = isAggBat && deepFielders.length > 0 ? deepFielders : (innerFielders.length > 0 ? innerFielders : activeFielders);
         const pickedF = pool[Math.floor(Math.random() * pool.length)];
@@ -2350,6 +2342,7 @@ export default function BallByBallMatchSimulator({
     let curFreeHit = isFreeHit;
     let overRunsGained = 0;
     let overWktsLost = 0;
+    let lastWktOutcome: { dismissal: string; isRunOut?: boolean; shotZoneName?: string } | null = null;
     let matchEnded = false;
     let inningsEnded = false;
     let wicketPauseForNextBatter = false;
@@ -2422,6 +2415,11 @@ export default function BallByBallMatchSimulator({
 
       if (outcome.isWicket) {
         overWktsLost++;
+        lastWktOutcome = {
+          dismissal: outcome.dismissal,
+          isRunOut: outcome.isRunOut,
+          shotZoneName: outcome.shotZone?.name,
+        };
         curTotalWickets++;
         curFOW.push({
           wicket: curTotalWickets,
@@ -2657,9 +2655,13 @@ export default function BallByBallMatchSimulator({
       });
     }
 
+    gameAudio.clearPendingMatchAudio();
     if (overWktsLost > 0) {
-      gameAudio.playStumpShatter();
-      setTimeout(() => gameAudio.playCrowdRoar('wicket'), 160);
+      gameAudio.playDismissalForType(
+        lastWktOutcome?.dismissal,
+        lastWktOutcome?.isRunOut,
+        lastWktOutcome?.shotZoneName === 'Keeper'
+      );
       triggerGameHaptic('wicket');
     } else if (overRunsGained >= 10) {
       gameAudio.playWillowCrack('six');
@@ -2877,12 +2879,13 @@ export default function BallByBallMatchSimulator({
     });
   }
   const dismissalText = lastBall?.wicketType?.toLowerCase() || '';
+  const isWicketHitWicket = Boolean(lastBall?.isWicket && dismissalText.includes('hit wicket'));
   const isWicketBowled = Boolean(lastBall?.isWicket && dismissalText.startsWith('b '));
   const isWicketLBW = Boolean(lastBall?.isWicket && dismissalText.includes('lbw'));
   const isWicketStumped = Boolean(lastBall?.isWicket && (dismissalText.startsWith('st ') || dismissalText.includes('stump')));
   const isWicketCaughtAndBowled = Boolean(lastBall?.isWicket && dismissalText.startsWith('c & b'));
   const isWicketKeeperCatch = Boolean(lastBall?.isWicket && lastShotTraj?.name === 'Keeper' && !isWicketStumped);
-  const isWicketBowledOrLBW = isWicketBowled || isWicketLBW || isWicketStumped;
+  const isWicketBowledOrLBW = isWicketBowled || isWicketLBW || isWicketStumped || isWicketHitWicket;
   const isWicketCaught = Boolean(
     lastBall?.isWicket &&
     !isWicketBowledOrLBW &&
@@ -3109,8 +3112,8 @@ export default function BallByBallMatchSimulator({
               {/* Step 1: Pre-flip Call Selection */}
               {!coinResult && !isFlippingCoin && (
                 <div className="flex flex-col items-center gap-3 text-center max-w-md w-full">
-                  <div className="text-xs sm:text-sm text-gray-300 font-medium">
-                    Call the coin toss before the match referee spins:
+                  <div className="text-xs sm:text-sm text-slate-200 font-medium">
+                    Pick Heads or Tails, then spin the coin!
                   </div>
                   
                   <div className="flex items-center gap-3 w-full justify-center">
@@ -3169,8 +3172,8 @@ export default function BallByBallMatchSimulator({
                     <Sparkles size={14} className="text-emerald-400" />
                     <span>Coin Landed {coinResult.toUpperCase()} • YOU WON THE TOSS!</span>
                   </div>
-                  <p className="text-xs text-gray-300">
-                    Pitch conditions at <span className="font-bold text-white">{venueName}</span> assessed. Choose your matchday election:
+                  <p className="text-xs sm:text-sm text-slate-200">
+                    Playing at <span className="font-bold text-white">{venueName}</span>. What do you want to do first?
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
@@ -3180,15 +3183,15 @@ export default function BallByBallMatchSimulator({
                     >
                       <div>
                         <div className="text-xs font-black uppercase text-amber-400 flex items-center gap-1.5">
-                          <span>Elect to Bat First</span>
+                          <span>Bat First</span>
                         </div>
-                        <div className="text-xs font-bold text-white mt-1">Deploy Bat-First XI</div>
-                        <div className="text-[11px] text-gray-400 mt-1">
-                          Sets target with powerhitters &amp; deep batting order.
+                        <div className="text-sm font-bold text-white mt-1">Score Runs First</div>
+                        <div className="text-xs text-slate-300 mt-1">
+                          Bat first and set a big target to win.
                         </div>
                       </div>
                       <div className="mt-3 text-xs font-black text-amber-300 flex items-center gap-1">
-                        <span>Confirm &amp; Bat</span>
+                        <span>Start Batting</span>
                         <ArrowRight size={13} />
                       </div>
                     </button>
@@ -3200,15 +3203,15 @@ export default function BallByBallMatchSimulator({
                       <div>
                         <div className="text-xs font-black uppercase text-sky-400 flex items-center gap-1.5">
                           <Target size={13} />
-                          <span>Elect to Bowl First</span>
+                          <span>Bowl First</span>
                         </div>
-                        <div className="text-xs font-bold text-white mt-1">Deploy Bowl-First XI</div>
-                        <div className="text-[11px] text-gray-400 mt-1">
-                          Restricts opposition with 5 frontline bowlers &amp; death seamers.
+                        <div className="text-sm font-bold text-white mt-1">Chase the Score Later</div>
+                        <div className="text-xs text-slate-300 mt-1">
+                          Bowl first with your best bowlers and chase later.
                         </div>
                       </div>
                       <div className="mt-3 text-xs font-black text-sky-300 flex items-center gap-1">
-                        <span>Confirm &amp; Bowl</span>
+                        <span>Start Bowling</span>
                         <ArrowRight size={13} />
                       </div>
                     </button>
@@ -3220,19 +3223,19 @@ export default function BallByBallMatchSimulator({
               {coinResult && tossWinner === 'rival' && (
                 <div className="flex flex-col items-center gap-3 text-center max-w-md w-full animate-fadeIn">
                   <div className="px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-md">
-                    <span>Coin Landed {coinResult.toUpperCase()} • {rivalFranchise.short} WON TOSS</span>
+                    <span>{coinResult.toUpperCase()} • {rivalFranchise.short} WON THE TOSS</span>
                   </div>
                   <div className="p-3.5 rounded-2xl bg-slate-900 border border-white/10 text-left w-full">
                     <div className="text-xs font-bold text-white">
-                      Opposition Captain Decision:
+                      {rivalFranchise.short}&apos;s Choice:
                     </div>
-                    <div className="text-xs text-amber-300 font-bold mt-1">
-                      {rivalFranchise.short} elected to {tossDecision === 'bat' ? 'BAT FIRST' : 'BOWL FIRST'}!
+                    <div className="text-sm text-amber-300 font-bold mt-1">
+                      {rivalFranchise.short} wants to {tossDecision === 'bat' ? 'BAT FIRST' : 'BOWL FIRST'}!
                     </div>
-                    <div className="text-[11px] text-gray-400 mt-1">
+                    <div className="text-xs text-slate-200 mt-1">
                       {tossDecision === 'bowl' 
-                        ? 'They back their chasing depth. You are batting first with your Bat-First XI!'
-                        : 'They opted to set a total. You are bowling first with your Bowl-First XI!'}
+                        ? 'Your team gets to bat first!'
+                        : 'Your team will bowl first and chase later!'}
                     </div>
                   </div>
 
@@ -3241,10 +3244,10 @@ export default function BallByBallMatchSimulator({
                       const userBats = tossDecision === 'bowl';
                       handleApplyTossDecision(userBats, `${rivalFranchise.short} won toss, elected to ${tossDecision === 'bat' ? 'bat' : 'bowl'}`);
                     }}
-                    className="w-full py-3 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer active:scale-95 transition-all"
+                    className="w-full py-3 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg cursor-pointer active:scale-95 transition-all"
                   >
                     <Swords size={15} />
-                    <span>Enter Match Arena ({tossDecision === 'bat' ? 'Bowl-First' : 'Bat-First'} XI)</span>
+                    <span>Start Match</span>
                     <ArrowRight size={15} />
                   </button>
                 </div>
@@ -3277,11 +3280,11 @@ export default function BallByBallMatchSimulator({
                             ({Math.floor(ballsBowled / 6)}.{ballsBowled % 6} / 20 ov)
                           </span>
                         </div>
-                        <div className="text-[11px] text-gray-300 font-mono flex items-center gap-1.5 truncate">
-                          <span className="text-gray-400">CRR: <strong className="text-white">{currRR}</strong></span>
+                        <div className="text-xs text-slate-200 font-mono flex items-center gap-1.5 truncate">
+                          <span className="text-slate-300">Run Rate: <strong className="text-white">{currRR}</strong></span>
                           {currentInnings === 2 && (
-                            <span className="text-amber-400 font-bold truncate">
-                              • Need {runsNeeded} off {ballsRemaining}b (RRR: {reqRR})
+                            <span className="text-amber-300 font-bold truncate">
+                              • Need {runsNeeded} from {ballsRemaining} balls
                             </span>
                           )}
                         </div>
@@ -3365,9 +3368,9 @@ export default function BallByBallMatchSimulator({
                           <span className="truncate">{formatPlayerInitial(strikerPlayer?.name) || 'Striker'}*</span>
                         </div>
                         <div 
-                          className="text-[9px] text-gray-400 truncate mt-0.5"
+                          className="text-[10px] text-slate-300 truncate mt-0.5"
                         >
-                          Runner: {formatPlayerInitial(nonStrikerPlayer?.name) || 'Batter'}
+                          Partner: {formatPlayerInitial(nonStrikerPlayer?.name) || 'Batter'}
                         </div>
                       </div>
                       <div className="text-right shrink-0">
@@ -3475,9 +3478,9 @@ export default function BallByBallMatchSimulator({
                         </span>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2 min-w-0 flex-1 text-slate-300 font-medium">
+                      <div className="flex items-center gap-2 min-w-0 flex-1 text-slate-200 font-medium">
                         <MessageSquare size={12} className="text-amber-400 shrink-0" />
-                        <span className="truncate">Match ready — tap anytime for full ball-by-ball commentary</span>
+                        <span className="truncate">Tap here anytime to read full ball-by-ball updates</span>
                       </div>
                     )}
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -3520,11 +3523,11 @@ export default function BallByBallMatchSimulator({
                     {isStrikerLeftHanded ? '◀ OFF SIDE • LHB' : 'RHB • OFF SIDE ▶'}
                   </div>
 
-                  {/* On-Field Bowled / LBW / Run-Out Wicket Celebration Badge BEFORE Modal Appears */}
-                  {isBallAnimating && (isWicketBowled || isWicketLBW || dismissalText.includes('run out')) && (
+                  {/* On-Field Bowled / LBW / Hit Wicket / Run-Out Wicket Celebration Badge BEFORE Modal Appears */}
+                  {isBallAnimating && (isWicketBowled || isWicketLBW || isWicketHitWicket || dismissalText.includes('run out')) && (
                     <div className="absolute left-1/2 top-[67%] -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
-                      <span className="px-2.5 py-1 rounded-full bg-rose-600 border border-rose-300 text-white text-[9.5px] font-black uppercase tracking-wider shadow-xl">
-                        {isWicketBowled ? 'TIMBER! BOWLED!' : isWicketLBW ? 'LBW • OUT!' : 'RUN OUT!'}
+                      <span className="px-2.5 py-1 rounded-full bg-rose-600 border border-rose-300 text-white text-xs font-black uppercase tracking-wider shadow-xl">
+                        {isWicketHitWicket ? 'HIT WICKET!' : isWicketBowled ? 'BOWLED!' : isWicketLBW ? 'LBW • OUT!' : 'RUN OUT!'}
                       </span>
                     </div>
                   )}
@@ -4183,9 +4186,9 @@ export default function BallByBallMatchSimulator({
                   className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5"
                 >
                   <Zap size={13} />
-                  {isUserBatting ? `${myFranchise.short} Batting Tactics` : `${myFranchise.short} Bowling Tactics`}
-                  <span className="text-[10px] font-mono opacity-80 lowercase font-normal">
-                    ({simControlMode === 'ball_by_ball' ? 'ball-by-ball' : 'full over mode'})
+                  {isUserBatting ? `${myFranchise.short} Batting` : `${myFranchise.short} Bowling`}
+                  <span className="text-[11px] font-mono opacity-85 lowercase font-normal">
+                    ({simControlMode === 'ball_by_ball' ? 'one ball' : 'full over'})
                   </span>
                 </span>
               </div>
@@ -4226,14 +4229,14 @@ export default function BallByBallMatchSimulator({
                       disabled={matchDone || wicketPauseActive}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
-                      <div className="text-xs font-bold text-gray-200">Defend Over</div>
+                      <div className="text-xs font-bold text-gray-200">Play Safe</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver('NORMAL_OVER', undefined)}
                       disabled={matchDone || wicketPauseActive}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
-                      <div className="text-xs font-bold text-emerald-300">Normal Over</div>
+                      <div className="text-xs font-bold text-emerald-300">Play Normal</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver('ATTACK_OVER', undefined)}
@@ -4244,7 +4247,7 @@ export default function BallByBallMatchSimulator({
                       }}
                       className="py-2.5 px-2 rounded-xl border border-white/20 text-center font-black transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-black">Attack Over</div>
+                      <div className="text-xs font-black">Hit Big!</div>
                     </button>
                   </div>
                 )
@@ -4260,7 +4263,7 @@ export default function BallByBallMatchSimulator({
                       disabled={matchDone || wicketPauseActive}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-sky-500/40 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
-                      <div className="text-xs font-bold text-sky-300">Defensive Line</div>
+                      <div className="text-xs font-bold text-sky-300">Safe Ball</div>
                     </button>
                     <button
                       onClick={() => {
@@ -4270,7 +4273,7 @@ export default function BallByBallMatchSimulator({
                       disabled={matchDone || wicketPauseActive}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-emerald-500/40 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
-                      <div className="text-xs font-bold text-emerald-300">Good Length</div>
+                      <div className="text-xs font-bold text-emerald-300">Normal Ball</div>
                     </button>
                     <button
                       onClick={() => {
@@ -4284,7 +4287,7 @@ export default function BallByBallMatchSimulator({
                       }}
                       className="py-2.5 px-2 rounded-xl border border-white/20 text-center font-black transition-all active:scale-95 cursor-pointer shadow-sm"
                     >
-                      <div className="text-xs font-black">Yorker / Bouncer</div>
+                      <div className="text-xs font-black">Attack Ball</div>
                     </button>
                   </div>
                 ) : (
@@ -4295,7 +4298,7 @@ export default function BallByBallMatchSimulator({
                       disabled={matchDone || wicketPauseActive}
                       className="py-2.5 px-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-white/15 text-center text-white transition-all active:scale-95 cursor-pointer shadow-sm disabled:opacity-50"
                     >
-                      <div className="text-xs font-bold text-sky-300">Defend Over</div>
+                      <div className="text-xs font-bold text-sky-300">Safe Over</div>
                     </button>
                     <button
                       onClick={() => handleSimulateOver(undefined, 'NORMAL')}
@@ -4337,8 +4340,8 @@ export default function BallByBallMatchSimulator({
                     <Zap size={14} className={impactSubUsed ? 'text-emerald-400' : 'text-amber-400'} />
                     <span>
                       {impactSubUsed
-                        ? `${myFranchise.short} Impact Player Activated`
-                        : `Call ${myFranchise.short} Impact Player Sub (12th Man)`}
+                        ? `${myFranchise.short} Backup Player Used`
+                        : `Bring in Backup Player (12th Man)`}
                     </span>
                   </button>
                 </div>
@@ -4348,7 +4351,7 @@ export default function BallByBallMatchSimulator({
               {impactNotification && (
                 <div className="p-2.5 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs text-center shadow-lg flex items-center justify-center gap-2">
                   <Zap size={15} />
-                  <span>STRATEGIC IMPACT SUB: {impactNotification}</span>
+                  <span>12TH MAN SUB: {impactNotification}</span>
                 </div>
               )}
 
@@ -4364,41 +4367,20 @@ export default function BallByBallMatchSimulator({
               <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500/20 via-slate-900 to-amber-500/20 border-2 border-amber-500/50 flex flex-col gap-3 shadow-2xl animate-fadeIn">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
                   <div>
-                    <span className="text-[10px] font-mono font-black text-amber-400 uppercase tracking-widest flex items-center justify-center sm:justify-start gap-1">
-                      <Sparkles size={12} /> OFFICIAL MATCH PRESENTATION & HONORS
+                    <span className="text-xs font-black text-amber-300 uppercase tracking-wider flex items-center justify-center sm:justify-start gap-1">
+                      <Sparkles size={12} /> MATCH SUMMARY
                     </span>
                     <h3 className="text-xl sm:text-2xl font-black font-display text-white mt-0.5">
                       {matchResultSummary?.winnerName} Won by {matchResultSummary?.margin}!
                     </h3>
                   </div>
-                  {/* POTM Cheque Trophy Award */}
+                  {/* POTM Trophy Award */}
                   <div className="p-3 rounded-2xl bg-slate-950 border border-amber-400/40 text-center shadow-lg min-w-[200px]">
-                    <div className="text-[9.5px] text-amber-300 font-bold uppercase flex items-center justify-center gap-1">
-                      <Trophy size={12} className="text-amber-400" /> Player of the Match
+                    <div className="text-xs text-amber-300 font-bold uppercase flex items-center justify-center gap-1">
+                      <Trophy size={13} className="text-amber-400" /> Best Player of Match
                     </div>
                     <strong className="text-base font-black text-white block mt-0.5">{formatPlayerInitial(potm.player)}</strong>
                     <span className="text-xs text-amber-300 font-mono font-bold block">{potm.stats}</span>
-                    <span className="text-[9px] text-emerald-400 font-mono font-bold block mt-0.5">₹1,00,000 Cash Award • Trophy Awarded</span>
-                  </div>
-                </div>
-
-                {/* GM Tactical Efficiency Rating & Cap Race Movement */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-white/10 text-xs font-mono">
-                  <div className="p-2.5 rounded-xl bg-slate-950/80 border border-white/10 flex items-center justify-between">
-                    <div>
-                      <span className="text-[9.5px] text-gray-400 uppercase font-bold block">GM Tactical Mastery</span>
-                      <strong className="text-emerald-400 font-black text-xs">GRADE A+ • 96% Efficiency</strong>
-                    </div>
-                    <Award size={20} className="text-emerald-400" />
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-slate-950/80 border border-white/10 flex items-center justify-between">
-                    <div>
-                      <span className="text-[9.5px] text-gray-400 uppercase font-bold block">Tournament Cap Alert</span>
-                      <strong className="text-amber-300 font-bold text-xs truncate block">
-                        {formatPlayerInitial(potm.player)} climbs leaderboard!
-                      </strong>
-                    </div>
-                    <Flame size={20} className="text-amber-400" />
                   </div>
                 </div>
               </div>
@@ -4760,12 +4742,12 @@ export default function BallByBallMatchSimulator({
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-black text-white font-display">
-                    {bowlerSelectionRequired ? 'Select Bowler for Next Over' : 'Select Next Bowler'}
+                    {bowlerSelectionRequired ? 'Pick Bowler for Next Over' : 'Pick Next Bowler'}
                   </h3>
-                  <p className="text-[10px] text-amber-300 font-mono">
+                  <p className="text-xs text-amber-300">
                     {bowlerSelectionRequired
-                      ? 'Spell completed (4.0 ov) • Pick who bowls this over'
-                      : 'Choose from your 11 players • Max 4 overs per bowler'}
+                      ? '4 Overs Done • Pick who bowls this over'
+                      : 'Each bowler can bowl up to 4 overs'}
                   </p>
                 </div>
               </div>
@@ -4844,13 +4826,13 @@ export default function BallByBallMatchSimulator({
                       }`}
                     >
                       {isCurrent ? (
-                        <><Check size={12} /> Selected</>
+                        <><Check size={12} /> Bowling</>
                       ) : isQuotaFull ? (
-                        <><Lock size={11} /> Quota Full</>
+                        <><Lock size={11} /> 4 Ov Done</>
                       ) : isLastBowler ? (
-                        'Prev Over'
+                        'Last Over'
                       ) : (
-                        <>Allot Spell <ArrowRight size={12} /></>
+                        <>Bowl <ArrowRight size={12} /></>
                       )}
                     </button>
                   </div>
@@ -4885,8 +4867,8 @@ export default function BallByBallMatchSimulator({
                   <Target size={16} />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-black text-white font-display">Allot Opening Bowlers</h3>
-                  <p className="text-[10px] text-gray-400 font-mono">Select 2 opening bowlers for Over 1 & Over 2 (No back-to-back)</p>
+                  <h3 className="text-sm sm:text-base font-black text-white font-display">Pick First 2 Bowlers</h3>
+                  <p className="text-xs text-slate-300">Pick who bowls Over 1 and Over 2</p>
                 </div>
               </div>
               <button
@@ -4966,7 +4948,7 @@ export default function BallByBallMatchSimulator({
                 }}
                 className="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg inline-flex items-center gap-1.5"
               >
-                <span>Confirm Opening Attack</span>
+                <span>Start Bowling</span>
                 <ArrowRight size={13} />
               </button>
             </div>
@@ -4984,9 +4966,9 @@ export default function BallByBallMatchSimulator({
                   <AlertCircle size={16} />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-black text-white font-display">Select Next Batter</h3>
-                  <p className="text-[10px] text-gray-400 font-mono">
-                    {dismissedBatterName ? `${formatPlayerInitial(dismissedBatterName)} OUT` : 'Wicket fallen'} • Choose incoming batter from your 11
+                  <h3 className="text-sm sm:text-base font-black text-white font-display">Who Bats Next?</h3>
+                  <p className="text-xs text-slate-300">
+                    {dismissedBatterName ? `${formatPlayerInitial(dismissedBatterName)} is Out` : 'Wicket fell'} • Pick the next batter
                   </p>
                 </div>
               </div>
@@ -5066,18 +5048,18 @@ export default function BallByBallMatchSimulator({
                           {p.role}
                         </span>
                         {isCurrentlyBatting && (
-                          <span className="text-[8px] px-1.5 py-0.2 rounded bg-sky-500/30 text-sky-300 font-mono">
-                            AT CREASE (RUNNER)
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 font-bold">
+                            BATTING NOW
                           </span>
                         )}
                         {isOut && (
-                          <span className="text-[8px] px-1.5 py-0.2 rounded bg-rose-500/40 text-rose-300 font-black font-mono">
-                            OUT (DISMISSED)
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/40 text-rose-200 font-black">
+                            OUT
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-gray-400 font-mono mt-0.5">
-                        {isAvailable ? 'Ready in dugout • Tap to send in' : isOut ? (bScore?.dismissal || 'Dismissed') : 'Currently at runner end'}
+                      <div className="text-xs text-slate-300 mt-0.5">
+                        {isAvailable ? 'Ready on bench • Tap to bat' : isOut ? (bScore?.dismissal || 'Out') : 'Currently batting at the other end'}
                       </div>
                     </div>
 
@@ -5149,8 +5131,8 @@ export default function BallByBallMatchSimulator({
                   <Users size={16} />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-black text-white font-display">Select Opening Batters</h3>
-                  <p className="text-[10px] text-gray-400 font-mono">Pick who takes strike and who stands at runner end</p>
+                  <h3 className="text-sm sm:text-base font-black text-white font-display">Pick First 2 Batters</h3>
+                  <p className="text-xs text-slate-300">Pick who bats first and who stands at the other end</p>
                 </div>
               </div>
               <button
@@ -5163,7 +5145,7 @@ export default function BallByBallMatchSimulator({
 
             <div className="flex-1 overflow-y-auto space-y-3 py-3 pr-1">
               <div>
-                <label className="text-xs font-bold text-amber-300 mb-1.5 block">Striker (Takes strike for Ball 1):</label>
+                <label className="text-xs font-bold text-amber-300 mb-1.5 block">First Batter (Faces Ball 1):</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {currentBatSquad.slice(0, 11).map((p, pIdx) => (
                     <button
@@ -5192,7 +5174,7 @@ export default function BallByBallMatchSimulator({
               </div>
 
               <div>
-                <label className="text-xs font-bold text-sky-300 mb-1.5 block">Non-Striker (Runner at bowling end):</label>
+                <label className="text-xs font-bold text-sky-300 mb-1.5 block">Partner Batter (Other End):</label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {currentBatSquad.slice(0, 11).map((p, pIdx) => (
                     <button

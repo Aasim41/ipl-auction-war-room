@@ -133,12 +133,12 @@ export default function SquadRetainReleasePage() {
         >
           <div className="flex items-center gap-2">
             <h1 className="text-sm sm:text-base font-black font-display text-white tracking-wide">
-              {franchise.short} Retentions
+              Keep or Let Go ({franchise.short})
             </h1>
             <span 
-              className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-white text-[10px] font-mono font-black"
+              className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-white text-xs font-mono font-black"
             >
-              {retainedPlayers.length} Retained
+              {retainedPlayers.length} Kept
             </span>
           </div>
 
@@ -146,7 +146,7 @@ export default function SquadRetainReleasePage() {
             onClick={handleProceedToAuction}
             className="px-3.5 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md cursor-pointer active:scale-95 transition-all shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950"
           >
-            <span>To Auction</span>
+            <span>Go to Auction</span>
             <ArrowRight size={13} />
           </button>
         </div>
@@ -156,42 +156,42 @@ export default function SquadRetainReleasePage() {
           <div 
             className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col justify-between shadow-md"
           >
-            <span className="text-[11px] text-slate-300 uppercase font-bold tracking-wider">Purse</span>
+            <span className="text-xs text-slate-200 font-bold">Money Left</span>
             <div className="text-lg font-black text-emerald-400 font-mono my-0.5">
               ₹{campaign.remainingPurse.toFixed(1)} <span className="text-xs text-slate-200 font-bold">Cr</span>
             </div>
-            <span className="text-[11px] text-emerald-300 font-medium">+₹<span className="font-mono font-bold">{releasedPurseGain.toFixed(1)}</span> Cr back</span>
+            <span className="text-xs text-emerald-300 font-medium">+₹<span className="font-mono font-bold">{releasedPurseGain.toFixed(1)}</span> Cr saved</span>
           </div>
 
           <div 
             className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col justify-between shadow-md"
           >
-            <span className="text-[11px] text-slate-300 uppercase font-bold tracking-wider">Squad</span>
+            <span className="text-xs text-slate-200 font-bold">Players</span>
             <div className="text-lg font-black text-white font-mono my-0.5">
               {retainedPlayers.length} <span className="text-xs text-slate-300 font-bold">/ 25</span>
             </div>
             <span 
               style={{ color: myTheme.accent }}
-              className="text-[11px] font-semibold"
+              className="text-xs font-semibold"
             >
-              {25 - retainedPlayers.length} slots open
+              {25 - retainedPlayers.length} spots open
             </span>
           </div>
 
           <div 
             className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col justify-between shadow-md"
           >
-            <span className="text-[11px] text-slate-300 uppercase font-bold tracking-wider">Overseas</span>
+            <span className="text-xs text-slate-200 font-bold">Overseas</span>
             <div className={`text-lg font-black font-mono my-0.5 ${overseasCount >= 8 ? 'text-rose-400' : 'text-sky-300'}`}>
               {overseasCount} <span className="text-xs text-slate-300 font-bold">/ 8</span>
             </div>
-            <span className="text-[11px] text-slate-300 font-medium">{8 - overseasCount} slots open</span>
+            <span className="text-xs text-slate-300 font-medium">{8 - overseasCount} spots left</span>
           </div>
 
           <div 
             className="p-3 rounded-2xl bg-slate-900/90 border border-white/10 flex flex-col justify-between shadow-md"
           >
-            <span className="text-[11px] text-slate-300 uppercase font-bold tracking-wider">Composition</span>
+            <span className="text-xs text-slate-200 font-bold">Roles</span>
             <div className="text-xs font-bold text-white font-mono flex items-center gap-1 flex-wrap my-0.5">
               <span className={wkCount >= 2 ? 'text-emerald-400 font-black' : 'text-amber-300 font-black'}>{wkCount} WK</span>
               <span className="text-slate-500">•</span>
@@ -351,7 +351,7 @@ export default function SquadRetainReleasePage() {
 
                   {/* Bottom: Retain / Release Action Button */}
                   <div className="mt-2 pt-2 border-t border-white/15 flex items-center justify-between">
-                    <span className="text-[10px] font-mono">
+                    <span className="text-xs font-mono">
                       {isReleased ? (
                         <span 
                           style={{
@@ -359,9 +359,9 @@ export default function SquadRetainReleasePage() {
                             color: '#fda4af',
                             border: '1px solid rgba(244, 63, 94, 0.6)'
                           }} 
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-black shadow-sm"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-black shadow-sm"
                         >
-                          Auction Pool
+                          Going to Auction
                         </span>
                       ) : (
                         <span 
@@ -370,9 +370,9 @@ export default function SquadRetainReleasePage() {
                             color: '#6ee7b7',
                             border: '1px solid rgba(16, 185, 129, 0.6)'
                           }} 
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-black shadow-sm"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-black shadow-sm"
                         >
-                          ✓ Retained
+                          ✓ Kept
                         </span>
                       )}
                     </span>
@@ -394,17 +394,17 @@ export default function SquadRetainReleasePage() {
                         border: '1px solid rgba(244, 63, 94, 0.6)',
                         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)',
                       }}
-                      className="px-3.5 py-1.5 rounded-xl text-[11px] font-black flex items-center gap-1.5 cursor-pointer transition-all shadow-md hover:scale-105 active:scale-95"
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer transition-all shadow-md hover:scale-105 active:scale-95"
                     >
                       {isReleased ? (
                         <>
                           <Check size={12} className="stroke-[3]" />
-                          <span>Retain</span>
+                          <span>Keep</span>
                         </>
                       ) : (
                         <>
                           <X size={12} className="stroke-[3]" />
-                          <span>Release (+₹{player.price}Cr)</span>
+                          <span>Let Go (+₹{player.price}Cr)</span>
                         </>
                       )}
                     </button>
@@ -424,10 +424,10 @@ export default function SquadRetainReleasePage() {
           }}
           className="mt-3 p-3 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0 shadow-2xl"
         >
-          <div className="text-xs text-gray-200 text-center sm:text-left">
-            <span>Retained <strong className="text-white font-black">{retainedPlayers.length}</strong> players ({25 - retainedPlayers.length} open auction slots).</span>
-            <span className="block text-[11px] text-gray-300 font-mono mt-0.5">
-              Mini-Auction Purse: <strong className="text-emerald-400 font-black">₹{campaign.remainingPurse.toFixed(2)} Cr</strong>
+          <div className="text-xs sm:text-sm text-slate-200 text-center sm:text-left">
+            <span>Keeping <strong className="text-white font-black">{retainedPlayers.length}</strong> players ({25 - retainedPlayers.length} spots open).</span>
+            <span className="block text-xs text-slate-300 font-mono mt-0.5">
+              Auction Budget: <strong className="text-emerald-400 font-black">₹{campaign.remainingPurse.toFixed(2)} Cr</strong>
             </span>
           </div>
 
@@ -440,7 +440,7 @@ export default function SquadRetainReleasePage() {
             }}
             className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg text-white"
           >
-            <span>Lock & Start Auction</span>
+            <span>Save &amp; Start Auction</span>
             <ArrowRight size={14} />
           </button>
         </div>
@@ -458,17 +458,17 @@ export default function SquadRetainReleasePage() {
               <Shield size={22} />
             </div>
             <h3 className="text-base font-black text-white mb-1.5">
-              Submit Official Retentions to BCCI?
+              Save Your Kept Players?
             </h3>
-            <p className="text-xs text-gray-300 mb-5 leading-relaxed">
-              Once submitted, all released players enter the Mini-Auction pool and your retained list is locked permanently for this cycle. There is no going back.
+            <p className="text-xs sm:text-sm text-slate-200 mb-5 leading-relaxed">
+              The players you let go will join the Auction. Once saved, you cannot come back to change this list.
             </p>
             <div className="flex gap-2.5">
               <button
                 onClick={() => setShowConfirmAuction(false)}
-                className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-gray-300 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer"
               >
-                Review List
+                Check Again
               </button>
               <button
                 onClick={() => {
@@ -480,7 +480,7 @@ export default function SquadRetainReleasePage() {
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-black text-slate-950 cursor-pointer shadow-lg shadow-amber-500/30"
               >
-                Confirm & Lock
+                Yes, Start Auction
               </button>
             </div>
           </div>

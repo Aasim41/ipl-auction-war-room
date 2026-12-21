@@ -87,7 +87,7 @@ export function PlayerCollectiveStatsPanel({
           <div>
             <div className="font-bold text-white">
               {career?.country ? `${career.country}${career.state ? ` (${career.state})` : ''} • ` : ''}
-              Uncapped / Emerging Prospect (0 Recorded T20 Matches)
+              New Young Player (0 Big Matches Yet)
             </div>
             <div className="text-gray-400 mt-0.5">
               {[
@@ -121,11 +121,11 @@ export function PlayerCollectiveStatsPanel({
                     <strong className="text-sm font-black text-emerald-400">{bat.avg > 0 ? bat.avg.toFixed(1) : '-'}</strong>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-900/90 border border-white/5">
-                    <span className="text-[9px] text-gray-400 block">STRIKE RATE</span>
+                    <span className="text-[10px] text-slate-300 block">STRIKE RATE (SPEED)</span>
                     <strong className="text-sm font-black text-amber-300">{bat.sr.toFixed(1)}</strong>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-900/90 border border-white/5">
-                    <span className="text-[9px] text-gray-400 block">BEST (HS)</span>
+                    <span className="text-[10px] text-slate-300 block">HIGHEST SCORE</span>
                     <strong className="text-xs font-black text-white">{bat.hs}</strong>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-900/90 border border-white/5">
@@ -179,11 +179,11 @@ export function PlayerCollectiveStatsPanel({
                     <strong className="text-sm font-black text-white">{bowl.wkts}</strong>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-900/90 border border-white/5">
-                    <span className="text-[9px] text-gray-400 block">ECONOMY</span>
+                    <span className="text-[10px] text-slate-300 block">RUNS / OVER</span>
                     <strong className="text-sm font-black text-emerald-400">{bowl.econ.toFixed(2)}</strong>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-900/90 border border-white/5">
-                    <span className="text-[9px] text-gray-400 block">BEST (BBI)</span>
+                    <span className="text-[10px] text-slate-300 block">BEST BOWLING</span>
                     <strong className="text-sm font-black text-sky-300">{bowl.best}</strong>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-900/90 border border-white/5">

@@ -191,25 +191,25 @@ export default function SelectTeamPage() {
         {/* Clean Minimal Header */}
         <div className="mb-4">
           <div className="flex items-center justify-center gap-2 mb-1.5">
-            <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-widest text-gray-300">
+            <span className="px-3 py-0.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-slate-200">
               Step 2 of 2
             </span>
             <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 border ${
+              className={`px-3 py-0.5 rounded-full text-xs font-bold inline-flex items-center gap-1 border ${
                 isScratch
                   ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
                   : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
               }`}
             >
-              {isScratch ? <Sparkles size={10} /> : <Trophy size={10} />}
-              <span>{isScratch ? 'New Team Draft' : 'Official Squads'}</span>
+              {isScratch ? <Sparkles size={11} /> : <Trophy size={11} />}
+              <span>{isScratch ? 'Build From Scratch' : 'Real IPL Teams'}</span>
             </span>
           </div>
           <h1 className="font-display text-2xl sm:text-4xl font-black tracking-tight text-white mb-1">
-            Select Your <span style={{ color: activeTeam?.color || (isScratch ? '#10b981' : '#f59e0b') }} className="transition-colors duration-300">Franchise</span>
+            Pick Your <span style={{ color: activeTeam?.color || (isScratch ? '#10b981' : '#f59e0b') }} className="transition-colors duration-300">Team</span>
           </h1>
-          <p className="text-xs sm:text-sm text-gray-400 max-w-xl mx-auto">
-            Tap any team below to inspect its home ground, then confirm at the bottom.
+          <p className="text-sm text-slate-300 max-w-xl mx-auto">
+            Tap any team below, then tap the button at the bottom to start.
           </p>
         </div>
 
@@ -229,33 +229,33 @@ export default function SelectTeamPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-display text-base sm:text-lg font-bold text-white truncate">{activeTeam.name}</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded font-bold text-black shrink-0" style={{ backgroundColor: activeTeam.color }}>
+                  <span className="text-xs px-2 py-0.5 rounded font-bold text-black shrink-0" style={{ backgroundColor: activeTeam.color }}>
                     {activeTeam.short}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-400 mt-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-300 mt-0.5">
                   <MapPin size={12} className="text-amber-400 shrink-0" />
                   <span>{activeStadium.name}</span>
                   <span>•</span>
                   <span className="text-amber-300 font-medium">{activeStadium.soilType}</span>
                   <span>•</span>
-                  <span className="text-emerald-400 font-medium">Par {activeStadium.avgFirstInnings}</span>
+                  <span className="text-emerald-400 font-medium">Avg Score: {activeStadium.avgFirstInnings}</span>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-xs text-gray-300">
-              <Shield size={15} className="text-amber-400 shrink-0" />
-              <span>Tap any franchise card below to inspect its home ground before confirming.</span>
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-200">
+              <Shield size={16} className="text-amber-400 shrink-0" />
+              <span>Tap any team below to see their home stadium.</span>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
-            <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-200 font-medium">
-              {isScratch ? '₹120 Cr Cap • 0 Retained' : '₹125 Cr Cap • Official Rosters'}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs shrink-0">
+            <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-200 font-medium">
+              {isScratch ? '₹120 Cr Budget • Empty Team' : '₹125 Cr Budget • Real Squad'}
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-gray-200 font-medium">
-              18–25 Players • Max 8 OS
+            <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-200 font-medium">
+              18–25 Players • Max 8 Overseas
             </span>
           </div>
         </div>
@@ -334,13 +334,13 @@ export default function SelectTeamPage() {
                 </div>
 
                 {/* Stadium Fortress Footnote */}
-                <div className="pt-2 border-t border-white/10 text-[11px] text-gray-400">
-                  <div className="flex items-center gap-1 text-gray-200 font-medium truncate">
-                    <MapPin size={10} className="text-emerald-400 shrink-0" />
+                <div className="pt-2 border-t border-white/10 text-xs text-slate-300">
+                  <div className="flex items-center gap-1 text-slate-100 font-medium truncate">
+                    <MapPin size={11} className="text-emerald-400 shrink-0" />
                     <span className="truncate">{stadium.shortName}</span>
                   </div>
-                  <div className="text-[10.5px] text-gray-400 mt-0.5 truncate">
-                    {stadium.soilType} • Par {stadium.avgFirstInnings}
+                  <div className="text-[11px] text-slate-300 mt-0.5 truncate">
+                    {stadium.soilType} • Avg {stadium.avgFirstInnings}
                   </div>
                 </div>
               </div>
@@ -367,9 +367,9 @@ export default function SelectTeamPage() {
             <span>
               {confirmedTeam
                 ? isScratch
-                  ? `Enter Draft with ${confirmedTeam.short}`
-                  : `Manage ${confirmedTeam.short}`
-                : 'Select a Franchise to Continue'}
+                  ? `Start Picking for ${confirmedTeam.short}`
+                  : `Play as ${confirmedTeam.short}`
+                : 'Tap a Team First'}
             </span>
             <ArrowRight size={18} />
           </button>

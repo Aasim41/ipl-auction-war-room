@@ -160,7 +160,7 @@ export default function TradeWindowPage() {
       return { 
         acceptable: false, 
         status: 'NO SELECTION', 
-        reason: 'Select one player from each team to evaluate trade offer.' 
+        reason: 'Pick one player from your team and one from another team to swap.' 
       }
     }
 
@@ -176,8 +176,8 @@ export default function TradeWindowPage() {
       return { 
         acceptable: false, 
         isUntouchable: true,
-        status: 'UNTOUCHABLE ICON',
-        reason: `REJECTED: ${playerIn.name} is the franchise icon of ${rivalFranchise.name} and cannot be traded.` 
+        status: 'NOT FOR SALE',
+        reason: `${playerIn.name} is ${rivalFranchise.short}'s main star and cannot be traded.` 
       }
     }
 
@@ -187,8 +187,8 @@ export default function TradeWindowPage() {
       if (currentOverseas >= 8) {
         return { 
           acceptable: false, 
-          status: 'OVERSEAS LIMIT',
-          reason: 'REJECTED: Your 8-man overseas squad quota is already full. Trade an overseas player out to acquire one.' 
+          status: 'OVERSEAS FULL',
+          reason: 'You already have 8 Overseas players! Swap an Overseas player out first.' 
         }
       }
     }
@@ -199,8 +199,8 @@ export default function TradeWindowPage() {
       if (rivalWKs.length <= 1 && playerOut.role !== 'WK') {
         return {
           acceptable: false,
-          status: 'ROLE SCARCITY',
-          reason: `REJECTED: ${playerIn.name} is ${rivalFranchise.short}'s only specialist wicketkeeper. Offer a wicketkeeper in exchange.`
+          status: 'ONLY KEEPER',
+          reason: `${playerIn.name} is ${rivalFranchise.short}'s only Wicketkeeper. Offer a Wicketkeeper instead.`
         }
       }
     }
@@ -213,8 +213,8 @@ export default function TradeWindowPage() {
     if (cashOffer > campaign.remainingPurse) {
       return {
         acceptable: false,
-        status: 'PURSE EXCEEDED',
-        reason: `REJECTED: Cash offer of +₹${cashOffer.toFixed(1)} Cr exceeds your available purse (₹${campaign.remainingPurse.toFixed(1)} Cr).`
+        status: 'NOT ENOUGH MONEY',
+        reason: `You offered +₹${cashOffer.toFixed(1)} Cr, but you only have ₹${campaign.remainingPurse.toFixed(1)} Cr left.`
       }
     }
 
@@ -225,17 +225,17 @@ export default function TradeWindowPage() {
       if (demandedCash > rivalPurse) {
         return {
           acceptable: false,
-          status: 'RIVAL PURSE EXCEEDED',
-          reason: `REJECTED: ${rivalFranchise.short} has only ₹${rivalPurse.toFixed(1)} Cr purse and cannot pay +₹${demandedCash.toFixed(1)} Cr.`
+          status: 'TOO MUCH FOR THEM',
+          reason: `${rivalFranchise.short} only has ₹${rivalPurse.toFixed(1)} Cr left and cannot pay +₹${demandedCash.toFixed(1)} Cr.`
         }
       }
       if (powerOut < powerIn + demandedCash * 1.5) {
         return {
           acceptable: false,
           counterOfferCash: 0,
-          status: 'UNREASONABLE CASH DEMAND',
-          reason: `REJECTED: ${rivalFranchise.short} will not pay cash unless receiving a significantly higher-rated star.`,
-          counterOfferText: `${rivalFranchise.short} Counter-Offer: Remove cash demand (₹0.0 Cr) for a straight swap.`
+          status: 'NO EXTRA CASH',
+          reason: `${rivalFranchise.short} will not pay extra money unless your player is much stronger.`,
+          counterOfferText: `${rivalFranchise.short} says: Let's do a straight swap with ₹0 extra.`
         }
       }
     }
@@ -260,20 +260,20 @@ export default function TradeWindowPage() {
     if (cashOffer >= minCashSweetener) {
       return { 
         acceptable: true, 
-        status: 'DEAL APPROVED',
-        reason: `${rivalFranchise.short} Board Approves: Fair value exchange for ${playerIn.name}. ${rivalAI.tagline}` 
+        status: 'DEAL READY!',
+        reason: `${rivalFranchise.short} agrees to swap for ${playerIn.name}!` 
       }
     } else {
       const canAffordCounter = campaign.remainingPurse >= minCashSweetener
       return { 
         acceptable: false, 
         counterOfferCash: canAffordCounter ? minCashSweetener : undefined,
-        status: 'BARGAINING',
+        status: 'ASKING FOR MORE',
         reason: canAffordCounter
-          ? `REJECTED: ${rivalFranchise.short} demands greater value for ${playerIn.name}.`
-          : `REJECTED: ${rivalFranchise.short} demands +₹${minCashSweetener.toFixed(1)} Cr cash sweetener, which exceeds your remaining purse of ₹${campaign.remainingPurse.toFixed(1)} Cr. Offer a higher-rated player instead.`,
+          ? `${rivalFranchise.short} wants a bit more value for ${playerIn.name}.`
+          : `${rivalFranchise.short} wants +₹${minCashSweetener.toFixed(1)} Cr extra, which is more than your ₹${campaign.remainingPurse.toFixed(1)} Cr left. Pick a stronger player to swap.`,
         counterOfferText: canAffordCounter
-          ? `${rivalFranchise.short} Counter-Offer: Increase cash sweetener to +₹${minCashSweetener.toFixed(1)} Cr to seal the deal.` 
+          ? `${rivalFranchise.short} asks for +₹${minCashSweetener.toFixed(1)} Cr extra to say yes.` 
           : undefined
       }
     }
@@ -326,13 +326,12 @@ export default function TradeWindowPage() {
           <div className="flex items-center gap-2.5">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold uppercase tracking-wider">
-                  TRADE WINDOW
+                <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-bold uppercase tracking-wide">
+                  STEP 1: SWAP PLAYERS
                 </span>
-                <span className="text-xs text-slate-300 hidden sm:inline">10 Franchises Open</span>
               </div>
-              <h1 className="text-base sm:text-lg font-black font-display text-white">
-                Player Trading Desk
+              <h1 className="text-lg sm:text-xl font-black font-display text-white mt-0.5">
+                Trade Players With Other Teams
               </h1>
             </div>
           </div>
@@ -342,16 +341,16 @@ export default function TradeWindowPage() {
               onClick={() => setShowConfirmLock(true)}
               className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md cursor-pointer hover:scale-[1.02] active:scale-95 transition-all shrink-0"
             >
-              <span>Lock Trades</span>
-              <ArrowRight size={13} />
+              <span>Done Swapping</span>
+              <ArrowRight size={14} />
             </button>
           ) : (
             <button
               onClick={() => router.push('/squad')}
               className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Next: Squad &amp; Retain</span>
-              <ArrowRight size={13} />
+              <span>Next: Keep Players</span>
+              <ArrowRight size={14} />
             </button>
           )}
         </div>
@@ -364,9 +363,9 @@ export default function TradeWindowPage() {
                 <Lock size={16} />
               </div>
               <div>
-                <strong className="text-amber-300 block">TRADE WINDOW OFFICIALLY CLOSED</strong>
-                <span className="text-slate-300 text-xs">
-                  BCCI trade deadline has concluded for this season. You cannot make trades after advancing the cycle.
+                <strong className="text-amber-300 block">SWAPPING IS FINISHED</strong>
+                <span className="text-slate-200 text-xs">
+                  You already moved to the next step for this season.
                 </span>
               </div>
             </div>
@@ -374,7 +373,7 @@ export default function TradeWindowPage() {
               onClick={() => router.push('/squad')}
               className="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer"
             >
-              Go to Squad
+              Go to Next Step
             </button>
           </div>
         )}
@@ -388,10 +387,10 @@ export default function TradeWindowPage() {
         {/* Rival Franchise Toggle Selector Strip - Prominently Displayed for Mobile & Phone screens */}
         <div className="mb-2 p-1.5 sm:p-2 rounded-2xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2 overflow-x-auto scrollbar-none shrink-0 shadow-lg">
           <div className="flex items-center gap-1.5 shrink-0 pl-1">
-            <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1">
-              <ArrowLeftRight size={12} className="text-amber-400" />
-              <span className="hidden sm:inline">Trade Partner:</span>
-              <span className="sm:hidden">Rival:</span>
+            <span className="text-xs font-bold text-slate-200 flex items-center gap-1">
+              <ArrowLeftRight size={13} className="text-amber-400" />
+              <span className="hidden sm:inline">Swap With:</span>
+              <span className="sm:hidden">Team:</span>
             </span>
           </div>
 
@@ -606,7 +605,7 @@ export default function TradeWindowPage() {
               </div>
             )}
 
-            <div className="w-full flex flex-col items-center gap-1">
+            <div className="w-full flex flex-col items-center gap-1.5">
               <div className="flex items-center gap-1.5">
                 <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center font-bold transition-all ${
                   isTradingAnimation 
@@ -616,48 +615,48 @@ export default function TradeWindowPage() {
                   <ArrowLeftRight size={15} />
                 </div>
                 <div>
-                  <h4 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-white">Deal Room</h4>
-                  <p className="text-[8px] sm:text-[9px] text-gray-400">Player Swap + Cash</p>
+                  <h4 className="text-xs font-black uppercase tracking-wide text-white">Your Swap Deal</h4>
+                  <p className="text-[11px] text-slate-300">Player Swap + Cash</p>
                 </div>
               </div>
 
               {/* Offer Summary Pills */}
-              <div className="w-full space-y-1 my-1">
-                <div className={`p-1.5 rounded-lg border text-[10px] font-bold truncate ${
-                  playerOut ? 'bg-rose-500/15 border-rose-500/30 text-rose-300' : 'bg-white/5 border-white/10 text-gray-400'
+              <div className="w-full space-y-1.5 my-1">
+                <div className={`p-2 rounded-lg border text-xs font-bold truncate ${
+                  playerOut ? 'bg-rose-500/15 border-rose-500/30 text-rose-200' : 'bg-white/5 border-white/10 text-slate-300'
                 }`}>
-                  <span className="text-[8px] text-gray-500 block uppercase">Offering:</span>
-                  <span className="truncate">{playerOut ? `${playerOut.name} (₹${playerOut.price}Cr)` : 'Select from left'}</span>
+                  <span className="text-[10px] text-slate-300 block uppercase">Giving Away:</span>
+                  <span className="truncate">{playerOut ? `${playerOut.name} (₹${playerOut.price}Cr)` : 'Pick from your team'}</span>
                 </div>
 
-                <div className={`p-1.5 rounded-lg border text-[10px] font-bold truncate ${
-                  playerIn ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-white/5 border-white/10 text-gray-400'
+                <div className={`p-2 rounded-lg border text-xs font-bold truncate ${
+                  playerIn ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200' : 'bg-white/5 border-white/10 text-slate-300'
                 }`}>
-                  <span className="text-[8px] text-gray-500 block uppercase">Requesting:</span>
-                  <span className="truncate">{playerIn ? `${playerIn.name} (₹${playerIn.price}Cr)` : 'Select from right'}</span>
+                  <span className="text-[10px] text-slate-300 block uppercase">Getting:</span>
+                  <span className="truncate">{playerIn ? `${playerIn.name} (₹${playerIn.price}Cr)` : 'Pick from other team'}</span>
                 </div>
               </div>
 
               {/* Cash offer adjustment */}
-              <div className="w-full py-1.5 border-y border-white/10 my-0.5">
-                <span className="text-[9px] font-bold uppercase text-gray-400 block mb-0.5">
-                  Cash Transfer
+              <div className="w-full py-2 border-y border-white/10 my-0.5">
+                <span className="text-[11px] font-bold uppercase text-slate-300 block mb-1">
+                  Extra Cash
                 </span>
                 <div className="flex items-center justify-center gap-1.5">
                   <button
                     disabled={isTradeLocked}
                     onClick={() => setCashOffer(Math.max(-5, cashOffer - 0.5))}
-                    className="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 text-white font-black text-xs cursor-pointer"
+                    className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 text-white font-black text-sm cursor-pointer"
                   >
                     -
                   </button>
-                  <span className="text-xs sm:text-sm font-black font-mono text-emerald-400 min-w-[65px]">
+                  <span className="text-sm font-black font-mono text-emerald-400 min-w-[70px]">
                     {cashOffer >= 0 ? `+₹${cashOffer.toFixed(1)}Cr` : `-₹${Math.abs(cashOffer).toFixed(1)}Cr`}
                   </span>
                   <button
                     disabled={isTradeLocked}
                     onClick={() => setCashOffer(Math.min(campaign.remainingPurse, cashOffer + 0.5))}
-                    className="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 text-white font-black text-xs cursor-pointer"
+                    className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 text-white font-black text-sm cursor-pointer"
                   >
                     +
                   </button>
@@ -667,29 +666,29 @@ export default function TradeWindowPage() {
 
             {/* Evaluation Status */}
             <div className="w-full my-1">
-              <div className={`p-2 rounded-xl border text-[10px] font-bold transition-all ${
+              <div className={`p-2.5 rounded-xl border text-xs font-bold transition-all ${
                 evaluation.acceptable
-                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 shadow-lg shadow-emerald-500/10'
+                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200 shadow-lg shadow-emerald-500/10'
                   : evaluation.isUntouchable
-                  ? 'bg-rose-950/40 border-rose-600/50 text-rose-300 animate-shake-reject'
-                  : 'bg-rose-500/10 border-rose-500/30 text-rose-300 animate-shake-reject'
+                  ? 'bg-rose-950/40 border-rose-600/50 text-rose-200 animate-shake-reject'
+                  : 'bg-rose-500/10 border-rose-500/30 text-rose-200 animate-shake-reject'
               }`}>
                 <div className="flex items-center justify-between mb-0.5">
-                  <span className="truncate">{evaluation.acceptable ? 'APPROVED' : evaluation.status || 'REJECTED'}</span>
+                  <span className="truncate">{evaluation.acceptable ? 'DEAL READY!' : evaluation.status || 'NOT ACCEPTED'}</span>
                   {evaluation.isUntouchable && (
-                    <span className="px-1 py-0.2 rounded bg-rose-500/30 text-rose-200 text-[8px] font-mono shrink-0">
-                      ICON
+                    <span className="px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 text-[10px] font-mono shrink-0">
+                      STAR
                     </span>
                   )}
                 </div>
-                <div className="text-[9px] font-normal text-gray-300 leading-snug line-clamp-3">
+                <div className="text-[11px] font-normal text-slate-200 leading-snug line-clamp-3">
                   {evaluation.reason}
                 </div>
 
                 {/* AI Bargaining Counter-Offer */}
                 {evaluation.counterOfferText && evaluation.counterOfferCash !== undefined && (
                   <div className="mt-1.5 p-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-left space-y-1.5 shadow-md">
-                    <span className="text-[9px] font-black text-amber-300 block leading-tight">
+                    <span className="text-[11px] font-bold text-amber-200 block leading-tight">
                       {evaluation.counterOfferText}
                     </span>
                     <button
@@ -703,19 +702,19 @@ export default function TradeWindowPage() {
                           setCashOffer(evaluation.counterOfferCash)
                         }
                       }}
-                      className="w-full py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-95 text-slate-950 font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-md"
+                      className="w-full py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 active:scale-95 text-slate-950 font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-md"
                     >
                       <Sparkles size={12} className="animate-spin text-slate-950" />
-                      <span>Accept Counter (+₹{evaluation.counterOfferCash.toFixed(1)}Cr)</span>
+                      <span>Pay +₹{evaluation.counterOfferCash.toFixed(1)}Cr &amp; Agree</span>
                     </button>
                   </div>
                 )}
 
                 {/* Approved deal terms callout */}
                 {evaluation.acceptable && (
-                  <div className="mt-1.5 p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] flex items-center gap-2 font-bold animate-pulse">
+                  <div className="mt-1.5 p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-[11px] flex items-center gap-2 font-bold animate-pulse">
                     <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                    <span className="truncate">Terms Agreed! Tap Confirm below to execute.</span>
+                    <span className="truncate">Tap Confirm Swap below!</span>
                   </div>
                 )}
               </div>
@@ -881,17 +880,17 @@ export default function TradeWindowPage() {
               <Lock size={22} />
             </div>
             <h3 className="text-base font-black text-white mb-1.5">
-              Lock Trade Window & Proceed?
+              Finish Swapping &amp; Move On?
             </h3>
-            <p className="text-xs text-gray-300 mb-5 leading-relaxed">
-              According to official BCCI regulations, once the Trade Window is submitted, it locks permanently for this IPL 2027 cycle. There is no going back to trade players.
+            <p className="text-xs sm:text-sm text-slate-200 mb-5 leading-relaxed">
+              Once you move to the next step, you cannot come back to swap players this season.
             </p>
             <div className="flex gap-2.5">
               <button
                 onClick={() => setShowConfirmLock(false)}
-                className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-gray-300 cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer"
               >
-                Keep Trading
+                Keep Swapping
               </button>
               <button
                 onClick={() => {
@@ -900,7 +899,7 @@ export default function TradeWindowPage() {
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-slate-950 cursor-pointer shadow-lg shadow-emerald-500/30"
               >
-                Confirm & Lock
+                Yes, Next Step
               </button>
             </div>
           </div>

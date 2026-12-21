@@ -10,12 +10,12 @@ interface GameLoadingScreenProps {
 }
 
 const BOOT_LOGS = [
-  'Loading 2027 IPL franchise squads...',
-  'Loading 250+ player contracts and ratings...',
-  'Setting up stadium pitch conditions...',
-  'Preparing rival franchise bidding bots...',
-  'Generating 74-match tournament schedule...',
-  'Ready to start IPL Manager.'
+  'Getting all 10 IPL teams ready...',
+  'Loading 250+ real cricket players...',
+  'Setting up stadiums and pitches...',
+  'Getting rival teams ready to bid...',
+  'Creating all 74 season matches...',
+  'Ready to play!'
 ]
 
 export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoadingScreenProps) {
@@ -74,8 +74,8 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
       <div className="relative z-20 w-full flex items-center justify-between text-xs text-gray-400 font-mono py-1 px-1 sm:px-3">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          <span className="text-emerald-400 font-bold uppercase tracking-wider text-[10px] sm:text-[11px]">
-            IPL 2027 ENGINE BOOT
+          <span className="text-emerald-400 font-bold uppercase tracking-wider text-xs">
+            IPL 2027
           </span>
         </div>
 
@@ -85,10 +85,10 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
             e.stopPropagation()
             handleEnterWarRoom()
           }}
-          className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.5)] cursor-pointer active:scale-95 transition-all border border-amber-300"
-          title="Start IPL Manager"
+          className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs uppercase tracking-wide flex items-center gap-1.5 shadow-[0_0_15px_rgba(245,158,11,0.5)] cursor-pointer active:scale-95 transition-all border border-amber-300"
+          title="Start Game"
         >
-          <span>{isReady ? 'Enter Game' : 'Skip & Enter'}</span>
+          <span>{isReady ? 'Play Now' : 'Skip & Play'}</span>
           <FastForward size={13} className="fill-slate-950" />
         </button>
       </div>
@@ -109,29 +109,29 @@ export function GameLoadingScreen({ onComplete, durationMs = 2400 }: GameLoading
         <h1 className="font-display text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-white drop-shadow-2xl leading-none">
           IPL <span className="text-amber-400 drop-shadow-[0_0_20px_rgba(251,191,36,0.8)]">MANAGER</span>
         </h1>
-        <p className="text-[11px] sm:text-xs font-semibold tracking-wider text-slate-200 uppercase mt-1.5 mb-2 sm:mb-3">
-          Official IPL 2027 Franchise &amp; Auction Simulator
+        <p className="text-xs sm:text-sm font-semibold tracking-wide text-slate-200 mt-1.5 mb-2.5 sm:mb-3">
+          Build Your Dream Team • Bid • Win the Cup
         </p>
 
-        {/* Tactical Badges - Compact single flex row */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 mb-2.5 sm:mb-4">
-          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-[11px] font-medium text-slate-200 flex items-center gap-1">
-            <Shield size={10} className="text-amber-400" /> ₹125 Cr Cap
+        {/* Minimal Badges */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-3 sm:mb-4">
+          <span className="px-3 py-1 rounded-full bg-white/5 border border-white/15 text-xs font-medium text-slate-200 flex items-center gap-1.5">
+            <Shield size={12} className="text-amber-400" /> ₹125 Cr Budget
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-[11px] font-medium text-slate-200 flex items-center gap-1">
-            <Zap size={10} className="text-sky-400" /> 10 AI Franchises
+          <span className="px-3 py-1 rounded-full bg-white/5 border border-white/15 text-xs font-medium text-slate-200 flex items-center gap-1.5">
+            <Zap size={12} className="text-sky-400" /> 10 Teams
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] sm:text-[11px] font-medium text-slate-200 flex items-center gap-1">
-            <Activity size={10} className="text-emerald-400" /> 74-Match Season
+          <span className="px-3 py-1 rounded-full bg-white/5 border border-white/15 text-xs font-medium text-slate-200 flex items-center gap-1.5">
+            <Activity size={12} className="text-emerald-400" /> 74 Matches
           </span>
         </div>
 
         {/* Loading Progress Bar */}
-        <div className="w-full max-w-md sm:max-w-lg bg-slate-900/90 border border-white/15 rounded-2xl p-2.5 sm:p-3 shadow-2xl">
-          <div className="flex items-center justify-between text-[11px] font-bold mb-1.5">
-            <span className="text-slate-200 flex items-center gap-1.5">
-              <Sparkles size={11} className="text-amber-400 animate-spin" />
-              <span>{isReady ? 'SEASON READY' : 'PREPARING SEASON'}</span>
+        <div className="w-full max-w-md sm:max-w-lg bg-slate-900/90 border border-white/15 rounded-2xl p-3 shadow-2xl">
+          <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+            <span className="text-slate-100 flex items-center gap-1.5">
+              <Sparkles size={12} className="text-amber-400 animate-spin" />
+              <span>{isReady ? 'READY TO PLAY' : 'LOADING GAME'}</span>
             </span>
             <span className="text-amber-400 font-mono text-xs">{progress}%</span>
           </div>

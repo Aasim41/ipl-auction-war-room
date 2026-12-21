@@ -82,14 +82,14 @@ export default function SelectModePage() {
       {/* Center Content: Minimal Two-Mode Choice */}
       <main className="max-w-3xl w-full mx-auto my-auto py-6 flex flex-col gap-5">
         <div className="text-center space-y-1.5">
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono uppercase tracking-widest text-gray-300">
+          <span className="inline-block px-3 py-0.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-slate-200">
             Step 1 of 2
           </span>
           <h1 className="font-display text-2xl sm:text-4xl font-black tracking-tight text-white">
-            Choose Game Mode
+            How Do You Want to Play?
           </h1>
-          <p className="text-xs sm:text-sm text-gray-400 max-w-md mx-auto">
-            Pick how you want to start your team.
+          <p className="text-sm text-slate-300 max-w-md mx-auto">
+            Pick one option below to begin.
           </p>
         </div>
 
@@ -122,19 +122,19 @@ export default function SelectModePage() {
 
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="font-display text-lg font-black text-white">Official Squads</h2>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">
-                    ₹125 Cr
+                  <h2 className="font-display text-xl font-black text-white">Real IPL Teams</h2>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">
+                    ₹125 Cr Budget
                   </span>
                 </div>
-                <p className="text-xs text-gray-300 mt-1.5 leading-relaxed">
-                  Play with real team squads. Swap players, release extras, and bid in a Mini-Auction.
+                <p className="text-sm text-slate-200 mt-2 leading-relaxed">
+                  Start with real players already on your team. Swap players, let extra ones go, and buy new stars.
                 </p>
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-white/10 text-[11px] text-amber-300/90 font-medium">
-              Trade → Retain → Mini-Auction → Matchday
+            <div className="pt-2.5 border-t border-white/10 text-xs text-amber-300 font-semibold">
+              1. Swap → 2. Keep/Drop → 3. Auction → 4. Play
             </div>
           </button>
 
@@ -166,19 +166,19 @@ export default function SelectModePage() {
 
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="font-display text-lg font-black text-white">New Team Draft</h2>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">
-                    ₹120 Cr
+                  <h2 className="font-display text-xl font-black text-white">Build From Scratch</h2>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                    ₹120 Cr Budget
                   </span>
                 </div>
-                <p className="text-xs text-gray-300 mt-1.5 leading-relaxed">
-                  All teams start empty. Draft 3 star players first, then build your squad from scratch.
+                <p className="text-sm text-slate-200 mt-2 leading-relaxed">
+                  Every team starts empty! Pick 3 star players first, then build your whole squad in a big auction.
                 </p>
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-white/10 text-[11px] text-emerald-300/90 font-medium">
-              3-Pick Draft → Mega Auction → Matchday
+            <div className="pt-2.5 border-t border-white/10 text-xs text-emerald-300 font-semibold">
+              1. Pick 3 Stars → 2. Big Auction → 3. Play
             </div>
           </button>
         </div>
@@ -189,13 +189,13 @@ export default function SelectModePage() {
         <button
           type="button"
           onClick={handleContinue}
-          className={`w-full sm:w-auto px-8 py-3.5 rounded-2xl font-display text-sm sm:text-base font-bold tracking-wide flex items-center justify-center gap-2 shadow-2xl cursor-pointer transition-all game-tap ${
+          className={`w-full sm:w-auto px-8 py-3.5 rounded-2xl font-display text-base font-bold tracking-wide flex items-center justify-center gap-2 shadow-2xl cursor-pointer transition-all game-tap ${
             isScratch
               ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-500/30'
               : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/30'
           }`}
         >
-          <span>Continue to Team Selection</span>
+          <span>Next: Pick Your Team</span>
           <ArrowRight size={17} />
         </button>
       </footer>

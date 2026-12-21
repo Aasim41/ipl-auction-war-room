@@ -116,12 +116,12 @@ export default function EntrySplashPage() {
             alt="IPL Manager Logo"
             className="w-28 h-28 mx-auto object-contain drop-shadow-[0_10px_24px_rgba(245,158,11,0.38)]"
           />
-          <div className="space-y-1">
-            <h1 className="font-display text-2xl font-black tracking-tight text-white">IPL Manager</h1>
-            <p className="text-xs text-gray-400">
+          <div className="space-y-1.5">
+            <h1 className="font-display text-3xl font-black tracking-tight text-white">IPL Manager</h1>
+            <p className="text-sm text-slate-300">
               {!currentUser.isCustom
-                ? 'Create your manager profile to continue.'
-                : 'Entering Game Mode selection...'}
+                ? 'Type your name to start playing.'
+                : 'Getting your game ready...'}
             </p>
           </div>
           <div className="flex flex-col gap-2.5">
@@ -134,10 +134,10 @@ export default function EntrySplashPage() {
                   setAuthModalTab('create')
                   setShowAuthModal(true)
                 }}
-                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
               >
-                <User size={14} />
-                <span>Create Manager Profile</span>
+                <User size={16} />
+                <span>Create Your Profile</span>
               </button>
             )}
             <button
@@ -147,10 +147,10 @@ export default function EntrySplashPage() {
                 triggerGameHaptic('light')
                 router.push('/select-mode')
               }}
-              className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>Choose Game Mode</span>
-              <ArrowRight size={14} />
+              <span>Start Playing</span>
+              <ArrowRight size={16} />
             </button>
           </div>
         </div>

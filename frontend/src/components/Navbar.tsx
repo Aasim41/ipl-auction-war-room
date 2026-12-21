@@ -91,9 +91,9 @@ export function Navbar() {
     gameAudio.playTradeReject()
     triggerGameHaptic('trade_reject')
     if (isPast) {
-      setLockedToast(`${phaseName} is permanently finalized for Season 2027. BCCI rules forbid returning to concluded phases.`)
+      setLockedToast(`${phaseName} is finished! Keep moving forward.`)
     } else {
-      setLockedToast(`Complete your current phase before unlocking ${phaseName}.`)
+      setLockedToast(`Finish this step first to unlock ${phaseName}.`)
     }
     setTimeout(() => setLockedToast(null), 3500)
   }
@@ -125,8 +125,8 @@ export function Navbar() {
   const OFFICIAL_PHASES = [
     { 
       id: 'trade', 
-      label: '1. Trade', 
-      shortLabel: '1. Trade',
+      label: '1. Swap', 
+      shortLabel: '1. Swap',
       href: '/trade', 
       icon: ArrowLeftRight,
       isConcluded: currentPhaseOrder > 1 || lockedPhases.includes('trade'),
@@ -134,8 +134,8 @@ export function Navbar() {
     },
     { 
       id: 'retain_release', 
-      label: '2. Retain', 
-      shortLabel: '2. Retain',
+      label: '2. Keep', 
+      shortLabel: '2. Keep',
       href: '/squad', 
       icon: Users,
       isConcluded: currentPhaseOrder > 2 || lockedPhases.includes('retain_release'),
@@ -164,8 +164,8 @@ export function Navbar() {
   const SCRATCH_PHASES = [
     {
       id: 'draft',
-      label: '1. Draft',
-      shortLabel: '1. Draft',
+      label: '1. Pick',
+      shortLabel: '1. Pick',
       href: '/draft',
       icon: Users,
       isConcluded: currentPhaseOrder > 1 || lockedPhases.includes('draft'),
@@ -247,10 +247,10 @@ export function Navbar() {
                   <div
                     key={phase.id}
                     onClick={() => triggerLockedAlert(phase.label, phase.isConcluded)}
-                    title={phase.isConcluded ? "Concluded and locked by BCCI regulations" : "Complete current phase to unlock"}
-                    className="px-1 sm:px-2.5 py-0.5 rounded-md text-[8.5px] sm:text-[11px] font-bold flex items-center gap-0.5 sm:gap-1 shrink-0 bg-slate-900/85 text-slate-300 border border-white/15 cursor-not-allowed opacity-90 hover:border-white/25 transition-colors whitespace-nowrap"
+                    title={phase.isConcluded ? "Already finished" : "Finish the step you are on first"}
+                    className="px-1.5 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-bold flex items-center gap-1 shrink-0 bg-slate-900/90 text-slate-300 border border-white/15 cursor-not-allowed opacity-90 hover:border-white/25 transition-colors whitespace-nowrap"
                   >
-                    <Lock size={8} className={`sm:w-[9px] sm:h-[9px] shrink-0 ${phase.isConcluded ? "text-amber-400" : "text-slate-400"}`} />
+                    <Lock size={9} className={`sm:w-[10px] sm:h-[10px] shrink-0 ${phase.isConcluded ? "text-amber-400" : "text-slate-300"}`} />
                     <span>{phase.shortLabel}</span>
                   </div>
                 )
@@ -267,13 +267,13 @@ export function Navbar() {
                       advancePhase('playing_xi')
                     }
                   }}
-                  className={`px-1 sm:px-2 py-0.5 rounded-md text-[8.5px] sm:text-[10px] font-black flex items-center gap-0.5 sm:gap-1 game-tap shrink-0 cursor-pointer whitespace-nowrap ${
+                  className={`px-1.5 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-xs font-black flex items-center gap-1 game-tap shrink-0 cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30 animate-badge-pop'
-                      : 'text-gray-300 hover:text-white bg-slate-900/80 hover:bg-white/10 border border-white/10'
+                      : 'text-slate-200 hover:text-white bg-slate-900/80 hover:bg-white/10 border border-white/10'
                   }`}
                 >
-                  <phase.icon size={9} className={`sm:w-[10px] sm:h-[10px] shrink-0 ${isActive ? 'text-slate-950' : 'text-gray-400'}`} />
+                  <phase.icon size={10} className={`sm:w-[11px] sm:h-[11px] shrink-0 ${isActive ? 'text-slate-950' : 'text-slate-300'}`} />
                   <span>{phase.shortLabel}</span>
                 </Link>
               )

@@ -489,7 +489,7 @@ export default function PlayingXIPage() {
                 className="px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer game-tap shadow-lg shrink-0"
               >
                 <Play size={13} fill="currentColor" />
-                <span>Confirm 12 &amp; Start Match</span>
+                <span>Play Match (12 Ready)</span>
               </button>
             </div>
 
@@ -525,11 +525,11 @@ export default function PlayingXIPage() {
                       triggerGameHaptic('light');
                     }}
                     style={lineupMode === 'bat_first' ? { backgroundColor: myTheme.pillBg, color: myTheme.pillText } : {}}
-                    className={`px-3 py-1 rounded-lg text-[11px] font-bold game-tap cursor-pointer ${
-                      lineupMode === 'bat_first' ? 'font-black shadow-sm' : 'text-gray-400 hover:text-white'
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold game-tap cursor-pointer ${
+                      lineupMode === 'bat_first' ? 'font-black shadow-sm' : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Bat-First XII
+                    When Batting First
                   </button>
                   <button
                     type="button"
@@ -539,11 +539,11 @@ export default function PlayingXIPage() {
                       triggerGameHaptic('light');
                     }}
                     style={lineupMode === 'bowl_first' ? { backgroundColor: myTheme.pillBg, color: myTheme.pillText } : {}}
-                    className={`px-3 py-1 rounded-lg text-[11px] font-bold game-tap cursor-pointer ${
-                      lineupMode === 'bowl_first' ? 'font-black shadow-sm' : 'text-gray-400 hover:text-white'
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold game-tap cursor-pointer ${
+                      lineupMode === 'bowl_first' ? 'font-black shadow-sm' : 'text-slate-300 hover:text-white'
                     }`}
                   >
-                    Bowl-First XII
+                    When Bowling First
                   </button>
                 </div>
 
@@ -551,30 +551,30 @@ export default function PlayingXIPage() {
                   <button
                     type="button"
                     onClick={handleAutoOptimizeXII}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-black flex items-center gap-1.5 cursor-pointer game-tap"
+                    className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black flex items-center gap-1.5 cursor-pointer game-tap"
                   >
-                    <Sparkles size={12} />
-                    <span>Auto-Pick Best XII</span>
+                    <Sparkles size={13} />
+                    <span>Pick Best 12 For Me</span>
                   </button>
 
                   <span
-                    className={`px-2.5 py-1 rounded-xl border text-[10px] font-mono font-bold ${
+                    className={`px-2.5 py-1 rounded-xl border text-[11px] font-mono font-bold ${
                       isCompliant
                         ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
                         : 'bg-rose-500/15 border-rose-500/40 text-rose-300'
                     }`}
                   >
-                    {overseasInXI}/4 OS • {wkInXI} WK • {bowlersInXI} Bowl
+                    {overseasInXI}/4 Overseas • {wkInXI} Keeper • {bowlersInXI} Bowlers
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/75 border border-white/10 text-[11px] font-mono">
-                <MapPin size={12} style={{ color: myTheme.primary }} className="shrink-0" />
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-950/75 border border-white/10 text-xs">
+                <MapPin size={13} style={{ color: myTheme.primary }} className="shrink-0" />
                 <span style={{ color: myTheme.primary }} className="font-bold shrink-0">
                   {currentInsight.title.split('(')[0].trim()}:
                 </span>
-                <span className="text-white font-bold truncate">{currentInsight.boost}</span>
+                <span className="text-white font-semibold truncate">{currentInsight.boost}</span>
               </div>
             </div>
 
@@ -584,8 +584,8 @@ export default function PlayingXIPage() {
               className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/95 border border-white/10 shadow-lg flex flex-col gap-2.5"
             >
               <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
-                <span style={{ color: myTheme.primary }} className="text-xs font-black uppercase font-mono tracking-wider">
-                  Select 12 Playing (11 + Impact Sub)
+                <span style={{ color: myTheme.primary }} className="text-xs sm:text-sm font-black uppercase tracking-wide">
+                  Your 12 Players (11 + 1 Backup Sub)
                 </span>
                 <span
                   style={{ backgroundColor: myTheme.pillBg, color: myTheme.pillText }}
@@ -717,17 +717,17 @@ export default function PlayingXIPage() {
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-black text-white flex items-center gap-1.5 truncate">
-                        <span>{impactPlayer ? formatPlayerInitial(impactPlayer.name) : 'Select Impact Sub'}</span>
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-mono uppercase border border-amber-500/30">
-                          IMPACT SUB
+                        <span>{impactPlayer ? formatPlayerInitial(impactPlayer.name) : 'Pick Backup Sub'}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold uppercase border border-amber-500/30">
+                          BACKUP SUB
                         </span>
                       </div>
-                      <div className="text-[10px] font-mono text-gray-300 truncate">
+                      <div className="text-[11px] text-slate-300 truncate">
                         {impactPlayer ? `${getDetailedPlayerRole(impactPlayer)} (${getCompactRoleBadge(impactPlayer)})` : 'Tap to pick your 12th player'}
                       </div>
                     </div>
                   </div>
-                  <span className="text-[11px] font-black text-amber-300 px-2.5 py-1 rounded-lg bg-white/10 shrink-0">
+                  <span className="text-xs font-black text-amber-300 px-2.5 py-1 rounded-lg bg-white/10 shrink-0">
                     Change Sub
                   </span>
                 </div>
@@ -743,7 +743,7 @@ export default function PlayingXIPage() {
                 className="mt-2 w-full py-3 rounded-xl font-display font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer game-tap shadow-lg"
               >
                 <Swords size={15} />
-                <span>Confirm 12 &amp; Start Match</span>
+                <span>Play Match Now!</span>
               </button>
             </div>
           </div>
@@ -850,10 +850,10 @@ export default function PlayingXIPage() {
                   <div>
                     <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-1.5">
                       <Calendar size={14} className="text-amber-400" />
-                      IPL 2027 Schedule (74 Matches)
+                      All Matches (74)
                     </h3>
-                    <p className="text-xs text-slate-300 mt-0.5">
-                      70 League Matches + 4 Playoff Knockouts (#71 – #74)
+                    <p className="text-xs text-slate-200 mt-0.5">
+                      70 League Games + 4 Final Playoff Games
                     </p>
                   </div>
 
@@ -1029,11 +1029,11 @@ export default function PlayingXIPage() {
                 <div className="p-3.5 sm:p-4 rounded-3xl bg-slate-900/90 border border-white/10 shadow-xl flex flex-col gap-3">
                   <div className="pb-2 border-b border-white/10 flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-xs font-black uppercase tracking-wider text-white flex items-center gap-1.5">
-                        <Trophy size={14} className="text-amber-400" />
-                        IPL 2027 Standings
+                      <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-1.5">
+                        <Trophy size={15} className="text-amber-400" />
+                        Points Table
                       </h3>
-                      <p className="text-[11px] text-gray-400">Top 4 qualify for IPL Playoffs</p>
+                      <p className="text-xs text-slate-200">Top 4 teams move on to the Playoffs!</p>
                     </div>
                   </div>
 
@@ -1280,12 +1280,12 @@ export default function PlayingXIPage() {
             <div>
               <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
                 <div>
-                  <h3 className="text-sm font-black text-white">
+                    <h3 className="text-sm font-black text-white">
                     {benchDrawerSlotIndex === 11
-                      ? 'Select Impact Player Sub (#12)'
-                      : `Swap into Slot #${benchDrawerSlotIndex + 1}`}
+                      ? 'Pick Your Backup Sub (#12)'
+                      : `Swap Player #${benchDrawerSlotIndex + 1}`}
                   </h3>
-                  <p className="text-xs text-gray-400">Pick from your bench reserves</p>
+                  <p className="text-xs text-slate-300">Tap a player from your bench</p>
                 </div>
                 <button
                   onClick={() => {

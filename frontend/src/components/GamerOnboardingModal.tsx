@@ -25,29 +25,29 @@ interface GamerOnboardingModalProps {
 const OFFICIAL_GUIDE_CARDS = [
   {
     step: '01',
-    title: 'Trade & Retain',
-    desc: 'Swap players with rivals & release pricey stars to free auction purse.',
+    title: 'Swap & Keep Players',
+    desc: 'Trade players with other teams, or let pricey players go to save budget.',
     icon: ArrowLeftRight,
     accent: 'text-sky-400 bg-sky-500/15 border-sky-500/30'
   },
   {
     step: '02',
-    title: 'Mini Auction',
-    desc: 'Bid smart to build an 18–25 player squad (max 8 Overseas, ₹125 Cr cap).',
+    title: 'Buy New Players',
+    desc: 'Bid in the auction until you have 18 to 25 players (max 8 Overseas).',
     icon: Gavel,
     accent: 'text-amber-400 bg-amber-500/15 border-amber-500/30'
   },
   {
     step: '03',
-    title: 'Select 12 & Play',
-    desc: 'Pick your Playing XI + Impact Sub before kickoff & call match tactics.',
+    title: 'Pick 12 & Play',
+    desc: 'Choose 11 starters and 1 backup sub before each match.',
     icon: Swords,
     accent: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30'
   },
   {
     step: '04',
-    title: 'Playoffs & Trophy',
-    desc: 'Finish Top 4 after 70 league games and win the Final to lift the cup.',
+    title: 'Win the Cup',
+    desc: 'Finish in the Top 4, win the Playoffs, and lift the IPL Trophy!',
     icon: Trophy,
     accent: 'text-rose-400 bg-rose-500/15 border-rose-500/30'
   }
@@ -56,29 +56,29 @@ const OFFICIAL_GUIDE_CARDS = [
 const SCRATCH_GUIDE_CARDS = [
   {
     step: '01',
-    title: 'Foundation Draft',
-    desc: 'Start with 0 players & ₹120 Cr. Pick 1 Icon (₹18 Cr), 1 Marquee (₹14 Cr) & 1 Anchor (₹11 Cr).',
+    title: 'Pick 3 Star Players',
+    desc: 'Every team starts empty with ₹120 Cr. Pick 3 stars to start your team.',
     icon: ArrowLeftRight,
     accent: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30'
   },
   {
     step: '02',
-    title: '₹120 Cr Mega Auction',
-    desc: 'Outbid 9 rivals with empty rosters to build a full 18–25 squad (~₹77 Cr remaining).',
+    title: 'Big Team Auction',
+    desc: 'Bid against 9 teams with your remaining money to reach 18–25 players.',
     icon: Gavel,
     accent: 'text-sky-400 bg-sky-500/15 border-sky-500/30'
   },
   {
     step: '03',
-    title: 'Select 12 & Play',
-    desc: 'Pick your Playing XI + Impact Sub before kickoff & call match tactics.',
+    title: 'Pick 12 & Play',
+    desc: 'Choose 11 starters and 1 backup sub before each match.',
     icon: Swords,
     accent: 'text-amber-400 bg-amber-500/15 border-amber-500/30'
   },
   {
     step: '04',
-    title: 'Playoffs & Trophy',
-    desc: 'Finish Top 4 after 70 league games and win the Final to lift the cup.',
+    title: 'Win the Cup',
+    desc: 'Finish in the Top 4, win the Playoffs, and lift the IPL Trophy!',
     icon: Trophy,
     accent: 'text-rose-400 bg-rose-500/15 border-rose-500/30'
   }
@@ -98,8 +98,8 @@ export function GamerOnboardingModal({
   const isScratch = mode === 'scratch_inception'
   const cards = isScratch ? SCRATCH_GUIDE_CARDS : OFFICIAL_GUIDE_CARDS
   const rulesSummary = isScratch
-    ? ['₹120.0 Cr Cap', 'No Trade / No Retain Needed', '3 Draft Picks (-₹43 Cr)', '18–25 Squad • Max 8 OS']
-    : ['₹125.0 Cr Cap', 'Official 2026/27 Squads', 'Trade + Retain Refunds', '18–25 Squad • Max 8 OS']
+    ? ['₹120 Cr Budget', 'No Swaps Needed', 'Pick 3 Stars First', '18–25 Players • Max 8 Overseas']
+    : ['₹125 Cr Budget', 'Real Team Squads', 'Swap & Keep Players', '18–25 Players • Max 8 Overseas']
 
   const handleFinish = () => {
     gameAudio.playTradeDealSuccess()
@@ -126,21 +126,21 @@ export function GamerOnboardingModal({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-black font-display text-white">
-                  {isScratch ? 'New Team Draft Guide' : 'Official Season Guide'}
+                <h2 className="text-base font-black font-display text-white">
+                  How to Play
                 </h2>
                 {teamShort && (
                   <span
-                    className="px-1.5 py-0.5 rounded text-[9px] font-black text-slate-950 shrink-0"
+                    className="px-2 py-0.5 rounded text-[10px] font-black text-slate-950 shrink-0"
                     style={{ backgroundColor: teamColor || '#f59e0b' }}
                   >
                     {teamShort}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-gray-400 truncate">
+              <p className="text-xs text-slate-300 truncate">
                 {teamName ? `${teamName} • ` : ''}
-                {isScratch ? 'Build from scratch in 3 phases' : '4 steps from trade desk to trophy'}
+                {isScratch ? '3 simple steps to win the cup' : '4 simple steps to win the cup'}
               </p>
             </div>
           </div>
@@ -152,7 +152,7 @@ export function GamerOnboardingModal({
               triggerGameHaptic('light')
               onClose()
             }}
-            className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white cursor-pointer game-tap shrink-0"
+            className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer game-tap shrink-0"
             aria-label="Close"
           >
             <X size={16} />
@@ -174,10 +174,10 @@ export function GamerOnboardingModal({
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-black text-white flex items-center gap-1.5">
-                    <span className="text-[10px] font-mono text-gray-400">{card.step}</span>
+                    <span className="text-[11px] font-mono text-amber-300">{card.step}</span>
                     <span>{card.title}</span>
                   </div>
-                  <p className="text-[11px] text-gray-400 leading-snug mt-0.5">
+                  <p className="text-xs text-slate-300 leading-snug mt-0.5">
                     {card.desc}
                   </p>
                 </div>
@@ -188,14 +188,14 @@ export function GamerOnboardingModal({
 
         {/* Mode Rules Chips */}
         <div className="mb-4 p-2.5 rounded-xl bg-slate-900/80 border border-white/10">
-          <div className="text-[9.5px] font-mono font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-            {isScratch ? 'New Team Draft Rules' : 'Official Squad Rules'} (Min 2 WK • 5 Bowl • 5 Bat)
+          <div className="text-[11px] font-bold text-slate-200 mb-1.5">
+            Team Rules (At least 2 Keepers • 5 Bowlers • 5 Batters)
           </div>
           <div className="flex flex-wrap gap-1.5">
             {rulesSummary.map((rule) => (
               <span
                 key={rule}
-                className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] font-mono font-bold text-gray-200"
+                className="px-2.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-100"
               >
                 {rule}
               </span>
@@ -206,14 +206,14 @@ export function GamerOnboardingModal({
         <button
           type="button"
           onClick={handleFinish}
-          className={`w-full py-2.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer game-tap ${
+          className={`w-full py-3 rounded-xl font-black text-sm uppercase tracking-wide flex items-center justify-center gap-1.5 cursor-pointer game-tap ${
             isScratch
               ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
               : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
           }`}
         >
-          <span>{isScratch ? 'Got It, Enter Draft' : "Got It, Let's Play"}</span>
-          <ArrowRight size={14} />
+          <span>{isScratch ? 'Start Picking Stars' : "Got It, Let's Play!"}</span>
+          <ArrowRight size={15} />
         </button>
       </div>
     </div>

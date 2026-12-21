@@ -205,15 +205,15 @@ export default function InauguralDraftPage() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 font-mono">
-                  INAUGURAL FOUNDATION DRAFT
+                <span className="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                  STEP 1: PICK 3 STARS
                 </span>
-                <span className="text-[10px] font-mono text-gray-400">
+                <span className="text-xs font-semibold text-slate-300">
                   {franchise.name}
                 </span>
               </div>
-              <h1 className="text-lg sm:text-2xl font-black font-display text-white tracking-tight mt-0.5">
-                {roundConfig.title}
+              <h1 className="text-xl sm:text-2xl font-black font-display text-white tracking-tight mt-0.5">
+                Pick Star #{currentRound} of 3
               </h1>
             </div>
           </div>
@@ -221,14 +221,14 @@ export default function InauguralDraftPage() {
           {/* Live Purse & Round Progress Counters */}
           <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
             <div className="px-3.5 py-2 rounded-2xl bg-slate-950/90 border border-white/10 flex flex-col text-right">
-              <span className="text-[9px] uppercase tracking-wider text-gray-400 font-mono">Remaining Purse</span>
+              <span className="text-[11px] text-slate-300 font-semibold">Money Left</span>
               <span className="text-base sm:text-xl font-black font-mono text-emerald-400">
                 ₹{(campaign?.remainingPurse ?? 120.0).toFixed(2)} Cr
               </span>
             </div>
 
             <div className="px-3.5 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex flex-col text-right">
-              <span className="text-[9px] uppercase tracking-wider text-amber-300 font-mono">Deduction This Round</span>
+              <span className="text-[11px] text-amber-200 font-semibold">Pick Cost</span>
               <span className="text-base sm:text-xl font-black font-mono text-amber-300">
                 -₹{roundConfig.deductionCr.toFixed(1)} Cr
               </span>
@@ -240,9 +240,9 @@ export default function InauguralDraftPage() {
         {/* 3-Slot Foundation Star Cards (Real-time slots) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {[
-            { round: 1, label: 'Icon Pick (₹18 Cr)', roleRequirement: 'Franchise Talisman' },
-            { round: 2, label: 'Marquee Pick (₹14 Cr)', roleRequirement: 'Superstar Core' },
-            { round: 3, label: 'Anchor Pick (₹11 Cr)', roleRequirement: 'Strike Weapon' }
+            { round: 1, label: 'Star Pick 1 (₹18 Cr)', roleRequirement: 'Team Captain / Best Star' },
+            { round: 2, label: 'Star Pick 2 (₹14 Cr)', roleRequirement: 'Top Run-Scorer or Wicket-Taker' },
+            { round: 3, label: 'Star Pick 3 (₹11 Cr)', roleRequirement: 'Game Changer' }
           ].map((slot) => {
             const draftedPlayer = userDraftedPlayers[slot.round - 1];
             const isCurrent = currentRound === slot.round && !draftComplete;
@@ -294,14 +294,14 @@ export default function InauguralDraftPage() {
               <Trophy size={26} />
             </div>
             <div>
-              <span className="text-xs font-black uppercase tracking-widest text-emerald-400 font-mono">
-                FOUNDATION PHASE COMPLETE
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                STAR PICKS COMPLETE
               </span>
               <h2 className="text-xl sm:text-3xl font-black font-display text-white mt-1">
-                Your 3 Foundation Stars Are Locked In!
+                Your 3 Star Players Are Ready!
               </h2>
-              <p className="text-xs text-gray-300 max-w-lg mt-1 font-sans">
-                You have drafted your core icons for {franchise.name}. All 10 franchises have established their 3 foundation stars and hold remaining auction purses to enter the full Mega Auction!
+              <p className="text-xs sm:text-sm text-slate-200 max-w-lg mt-1 font-sans">
+                All 10 teams picked 3 stars. Now go to the Big Auction to buy the rest of your team!
               </p>
             </div>
 
@@ -310,7 +310,7 @@ export default function InauguralDraftPage() {
               className="py-3.5 px-8 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 text-slate-950 font-black text-sm uppercase tracking-wider flex items-center gap-2 shadow-2xl shadow-emerald-500/40 cursor-pointer active:scale-95 transition-all"
             >
               <Gavel size={18} className="fill-slate-950" />
-              <span>PROCEED TO FULL MEGA AUCTION (₹{(campaign?.remainingPurse ?? 77.0).toFixed(1)} Cr)</span>
+              <span>GO TO BIG AUCTION (₹{(campaign?.remainingPurse ?? 77.0).toFixed(1)} Cr)</span>
               <ArrowRight size={18} />
             </button>
           </div>
@@ -452,19 +452,19 @@ export default function InauguralDraftPage() {
             </div>
 
             <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-amber-300 font-mono">
-                {roundConfig.title}
+              <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                Pick #{currentRound}
               </span>
               <h3 className="text-lg sm:text-xl font-black font-display text-white mt-1">
-                Draft {confirmingProspect.name}?
+                Pick {confirmingProspect.name}?
               </h3>
-              <p className="text-xs text-gray-300 mt-1 font-mono">
+              <p className="text-xs text-slate-200 mt-1">
                 {confirmingProspect.tacticalTag}
               </p>
             </div>
 
             <div className="p-3 rounded-2xl bg-slate-950 border border-white/10 flex items-center justify-between text-xs font-mono">
-              <span className="text-gray-400">Purse Deduction:</span>
+              <span className="text-slate-300">Cost:</span>
               <span className="text-amber-300 font-black">
                 ₹{roundConfig.deductionCr.toFixed(1)} Cr
               </span>
@@ -473,7 +473,7 @@ export default function InauguralDraftPage() {
             <div className="grid grid-cols-2 gap-2 pt-2">
               <button
                 onClick={() => setConfirmingProspect(null)}
-                className="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-gray-300 font-bold text-xs uppercase cursor-pointer"
+                className="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-bold text-xs uppercase cursor-pointer"
               >
                 Cancel
               </button>
@@ -481,7 +481,7 @@ export default function InauguralDraftPage() {
                 onClick={() => handleDraftPlayer(confirmingProspect)}
                 className="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase cursor-pointer shadow-lg active:scale-95 transition-all flex items-center justify-center gap-1.5"
               >
-                <span>Confirm Draft</span>
+                <span>Yes, Pick Star</span>
                 <ArrowRight size={14} />
               </button>
             </div>

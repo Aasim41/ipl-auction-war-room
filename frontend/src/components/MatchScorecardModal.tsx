@@ -104,8 +104,8 @@ export default function MatchScorecardModal({
           {pomName && (
             <div className="flex items-center gap-1 text-[11px] bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full text-amber-300 font-sans">
               <Award size={12} className="text-amber-400" />
-              <span>POTM: <strong className="font-black">{pomName}</strong></span>
-              {result?.pomStats && <span className="text-gray-300 text-[10px] hidden sm:inline">({result.pomStats})</span>}
+              <span>Best Player: <strong className="font-black">{pomName}</strong></span>
+              {result?.pomStats && <span className="text-slate-200 text-[11px] hidden sm:inline">({result.pomStats})</span>}
             </div>
           )}
         </div>

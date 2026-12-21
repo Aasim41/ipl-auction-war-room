@@ -243,8 +243,8 @@ export function OnboardingAuthModal({
               <User size={16} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-black text-white font-display truncate">
-                {showCreateOnly ? 'Create Account' : currentUser?.gamerTag || 'Accounts'}
+              <h3 className="text-base font-black text-white font-display truncate">
+                {showCreateOnly ? 'Create Player Name' : currentUser?.gamerTag || 'Accounts'}
               </h3>
             </div>
           </div>
@@ -519,15 +519,15 @@ export function OnboardingAuthModal({
           <div className="space-y-3">
             <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
               {myCampaigns.length === 0 ? (
-                <div className="text-center py-6 text-gray-400 space-y-2.5">
-                  <p className="text-xs">No saved campaigns yet.</p>
+                <div className="text-center py-6 text-slate-300 space-y-2.5">
+                  <p className="text-xs">No saved games yet.</p>
                   <Link
                     href="/select-mode"
                     onClick={onClose}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black"
                   >
                     <Plus size={13} />
-                    <span>New Campaign</span>
+                    <span>New Game</span>
                   </Link>
                 </div>
               ) : (
@@ -535,12 +535,12 @@ export function OnboardingAuthModal({
                   const f = getFranchise(c.teamId)
                   const isCurrent = c.id === activeCampaignId
                   const phaseLabels: Record<string, string> = {
-                    trade: 'Trade',
-                    retain_release: 'Squad',
+                    trade: 'Swap',
+                    retain_release: 'Keep Players',
                     mini_auction: 'Auction',
-                    playing_xi: 'Matchday',
-                    match: 'Matchday',
-                    draft: 'Draft'
+                    playing_xi: 'Matches',
+                    match: 'Matches',
+                    draft: 'Star Picks'
                   }
 
                   return (
@@ -567,12 +567,12 @@ export function OnboardingAuthModal({
                         <div className="min-w-0">
                           <div className="text-xs font-black text-white flex items-center gap-1.5">
                             <span className="truncate">{f.short}</span>
-                            <span className={`text-[8px] px-1.5 py-0.2 rounded font-mono font-bold ${
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold ${
                               c.mode === 'scratch_inception'
                                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                                 : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
                             }`}>
-                              {c.mode === 'scratch_inception' ? 'DRAFT' : 'OFFICIAL'}
+                              {c.mode === 'scratch_inception' ? 'SCRATCH' : 'REAL'}
                             </span>
                             {isCurrent && (
                               <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-black">
@@ -641,10 +641,10 @@ export function OnboardingAuthModal({
               <Link
                 href="/select-mode"
                 onClick={onClose}
-                className="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Plus size={13} className="text-amber-400" />
-                <span>New Campaign</span>
+                <Plus size={14} className="text-amber-400" />
+                <span>Start New Game</span>
               </Link>
             )}
           </div>
@@ -668,15 +668,15 @@ export function OnboardingAuthModal({
             )}
 
             <div>
-              <label className="text-[11px] font-bold text-gray-300 block mb-1 uppercase tracking-wider flex items-center justify-between">
-                <span>Account Name</span>
+              <label className="text-xs font-bold text-slate-200 block mb-1 flex items-center justify-between">
+                <span>Your Name</span>
                 <button
                   type="button"
                   onClick={handleSuggestName}
-                  className="text-[10px] text-amber-400 hover:text-amber-300 flex items-center gap-1 cursor-pointer font-normal"
+                  className="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1 cursor-pointer font-semibold"
                 >
-                  <Dice5 size={12} />
-                  <span>Suggest</span>
+                  <Dice5 size={13} />
+                  <span>Random Name</span>
                 </button>
               </label>
               <div className="relative">
@@ -693,8 +693,8 @@ export function OnboardingAuthModal({
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-gray-300 block mb-1 uppercase tracking-wider">
-                PIN (Optional)
+              <label className="text-xs font-bold text-slate-200 block mb-1">
+                Secret PIN (Optional)
               </label>
               <div className="relative">
                 <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />

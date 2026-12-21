@@ -945,14 +945,14 @@ export default function MiniAuctionPage() {
                   }}
                   className="px-2.5 py-0.5 rounded-full border text-[10px] font-mono font-black uppercase shadow-sm"
                 >
-                  {campaign.mode === 'scratch_inception' ? 'MEGA AUCTION ARENA' : 'MINI-AUCTION ARENA'}
+                  {campaign.mode === 'scratch_inception' ? 'BIG AUCTION' : 'PLAYER AUCTION'}
                 </span>
-                <span className="text-[11px] text-gray-400 font-mono hidden sm:inline">
-                  Lot #{currentIndex + 1} of {auctionPool.length}
+                <span className="text-xs text-slate-300 font-mono hidden sm:inline">
+                  Player {currentIndex + 1} of {auctionPool.length}
                 </span>
               </div>
               <h1 className="text-base sm:text-lg font-black font-display text-white">
-                Live Gavel Bidding Stage
+                Live Player Auction
               </h1>
             </div>
           </div>
@@ -968,9 +968,9 @@ export default function MiniAuctionPage() {
                   boxShadow: `0 0 16px ${myTheme.primary}70`,
                 }}
                 className="px-4 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md cursor-pointer hover:scale-[1.02] active:scale-95 transition-all shrink-0"
-                title="Proceed to Playing XI"
+                title="Go to Matches"
               >
-                <span>Proceed to XI</span>
+                <span>Done • Play Matches</span>
                 <ArrowRight size={13} />
               </button>
             )}
@@ -987,28 +987,28 @@ export default function MiniAuctionPage() {
         >
           <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-xs font-sans">
             <div className="flex items-center gap-1 text-emerald-300 font-bold">
-              <span>Purse:</span>
+              <span>Money:</span>
               <span className="font-mono font-black text-white">₹{campaign.remainingPurse.toFixed(1)} Cr</span>
             </div>
             <span className="text-slate-500">•</span>
             <div className="text-slate-100 font-semibold">
-              <span className="font-mono font-bold text-white">{activeSquadCount}/25</span> Squad
+              <span className="font-mono font-bold text-white">{activeSquadCount}/25</span> Players
               {activeSquadCount < 18 && (
-                <span className="text-amber-300 text-[11px] font-medium ml-1">(need {slotsNeededForMin18} for 18)</span>
+                <span className="text-amber-300 text-xs font-medium ml-1">(need {slotsNeededForMin18} more)</span>
               )}
             </div>
             <span className="text-slate-500">•</span>
             <div className={overseasCount >= 8 ? 'text-rose-300 font-bold' : 'text-sky-300 font-semibold'}>
-              <span className="font-mono font-bold">{overseasCount}/8</span> OS
+              <span className="font-mono font-bold">{overseasCount}/8</span> Overseas
             </div>
             <span className="text-slate-500">•</span>
             <div className={wkCount < 1 ? 'text-rose-300 font-bold' : 'text-emerald-300 font-semibold'}>
-              <span className="font-mono font-bold">{wkCount}</span> WK
+              <span className="font-mono font-bold">{wkCount}</span> Keeper
             </div>
             <span className="text-slate-500">•</span>
             <div className={bowlCount < 5 ? 'text-amber-300 font-bold' : 'text-emerald-300 font-semibold'}>
-              <span className="font-mono font-bold">{bowlCount}</span> Bowl
-              {bowlCount < 5 && <span className="text-amber-300 text-[11px] font-normal ml-1">(min 5)</span>}
+              <span className="font-mono font-bold">{bowlCount}</span> Bowlers
+              {bowlCount < 5 && <span className="text-amber-300 text-xs font-normal ml-1">(min 5)</span>}
             </div>
           </div>
         </div>
@@ -1091,16 +1091,16 @@ export default function MiniAuctionPage() {
                       : 'bg-rose-600'
                   }`}>
                     {highestBidder === 'none' || highestBidder === 'BCCI Auctioneer' || bidHistory.length === 0
-                      ? 'HAMMER DOWN • UNSOLD'
-                      : 'HAMMER DOWN • SOLD!'}
+                      ? 'NOT SOLD'
+                      : 'SOLD!'}
                   </span>
                   <h3 className="text-lg sm:text-2xl font-black text-white font-display mt-1 drop-shadow-md">
                     {currentPlayer?.name}
                   </h3>
-                  <p className="text-xs text-amber-300 font-mono font-bold mt-0.5">
+                  <p className="text-xs sm:text-sm text-amber-300 font-mono font-bold mt-0.5">
                     {highestBidder === 'none' || highestBidder === 'BCCI Auctioneer' || bidHistory.length === 0
-                      ? 'No qualifying bids received • Returned to pool'
-                      : `Acquired by ${highestBidder === campaign.teamId ? (getFranchise(campaign.teamId)?.short || campaign.teamName) : (getFranchise(highestBidder)?.short || highestBidder.toUpperCase())} for ₹${currentBid.toFixed(2)} Cr`}
+                      ? 'No team placed a bid'
+                      : `Bought by ${highestBidder === campaign.teamId ? (getFranchise(campaign.teamId)?.short || campaign.teamName) : (getFranchise(highestBidder)?.short || highestBidder.toUpperCase())} for ₹${currentBid.toFixed(2)} Cr`}
                   </p>
                 </div>
               </div>
@@ -1143,8 +1143,8 @@ export default function MiniAuctionPage() {
                   <Gavel size={15} />
                 </div>
                 <div>
-                  <span className="text-[9px] font-mono text-gray-400 block">LOT #{currentIndex + 1} OF {auctionPool.length}</span>
-                  <span className="text-[11px] font-black uppercase text-amber-300">Live Auctioneer Hammer</span>
+                  <span className="text-[11px] font-mono text-slate-300 block">PLAYER {currentIndex + 1} OF {auctionPool.length}</span>
+                  <span className="text-xs font-black uppercase text-amber-300">Live Auction</span>
                 </div>
               </div>
 
@@ -1156,7 +1156,7 @@ export default function MiniAuctionPage() {
                   <Clock size={13} className={timer <= 3 ? 'text-rose-400' : 'text-amber-400'} />
                   <span>00:{String(timer).padStart(2, '0')}s</span>
                 </div>
-                <span className={`px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider shadow-sm ${
+                <span className={`px-2.5 py-1 rounded-xl text-[11px] font-black uppercase tracking-wider shadow-sm ${
                   gavelPhase === 'sold'
                     ? 'bg-rose-500 text-white'
                     : gavelPhase === 'going_twice'
@@ -1165,7 +1165,7 @@ export default function MiniAuctionPage() {
                     ? 'bg-amber-500/30 text-amber-300 border border-amber-500/40'
                     : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                 }`}>
-                  {gavelPhase.replace('_', ' ')}
+                  {gavelPhase === 'going_twice' ? 'Going Twice!' : gavelPhase === 'going_once' ? 'Going Once!' : gavelPhase === 'sold' ? 'Sold!' : 'Bidding Open'}
                 </span>
               </div>
             </div>
@@ -1277,8 +1277,8 @@ export default function MiniAuctionPage() {
                     }}
                     className="text-center sm:text-right p-3 rounded-2xl border w-full sm:w-auto shadow-2xl shrink-0"
                   >
-                    <span className="text-[9px] font-black uppercase tracking-wider text-gray-400 block mb-0.5">
-                      {hasActiveBid ? 'Top Live Bidder' : 'Opening Price'}
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-300 block mb-0.5">
+                      {hasActiveBid ? 'Leading Team' : 'Starting Price'}
                     </span>
                     <div 
                       style={{ color: hasActiveBid ? currentBidderTheme.primary : '#94A3B8' }}
@@ -1289,14 +1289,14 @@ export default function MiniAuctionPage() {
                           <TeamLogo teamId={highestBidder === campaign.teamId ? campaign.teamId : highestBidder} size={18} />
                           {isUserHighest ? (
                             <span className="inline-flex items-center gap-1">
-                              <Crown size={12} /> YOU HOLD BID
+                              <Crown size={12} /> YOU ARE WINNING
                             </span>
                           ) : (
                             <span>{getFranchise(highestBidder)?.short || highestBidder.toUpperCase()}</span>
                           )}
                         </>
                       ) : (
-                        <span className="text-gray-400 font-mono tracking-wide">WAITING FOR OPENING BID</span>
+                        <span className="text-slate-300 font-mono tracking-wide">NO BIDS YET</span>
                       )}
                     </div>
 
@@ -1377,8 +1377,8 @@ export default function MiniAuctionPage() {
 
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
                     <div className="text-xs text-slate-200 text-center sm:text-left">
-                      <span>Purse: <strong className="text-emerald-400 font-mono">₹{campaign.remainingPurse.toFixed(2)} Cr</strong></span>
-                      <span className="block text-[11px] text-slate-300 font-mono mt-0.5">OS: {overseasCount}/8 • Squad: {activeSquadCount}/25</span>
+                      <span>Money Left: <strong className="text-emerald-400 font-mono">₹{campaign.remainingPurse.toFixed(2)} Cr</strong></span>
+                      <span className="block text-[11px] text-slate-300 font-mono mt-0.5">Overseas: {overseasCount}/8 • Players: {activeSquadCount}/25</span>
                     </div>
 
                     {/* Paddle Buttons (Active or tap-to-explain when restricted) */}
@@ -1773,15 +1773,15 @@ export default function MiniAuctionPage() {
                     <div>
                       <div className="text-xs font-bold text-emerald-300 flex items-center gap-1">
                         <CheckCircle2 size={13} />
-                        <span>Squad Finalized ({activeSquadCount} Players)</span>
+                        <span>Team Ready ({activeSquadCount} Players)</span>
                       </div>
-                      <div className="text-[10px] text-gray-300">Reviewed ledger? Ready for Matchday.</div>
+                      <div className="text-xs text-slate-200">Ready to start playing matches?</div>
                     </div>
                     <button
                       onClick={handleFinishAuction}
                       className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase flex items-center gap-1 cursor-pointer transition-all shadow shrink-0 hover:scale-[1.02] active:scale-95"
                     >
-                      <span>Proceed</span>
+                      <span>Play</span>
                       <ArrowRight size={13} />
                     </button>
                   </div>

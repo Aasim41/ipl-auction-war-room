@@ -89,12 +89,12 @@ export function ImpactPlayerSubModal({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-black font-display text-white uppercase tracking-wide truncate">
-                {teamShort} Impact Player Sub (12th Man)
+                {teamShort} Backup Sub (12th Man)
               </h3>
-              <p className="text-[10.5px] text-gray-400 font-mono">
+              <p className="text-xs text-slate-300">
                 {step === 'out'
-                  ? `Step 1 of 2 • Choose player from ${teamShort} XI to Sub OUT`
-                  : `Step 2 of 2 • Choose ${teamShort} Bench player to Sub IN`}
+                  ? `Step 1: Who leaves the ground?`
+                  : `Step 2: Pick a bench player to come in`}
               </p>
             </div>
           </div>
@@ -117,7 +117,7 @@ export function ImpactPlayerSubModal({
                 : 'bg-slate-950/70 border-emerald-500/40 text-emerald-300'
             }`}
           >
-            <span>1. Sub OUT ({teamShort})</span>
+            <span>1. Leaves Ground</span>
             {selectedOutPlayer && <Check size={13} className="text-emerald-400 shrink-0" />}
           </button>
           <button
@@ -132,7 +132,7 @@ export function ImpactPlayerSubModal({
                 : 'bg-slate-950/70 border-white/15 text-gray-300 cursor-pointer'
             }`}
           >
-            <span>2. Sub IN (Bench)</span>
+            <span>2. Comes In</span>
             {selectedInPlayer && <Check size={13} className="text-emerald-400 shrink-0" />}
           </button>
         </div>
@@ -143,11 +143,11 @@ export function ImpactPlayerSubModal({
             <>
               {activePlayers.map((p) => {
                 const blockedReason = p.isAtCrease
-                  ? 'AT CREASE'
+                  ? 'BATTING NOW'
                   : p.isDismissed
                   ? 'OUT'
                   : p.isActiveMidOverBowler
-                  ? 'MID-OVER'
+                  ? 'BOWLING NOW'
                   : null;
                 const isBlocked = Boolean(blockedReason);
                 const isSelected = selectedOutPlayer === p.name;
@@ -303,7 +303,7 @@ export function ImpactPlayerSubModal({
             className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-xl disabled:opacity-30 disabled:cursor-not-allowed active:scale-95 transition-all"
           >
             <Zap size={14} className="text-slate-950" />
-            <span>Confirm & Activate Impact Sub</span>
+            <span>Swap Players Now</span>
           </button>
         </div>
       </div>
