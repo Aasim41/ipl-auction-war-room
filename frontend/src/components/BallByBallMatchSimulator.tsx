@@ -47,6 +47,11 @@ import { useCampaignStore } from '../store/useCampaignStore';
 import { getDetailedPlayerRole, isPlayerSpinner, isLeftHandedBatter, getEffectiveBattingSkill, getEffectiveBowlingSkill, calibrateT20Lineup } from '../lib/bowlerClassification';
 import { getTeamTheme } from '../data/teamThemes';
 import { ImpactPlayerSubModal } from './ImpactPlayerSubModal';
+import {
+  evaluateOpponentImpactSub,
+  applyImpactSubToMatchState,
+  resolveCreaseAfterBatterChoice,
+} from '../lib/matchSimulationHelpers';
 import { legalBallsToOversFloat, legalBallsToOversString } from '../lib/cricketMath';
 import MatchAnalyticsCharts, { computeInningsAnalyticsFromBalls } from './MatchAnalyticsCharts';
 import { useSwipeTabs, SwipeableTabPanel } from './SwipeableTabPanel';
@@ -475,6 +480,7 @@ export default function BallByBallMatchSimulator({
   const [showNextBatterModal, setShowNextBatterModal] = useState(false);
   const [dismissedBatterSlot, setDismissedBatterSlot] = useState<'striker' | 'nonStriker'>('striker');
   const [dismissedBatterName, setDismissedBatterName] = useState<string>('');
+  const [survivingBatterName, setSurvivingBatterName] = useState<string>('');
 
   const [showBowlerModal, setShowBowlerModal] = useState(false);
   const [bowlerSelectionRequired, setBowlerSelectionRequired] = useState(false);
@@ -495,7 +501,18 @@ export default function BallByBallMatchSimulator({
   // Strategic Impact Sub & Radar View Mode
   const [showImpactSubModal, setShowImpactSubModal] = useState(false);
   const [impactSubUsed, setImpactSubUsed] = useState(false);
+  const [rivalImpactSubUsed, setRivalImpactSubUsed] = useState(false);
   const [impactNotification, setImpactNotification] = useState<string | null>(null);
+  const [impactAnimOverlay, setImpactAnimOverlay] = useState<{
+    teamShort: string;
+    teamColor: string;
+    isUser: boolean;
+    outName: string;
+    inName: string;
+    inRole: string;
+    reason: string;
+  } | null>(null);
+  const impactAnimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [radarViewMode, setRadarViewMode] = useState<'field' | 'wagon'>('field');
   const [simControlMode, setSimControlMode] = useState<'ball_by_ball' | 'full_over'>('ball_by_ball');
   const [bowlerCurrentSpellOvers, setBowlerCurrentSpellOvers] = useState<number>(0);
@@ -538,6 +555,7 @@ export default function BallByBallMatchSimulator({
       window.removeEventListener('auctionxi_sound_change', handleSoundChange);
       if (ballAnimTimerRef.current) clearTimeout(ballAnimTimerRef.current);
       if (wicketModalTimerRef.current) clearTimeout(wicketModalTimerRef.current);
+      if (impactAnimTimerRef.current) clearTimeout(impactAnimTimerRef.current);
     };
   }, []);
 
@@ -676,6 +694,13 @@ export default function BallByBallMatchSimulator({
     setOpeningBattersConfirmed(false);
     setOpeningBowlersConfirmed(false);
     setIsFreeHit(false);
+    setImpactSubUsed(false);
+    setRivalImpactSubUsed(false);
+    setImpactNotification(null);
+    setImpactAnimOverlay(null);
+    setBowlerCurrentSpellOvers(0);
+    setSurvivingBatterName('');
+    setDismissedBatterName('');
     setMatchDone(false);
     setIsPlaying(false);
     setActiveTab('arena');
@@ -710,6 +735,8 @@ export default function BallByBallMatchSimulator({
         openingBowlersConfirmed,
         openingBattersConfirmed,
         bowlerSelectionRequired,
+        impactSubUsed,
+        rivalImpactSubUsed,
         battingTactic,
         bowlingTactic,
         matchDone,
@@ -776,6 +803,8 @@ export default function BallByBallMatchSimulator({
         setOpeningBowlersConfirmed(savedSim.openingBowlersConfirmed ?? true);
         setOpeningBattersConfirmed(savedSim.openingBattersConfirmed ?? true);
         setBowlerSelectionRequired(Boolean(savedSim.bowlerSelectionRequired));
+        setImpactSubUsed(Boolean(savedSim.impactSubUsed));
+        setRivalImpactSubUsed(Boolean(savedSim.rivalImpactSubUsed));
         setIsFreeHit(Boolean(savedSim.isFreeHit));
         setBattingTactic(savedSim.battingTactic || 'ROTATE');
         setBowlingTactic(savedSim.bowlingTactic || 'GOOD_LENGTH');
@@ -1142,14 +1171,16 @@ export default function BallByBallMatchSimulator({
       return;
     }
 
-    // Strict User Control: Never let an unselected bowler or quota-full bowler bowl when user is bowling
+    // Strict User Control: Never let an unselected bowler, consecutive bowler, or quota-full bowler bowl when user is bowling
     const currentBowlerCandidate = currentBowlSquad[currentBowlerIdx % (currentBowlSquad.length || 1)] || currentBowlSquad[0];
     const candidateOvsDone = getBowlerOversCount(activeInn.bowlingFigures, currentBowlerCandidate?.name || '');
+    const isPrevOverSameBowler = legalBallsBowled > 0 && lastBowlerIdx !== null && currentBowlerIdx === lastBowlerIdx;
     if (
       isUserBowling &&
       legalBallsBowled % 6 === 0 &&
-      (bowlerSelectionRequired || candidateOvsDone >= 4)
+      (bowlerSelectionRequired || candidateOvsDone >= 4 || isPrevOverSameBowler)
     ) {
+      setBowlerSelectionRequired(true);
       setShowBowlerModal(true);
       return;
     }
@@ -1548,7 +1579,8 @@ export default function BallByBallMatchSimulator({
     const shouldOpenNextBatterModal = Boolean(isWicket && newTotalWickets < 10 && isUserBatting && !isLastBallWktMatchDone);
 
     if (shouldOpenNextBatterModal) {
-      setDismissedBatterName(currentBatSquad[strikerIdx]?.name || 'Batter');
+      setDismissedBatterName(striker);
+      setSurvivingBatterName(nonStriker);
       setDismissedBatterSlot(overJustEnded ? 'nonStriker' : 'striker');
     }
 
@@ -1577,11 +1609,22 @@ export default function BallByBallMatchSimulator({
     setNonStrikerIdx(curNonStrikerIdx);
     setNextBatterIdx(curNextBatterIdx);
 
-    // Check End of Innings / Match
     const isTargetChased = currentInnings === 2 && chaseTarget !== null && newTotalRuns >= chaseTarget;
     const isAllOut = newTotalWickets >= 10;
     const isOversFinished = isLegalDelivery && nextLegalBalls >= 120;
     const inningsShouldEnd = isTargetChased || isAllOut || isOversFinished;
+
+    if (!inningsShouldEnd) {
+      runOpponentAutoImpactSub({
+        latestInn: updatedInnings,
+        batSquad: currentBatSquad,
+        bowlSquad: currentBowlSquad,
+        targetRuns: chaseTarget,
+        nextStrikerIdx: curStrikerIdx,
+        nextNonStrikerIdx: curNonStrikerIdx,
+        activeBowlerName: currentBowlSquad[currentBowlerIdx % (currentBowlSquad.length || 1)]?.name,
+      });
+    }
 
     if (wicketModalTimerRef.current) {
       clearTimeout(wicketModalTimerRef.current);
@@ -1623,6 +1666,9 @@ export default function BallByBallMatchSimulator({
       setBowlerSelectionRequired(false);
       setOpeningBowlersConfirmed(false);
       setOpeningBattersConfirmed(false);
+      setBowlerCurrentSpellOvers(0);
+      setSurvivingBatterName('');
+      setDismissedBatterName('');
       setIsPlaying(false);
       setEventBanner({
         text: 'INNINGS BREAK',
@@ -2155,55 +2201,110 @@ export default function BallByBallMatchSimulator({
     };
   };
 
-  const handleConfirmImpactSub = (outPlayerName: string, inPlayerName: string, inPlayerObj: any) => {
-    setImpactSubUsed(true);
-    setImpactNotification(`${formatPlayerInitial(inPlayerName)} IN FOR ${formatPlayerInitial(outPlayerName)}`);
+  const triggerImpactBanner = (payload: {
+    teamShort: string;
+    teamColor: string;
+    isUser: boolean;
+    outName: string;
+    inName: string;
+    inRole: string;
+    reason: string;
+  }) => {
+    setImpactNotification(
+      `${payload.teamShort}: ${formatPlayerInitial(payload.inName)} IN FOR ${formatPlayerInitial(payload.outName)}`
+    );
+    setImpactAnimOverlay(payload);
+    if (impactAnimTimerRef.current) clearTimeout(impactAnimTimerRef.current);
+    impactAnimTimerRef.current = setTimeout(() => {
+      setImpactAnimOverlay(null);
+    }, 3600);
     setTimeout(() => setImpactNotification(null), 6000);
+    gameAudio.playSirenSting();
+    gameAudio.playConfettiFanfare();
+    triggerGameHaptic('heavy');
+  };
 
-    // Update squads AND add Impact Sub to active batting/bowling scorecards so stats record properly!
-    const appendImpactToInn = (prevInn: InningsState | null): InningsState | null => {
-      if (!prevInn) return prevInn;
-      const hasBat = prevInn.battingScorecard.some(b => b.name === inPlayerObj.name);
-      const hasBowl = prevInn.bowlingFigures.some(bw => bw.name === inPlayerObj.name);
-      return {
-        ...prevInn,
-        battingScorecard: hasBat
-          ? prevInn.battingScorecard
-          : [
-              ...prevInn.battingScorecard,
-              {
-                name: inPlayerObj.name,
-                dismissal: 'not out',
-                runs: 0,
-                balls: 0,
-                fours: 0,
-                sixes: 0,
-                strikeRate: '0.0'
-              }
-            ],
-        bowlingFigures: hasBowl
-          ? prevInn.bowlingFigures
-          : [
-              ...prevInn.bowlingFigures,
-              {
-                name: inPlayerObj.name,
-                overs: '0.0',
-                maidens: 0,
-                runs: 0,
-                wickets: 0,
-                economy: '0.00'
-              }
-            ]
-      };
-    };
+  const runOpponentAutoImpactSub = (params: {
+    latestInn: InningsState;
+    batSquad: any[];
+    bowlSquad: any[];
+    targetRuns: number | null;
+    nextStrikerIdx: number;
+    nextNonStrikerIdx: number;
+    activeBowlerName?: string;
+  }) => {
+    if (rivalImpactSubUsed || !inn1 || !inn2) return;
+    const rivalBattingNow = !isUserBatting;
+    const rivalActiveXI = rivalBattingNow ? params.batSquad : params.bowlSquad;
+    const decision = evaluateOpponentImpactSub({
+      isOpponentBatting: rivalBattingNow,
+      activeXI: rivalActiveXI,
+      fullRivalSquad: rivalFranchise.squad2026 || [],
+      activeInn: params.latestInn,
+      currentInnings,
+      targetRuns: params.targetRuns,
+      strikerName: params.batSquad[params.nextStrikerIdx]?.name,
+      nonStrikerName: params.batSquad[params.nextNonStrikerIdx]?.name,
+      currentBowlerName: params.activeBowlerName,
+    });
+    if (!decision) return;
+    const applied = applyImpactSubToMatchState({
+      forUser: false,
+      aBatsFirst,
+      bat1Squad,
+      bowl1Squad,
+      inn1: currentInnings === 1 ? params.latestInn : inn1,
+      inn2: currentInnings === 2 ? params.latestInn : inn2,
+      outPlayerName: decision.outPlayer.name,
+      inPlayerObj: decision.inPlayer,
+    });
+    setBat1Squad(applied.nextBat1Squad);
+    setBowl1Squad(applied.nextBowl1Squad);
+    setInn1(applied.nextInn1);
+    setInn2(applied.nextInn2);
+    setRivalImpactSubUsed(true);
+    triggerImpactBanner({
+      teamShort: rivalFranchise.short,
+      teamColor: rivalFranchise.color,
+      isUser: false,
+      outName: decision.outPlayer.name,
+      inName: decision.inPlayer.name,
+      inRole: decision.inPlayer.role || 'Player',
+      reason: decision.reason,
+    });
+  };
 
-    if (aBatsFirst ? currentInnings === 1 : currentInnings === 2) {
-      setBat1Squad((prev) => prev.map((p) => (p.name === outPlayerName ? inPlayerObj : p)));
-      setInn1((prev) => appendImpactToInn(prev));
-    } else {
-      setBowl1Squad((prev) => prev.map((p) => (p.name === outPlayerName ? inPlayerObj : p)));
-      setInn2((prev) => appendImpactToInn(prev));
+  const handleConfirmImpactSub = (outPlayerName: string, inPlayerName: string, inPlayerObj: any) => {
+    if (!inn1 || !inn2 || impactSubUsed) return;
+    const userSquadNow = aBatsFirst ? bat1Squad : bowl1Squad;
+    const replacedIdx = userSquadNow.findIndex((p) => p.name === outPlayerName);
+    const applied = applyImpactSubToMatchState({
+      forUser: true,
+      aBatsFirst,
+      bat1Squad,
+      bowl1Squad,
+      inn1,
+      inn2,
+      outPlayerName,
+      inPlayerObj,
+    });
+    setBat1Squad(applied.nextBat1Squad);
+    setBowl1Squad(applied.nextBowl1Squad);
+    setInn1(applied.nextInn1);
+    setInn2(applied.nextInn2);
+    if (isUserBowling && replacedIdx !== -1 && replacedIdx === lastBowlerIdx) {
+      setLastBowlerIdx(null);
     }
+    setImpactSubUsed(true);
+    triggerImpactBanner({
+      teamShort: myFranchise.short,
+      teamColor: myFranchise.color,
+      isUser: true,
+      outName: outPlayerName,
+      inName: inPlayerName,
+      inRole: inPlayerObj?.role || 'Player',
+      reason: '12th Man Tactical Substitution',
+    });
   };
 
   // Simulate Over: Atomically bowls all remaining balls in current over
@@ -2221,11 +2322,13 @@ export default function BallByBallMatchSimulator({
 
     const legalBallsBowled = getInningsLegalBalls(activeInn);
     const curBowlerOvsDone = getBowlerOversCount(activeInn.bowlingFigures, bowler?.name || '');
+    const isPrevOverSameBowler = legalBallsBowled > 0 && lastBowlerIdx !== null && currentBowlerIdx === lastBowlerIdx;
     if (
       isUserBowling &&
       legalBallsBowled % 6 === 0 &&
-      (bowlerSelectionRequired || curBowlerOvsDone >= 4)
+      (bowlerSelectionRequired || curBowlerOvsDone >= 4 || isPrevOverSameBowler)
     ) {
+      setBowlerSelectionRequired(true);
       setShowBowlerModal(true);
       return;
     }
@@ -2249,6 +2352,9 @@ export default function BallByBallMatchSimulator({
     let overWktsLost = 0;
     let matchEnded = false;
     let inningsEnded = false;
+    let wicketPauseForNextBatter = false;
+    let dismissedBatterInOver = '';
+    let survivingBatterInOver = '';
     let lastOutcomeShotZone = null;
 
     const target = currentInnings === 2 ? (inn1.totalRuns + 1) : null;
@@ -2446,9 +2552,9 @@ export default function BallByBallMatchSimulator({
       }
 
       if (outcome.isWicket && isUserBatting && curTotalWickets < 10) {
-        setDismissedBatterName(strikerPlayer);
-        setDismissedBatterSlot('striker');
-        setShowNextBatterModal(true);
+        wicketPauseForNextBatter = true;
+        dismissedBatterInOver = strikerPlayer;
+        survivingBatterInOver = nonStrikerPlayer;
         break; // Pause full-over simulation at wicket so user selects next batter
       }
     }
@@ -2456,7 +2562,8 @@ export default function BallByBallMatchSimulator({
     setIsFreeHit(curFreeHit);
 
     let nextBowlerIdx = currentBowlerIdx;
-    if (!matchEnded && !inningsEnded && curLegalBalls % 6 === 0) {
+    const overEndedAfterLoop = !matchEnded && !inningsEnded && curLegalBalls % 6 === 0 && curLegalBalls > legalBallsBowled;
+    if (overEndedAfterLoop) {
       const tmp = curStrikerIdx;
       curStrikerIdx = curNonStrikerIdx;
       curNonStrikerIdx = tmp;
@@ -2483,6 +2590,13 @@ export default function BallByBallMatchSimulator({
         setBowlerCurrentSpellOvers(nextOvsDone + 1);
         setBowlerSelectionRequired(false);
       }
+    }
+
+    if (wicketPauseForNextBatter && !matchEnded && !inningsEnded) {
+      setDismissedBatterName(dismissedBatterInOver);
+      setSurvivingBatterName(survivingBatterInOver);
+      setDismissedBatterSlot(overEndedAfterLoop ? 'nonStriker' : 'striker');
+      setShowNextBatterModal(true);
     }
 
     // Safety Assertions: ensure dismissed player is NEVER at crease if wickets < 10
@@ -2528,6 +2642,19 @@ export default function BallByBallMatchSimulator({
       setInn1(updatedInn);
     } else {
       setInn2(updatedInn);
+    }
+
+    // Opponent AI Automatic Impact Player Sub after Full Over
+    if (!matchEnded && !inningsEnded) {
+      runOpponentAutoImpactSub({
+        latestInn: updatedInn,
+        batSquad: currentBatSquad,
+        bowlSquad: currentBowlSquad,
+        targetRuns: target,
+        nextStrikerIdx: curStrikerIdx,
+        nextNonStrikerIdx: curNonStrikerIdx,
+        activeBowlerName: currentBowlSquad[nextBowlerIdx % (currentBowlSquad.length || 1)]?.name,
+      });
     }
 
     if (overWktsLost > 0) {
@@ -2873,6 +3000,49 @@ export default function BallByBallMatchSimulator({
           <div className="bg-gradient-to-r from-amber-500/20 via-slate-900 to-amber-500/20 border-b border-amber-500/30 px-3 py-1 text-center text-[10px] font-mono text-amber-300 font-bold flex items-center justify-center gap-1.5 shrink-0 animate-fadeIn">
             <Sparkles size={12} className="text-amber-400" />
             <span>{resumedBanner}</span>
+          </div>
+        )}
+
+        {/* Broadcast Animated Impact Player Substitution Card (User & AI) */}
+        {impactAnimOverlay && (
+          <div className="pointer-events-none fixed inset-x-0 top-16 z-[1100] flex justify-center px-3">
+            <div
+              style={{ borderColor: impactAnimOverlay.teamColor || '#f59e0b' }}
+              className="w-full max-w-md rounded-2xl bg-slate-950/95 border-2 p-3 shadow-2xl animate-impact-banner"
+            >
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="px-2 py-0.5 rounded-md text-[10px] font-black text-white uppercase tracking-wider"
+                    style={{ backgroundColor: impactAnimOverlay.teamColor || '#f59e0b' }}
+                  >
+                    {impactAnimOverlay.teamShort}
+                  </span>
+                  <span className="text-[11px] font-black text-amber-300 uppercase tracking-wider flex items-center gap-1">
+                    <Zap size={13} className="text-amber-400" /> IMPACT PLAYER ACTIVATED
+                  </span>
+                </div>
+                <span className="text-[9px] font-mono text-gray-300 uppercase">
+                  {impactAnimOverlay.isUser ? 'YOUR XI' : 'AI SUB'}
+                </span>
+              </div>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-2 text-xs">
+                <div className="p-2 rounded-xl bg-rose-500/15 border border-rose-500/35 animate-impact-out min-w-0">
+                  <span className="text-[8.5px] font-mono font-bold text-rose-400 uppercase block">OUT</span>
+                  <strong className="text-white truncate block">{formatPlayerInitial(impactAnimOverlay.outName)}</strong>
+                </div>
+                <ArrowRight size={18} className="text-amber-400 shrink-0 animate-pulse" />
+                <div className="p-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 animate-impact-in min-w-0 text-right">
+                  <span className="text-[8.5px] font-mono font-bold text-emerald-300 uppercase block">
+                    IN • {impactAnimOverlay.inRole}
+                  </span>
+                  <strong className="text-emerald-200 truncate block">{formatPlayerInitial(impactAnimOverlay.inName)}</strong>
+                </div>
+              </div>
+              <div className="mt-1.5 text-[10px] font-mono text-amber-200/90 text-center">
+                {impactAnimOverlay.reason}
+              </div>
+            </div>
           </div>
         )}
 
@@ -4149,18 +4319,27 @@ export default function BallByBallMatchSimulator({
                 )
               )}
 
-              {/* Call Strategic Impact Sub (Unrestricted User Control) */}
+              {/* Call Strategic Impact Sub (User Team Only • 1 Per Match) */}
               {!matchDone && (
                 <div className="pt-1 border-t border-white/10">
                   <button
+                    disabled={impactSubUsed}
                     onClick={() => {
                       triggerGameHaptic('light');
                       setShowImpactSubModal(true);
                     }}
-                    className="w-full py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 shadow-sm"
+                    className={`w-full py-2 px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                      impactSubUsed
+                        ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 cursor-not-allowed opacity-75'
+                        : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-400/40 cursor-pointer active:scale-95 shadow-sm'
+                    }`}
                   >
-                    <Zap size={14} className="text-amber-400" />
-                    <span>Call Strategic Impact Player Sub (12th Man)</span>
+                    <Zap size={14} className={impactSubUsed ? 'text-emerald-400' : 'text-amber-400'} />
+                    <span>
+                      {impactSubUsed
+                        ? `${myFranchise.short} Impact Player Activated`
+                        : `Call ${myFranchise.short} Impact Player Sub (12th Man)`}
+                    </span>
                   </button>
                 </div>
               )}
@@ -4590,12 +4769,14 @@ export default function BallByBallMatchSimulator({
                   </p>
                 </div>
               </div>
-              <button
-                onClick={() => setShowBowlerModal(false)}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
-              >
-                <X size={15} />
-              </button>
+              {!bowlerSelectionRequired && (
+                <button
+                  onClick={() => setShowBowlerModal(false)}
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white flex items-center justify-center cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-2 py-3 pr-1">
@@ -4679,10 +4860,15 @@ export default function BallByBallMatchSimulator({
 
             <div className="pt-3 border-t border-white/10 shrink-0 flex justify-end">
               <button
+                disabled={bowlerSelectionRequired}
                 onClick={() => setShowBowlerModal(false)}
-                className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase cursor-pointer"
+                className={`px-5 py-2 rounded-xl font-bold text-xs uppercase ${
+                  bowlerSelectionRequired
+                    ? 'bg-slate-800/60 text-slate-400 cursor-not-allowed'
+                    : 'bg-slate-800 hover:bg-slate-700 text-white cursor-pointer'
+                }`}
               >
-                Close
+                {bowlerSelectionRequired ? 'Select a Bowler Above' : 'Close'}
               </button>
             </div>
           </div>
@@ -4810,8 +4996,11 @@ export default function BallByBallMatchSimulator({
               {currentBatSquad.slice(0, 11).map((p, pIdx) => {
                 const bScore = activeInnings.battingScorecard.find(b => b.name === p.name);
                 const isOut = isBatterDismissed(p.name, activeInnings) || p.name === dismissedBatterName;
-                const isCurrentlyBatting = dismissedBatterSlot === 'striker' ? (pIdx === nonStrikerIdx) : (pIdx === strikerIdx);
-                const isSelected = !isOut && (dismissedBatterSlot === 'striker' ? (pIdx === strikerIdx) : (pIdx === nonStrikerIdx));
+                const isSurvivingCrease = survivingBatterName
+                  ? p.name === survivingBatterName
+                  : (dismissedBatterSlot === 'striker' ? pIdx === nonStrikerIdx : pIdx === strikerIdx);
+                const isCurrentlyBatting = isSurvivingCrease;
+                const isSelected = !isOut && !isCurrentlyBatting && (dismissedBatterSlot === 'striker' ? (pIdx === strikerIdx) : (pIdx === nonStrikerIdx));
                 const isAvailable = !isOut && !isCurrentlyBatting;
 
                 return (
@@ -4819,13 +5008,18 @@ export default function BallByBallMatchSimulator({
                     key={p.player_id || pIdx}
                     disabled={!isAvailable}
                     onClick={() => {
-                      if (dismissedBatterSlot === 'striker') {
-                        setStrikerIdx(pIdx);
-                      } else {
-                        setNonStrikerIdx(pIdx);
-                      }
+                      const nextCrease = resolveCreaseAfterBatterChoice({
+                        batSquad: currentBatSquad,
+                        chosenIdx: pIdx,
+                        dismissedSlot: dismissedBatterSlot,
+                        survivingBatterName,
+                        currentStrikerIdx: strikerIdx,
+                        currentNonStrikerIdx: nonStrikerIdx,
+                      });
+                      setStrikerIdx(nextCrease.strikerIdx);
+                      setNonStrikerIdx(nextCrease.nonStrikerIdx);
                       // Move incoming batter directly below already-batted rows on Scorecard so walk-out order matches!
-                      const activePartnerName =
+                      const activePartnerName = survivingBatterName ||
                         currentBatSquad[dismissedBatterSlot === 'striker' ? nonStrikerIdx : strikerIdx]?.name;
                       const chosenName = p.name;
                       const reorderCard = (innObj: InningsState | null): InningsState | null => {
@@ -4901,16 +5095,36 @@ export default function BallByBallMatchSimulator({
             <div className="pt-3 border-t border-white/10 shrink-0 flex justify-end">
               <button
                 onClick={() => {
-                  // Safety: If current slot points to an out batter, auto-select first available not-out batter
+                  const partnerIdx = survivingBatterName
+                    ? currentBatSquad.findIndex((c, idx) => idx < 11 && c.name === survivingBatterName)
+                    : (dismissedBatterSlot === 'striker' ? nonStrikerIdx : strikerIdx);
                   const currentSlotIdx = dismissedBatterSlot === 'striker' ? strikerIdx : nonStrikerIdx;
                   const currentSlotPlayer = currentBatSquad[currentSlotIdx];
-                  if (!currentSlotPlayer || isBatterDismissed(currentSlotPlayer.name, activeInnings) || currentSlotPlayer.name === dismissedBatterName) {
-                    const fallbackIdx = currentBatSquad.findIndex((cand, cIdx) => 
-                      !isBatterDismissed(cand.name, activeInnings) && cand.name !== dismissedBatterName && cIdx !== (dismissedBatterSlot === 'striker' ? nonStrikerIdx : strikerIdx) && cIdx < 11
+                  if (
+                    !currentSlotPlayer ||
+                    isBatterDismissed(currentSlotPlayer.name, activeInnings) ||
+                    currentSlotPlayer.name === dismissedBatterName ||
+                    currentSlotIdx === partnerIdx
+                  ) {
+                    const fallbackIdx = currentBatSquad.findIndex(
+                      (cand, cIdx) =>
+                        cIdx < 11 &&
+                        !isBatterDismissed(cand.name, activeInnings) &&
+                        cand.name !== dismissedBatterName &&
+                        cand.name !== survivingBatterName &&
+                        cIdx !== partnerIdx
                     );
                     if (fallbackIdx !== -1) {
-                      if (dismissedBatterSlot === 'striker') setStrikerIdx(fallbackIdx);
-                      else setNonStrikerIdx(fallbackIdx);
+                      const nextCrease = resolveCreaseAfterBatterChoice({
+                        batSquad: currentBatSquad,
+                        chosenIdx: fallbackIdx,
+                        dismissedSlot: dismissedBatterSlot,
+                        survivingBatterName,
+                        currentStrikerIdx: strikerIdx,
+                        currentNonStrikerIdx: nonStrikerIdx,
+                      });
+                      setStrikerIdx(nextCrease.strikerIdx);
+                      setNonStrikerIdx(nextCrease.nonStrikerIdx);
                       setNextBatterIdx(prev => Math.max(prev, fallbackIdx + 1));
                     }
                   }
@@ -5249,26 +5463,52 @@ export default function BallByBallMatchSimulator({
         </div>
       )}
 
-      {/* Strategic Impact Player Modal */}
-      <ImpactPlayerSubModal
-        isOpen={showImpactSubModal}
-        onClose={() => setShowImpactSubModal(false)}
-        onConfirmSub={handleConfirmImpactSub}
-        activePlayers={
-          ((aBatsFirst ? currentInnings === 1 : currentInnings === 2)
-            ? bat1Squad
-            : bowl1Squad
-          ).map((p) => ({ name: p.name, role: p.role }))
-        }
-        benchPlayers={(mySquad || []).filter(
-          (p) =>
-            !((aBatsFirst ? currentInnings === 1 : currentInnings === 2)
-              ? bat1Squad
-              : bowl1Squad
-            ).some((b) => b.name === p.name)
-        )}
-        teamColor={myFranchise.color}
-      />
+      {/* Strategic Impact Player Modal (Strictly User's Team Only: Step 1 Sub OUT -> Step 2 Sub IN) */}
+      {(() => {
+        const userActiveSquad = (aBatsFirst ? bat1Squad : bowl1Squad).slice(0, 11);
+        const userBattingInn = aBatsFirst ? inn1 : inn2;
+        const userBowlingInn = aBatsFirst ? inn2 : inn1;
+        const legalNow = getInningsLegalBalls(activeInnings);
+        const activeBowlerNameNow = isUserBowling ? bowlerPlayer?.name : undefined;
+
+        const mappedActive = userActiveSquad.map((p) => {
+          const batRow = userBattingInn?.battingScorecard?.find((b) => b.name === p.name);
+          const bowlRow = userBowlingInn?.bowlingFigures?.find((bw) => bw.name === p.name);
+          const atCreaseNow =
+            isUserBatting && (p.name === strikerPlayer?.name || p.name === nonStrikerPlayer?.name);
+          const dismissedNow = isBatterDismissed(p.name, userBattingInn);
+          const midOverNow = isUserBowling && legalNow % 6 !== 0 && p.name === activeBowlerNameNow;
+
+          return {
+            name: p.name,
+            role: p.role,
+            is_overseas: p.is_overseas,
+            runs: batRow?.runs,
+            overs: bowlRow?.overs,
+            isAtCrease: atCreaseNow,
+            isDismissed: dismissedNow,
+            isActiveMidOverBowler: midOverNow,
+          };
+        });
+
+        const userBench = (mySquad || []).filter(
+          (p) => !userActiveSquad.some((activeP) => activeP.name === p.name)
+        );
+        const preferredImpactId = isUserBatting ? batFirstImpactId : bowlFirstImpactId;
+
+        return (
+          <ImpactPlayerSubModal
+            isOpen={showImpactSubModal}
+            onClose={() => setShowImpactSubModal(false)}
+            onConfirmSub={handleConfirmImpactSub}
+            activePlayers={mappedActive}
+            benchPlayers={userBench}
+            preferredImpactId={preferredImpactId}
+            teamShort={myFranchise.short}
+            teamColor={myFranchise.color}
+          />
+        );
+      })()}
 
       </div>
     </div>,

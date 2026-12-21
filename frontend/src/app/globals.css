@@ -516,3 +516,36 @@ body::before {
   animation: tab-slide-prev 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* ─── Impact Player Substitution Broadcast Animations ─── */
+@keyframes impact-banner-pop {
+  0% { opacity: 0; transform: translate3d(0, -18px, 0) scale(0.94); }
+  20% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.02); }
+  85% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.98); }
+}
+
+@keyframes impact-player-out {
+  0% { opacity: 1; transform: translate3d(0, 0, 0); }
+  45% { opacity: 0.9; transform: translate3d(-6px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes impact-player-in {
+  0% { opacity: 0; transform: translate3d(22px, 0, 0) scale(0.92); }
+  55% { opacity: 1; transform: translate3d(-2px, 0, 0) scale(1.03); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.animate-impact-banner {
+  animation: impact-banner-pop 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-impact-out {
+  animation: impact-player-out 0.7s ease-out forwards;
+}
+
+.animate-impact-in {
+  animation: impact-player-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+
