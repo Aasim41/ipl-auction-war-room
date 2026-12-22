@@ -148,6 +148,9 @@ export async function triggerInstantSampleNotification(customTitle?: string, cus
             id,
             schedule: { at: new Date(Date.now() + 1000) },
             channelId: 'ipl_alerts',
+            smallIcon: 'ic_stat_ipl_manager',
+            largeIcon: 'ic_notif_ipl_manager',
+            iconColor: '#f59e0b',
             sound: 'beep.wav',
             actionTypeId: '',
             extra: null,
@@ -157,7 +160,7 @@ export async function triggerInstantSampleNotification(customTitle?: string, cus
       return { status: 'scheduled_native', title, body };
     } else if (typeof window !== 'undefined' && 'Notification' in window) {
       if (granted || Notification.permission === 'granted') {
-        new Notification(title, { body, icon: '/icon.png' });
+        new Notification(title, { body, icon: '/icon.png', badge: '/icon-192.png' });
         return { status: 'triggered_web', title, body };
       }
     }
@@ -221,6 +224,9 @@ export async function scheduleRandomDailyNotifications(): Promise<boolean> {
           id: 5000 + idx,
           channelId: 'ipl_alerts',
           schedule: { at: scheduledTime },
+          smallIcon: 'ic_stat_ipl_manager',
+          largeIcon: 'ic_notif_ipl_manager',
+          iconColor: '#f59e0b',
           sound: 'beep.wav',
         };
       });
