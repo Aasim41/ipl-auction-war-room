@@ -2052,7 +2052,7 @@ export const IPL_FRANCHISES: Record<string, FranchiseData> = {
     emoji: '👑',
     titles: 'Inaugural Champions • Halla Bol',
     totalPurse: 125.0,
-    retainedSpend2026: 130.05,
+    retainedSpend2026: 129.05,
     miniAuctionPurse2026: 5.0,
     stadiumName: 'Sawai Mansingh Stadium',
     stadiumCity: 'Jaipur',
@@ -2154,16 +2154,6 @@ export const IPL_FRANCHISES: Record<string, FranchiseData> = {
         price: 1.0,
         Power_Index: 81.0,
         statsSummary: "Power Finisher, Lightning Wicketkeeper & Quick Off-Spin Option"
-      },
-      {
-        player_id: 'rr_10',
-        name: 'Dasun Shanaka',
-        role: 'AR',
-        nationality: 'Overseas',
-        is_overseas: true,
-        price: 1.0,
-        Power_Index: 80.0,
-        statsSummary: "Sri Lankan T20 Captain • Death Overs Six-Hitter & Seam Bowler"
       },
       {
         player_id: 'rr_11',
@@ -3144,6 +3134,7 @@ export function generateDynamicAuctionPool(
   })
 
   // 2. Multi-Franchise AI Retention/Release Simulation for ALL 9 RIVALS
+  // Reuses existing is_released entries on rival squads so refreshing /auction never releases extra players!
   Object.entries(IPL_FRANCHISES).forEach(([teamKey, franchise]) => {
     if (teamKey === normUserTeam) return // skip user franchise
 
@@ -3151,23 +3142,31 @@ export function generateDynamicAuctionPool(
       ? rivalTeamsData[teamKey].squad
       : franchise.squad2026
 
-    const releaseCandidates = currentRivalSquad
-      .filter((p: any) => {
-        const cleanName = p.name.trim().toLowerCase()
-        if (UNTOUCHABLE_MARQUEE_NAMES.has(cleanName)) return false
-        if (tradedNames.has(cleanName)) return false
-        if (userActiveNames.has(cleanName)) return false
-        return true
-      })
-      .sort((a: any, b: any) => {
-        const scoreA = (a.Power_Index || 78) - (a.price > 5 ? 5 : 0)
-        const scoreB = (b.Power_Index || 78) - (b.price > 5 ? 5 : 0)
-        return scoreA - scoreB
-      })
-      .slice(0, 3)
+    const alreadyReleased = currentRivalSquad.filter((p: any) => p.is_released)
+    const activeRivalSquad = currentRivalSquad.filter((p: any) => !p.is_released)
+    const maxFreshReleases = Math.min(3, Math.max(0, activeRivalSquad.length - 18))
+
+    const releaseCandidates = alreadyReleased.length > 0
+      ? alreadyReleased.slice(0, 3)
+      : activeRivalSquad
+          .filter((p: any) => {
+            const cleanName = p.name.trim().toLowerCase()
+            if (UNTOUCHABLE_MARQUEE_NAMES.has(cleanName)) return false
+            if (tradedNames.has(cleanName)) return false
+            if (userActiveNames.has(cleanName)) return false
+            return true
+          })
+          .sort((a: any, b: any) => {
+            const scoreA = (a.Power_Index || 78) - (a.price > 5 ? 5 : 0)
+            const scoreB = (b.Power_Index || 78) - (b.price > 5 ? 5 : 0)
+            return scoreA - scoreB
+          })
+          .slice(0, maxFreshReleases)
 
     releaseCandidates.forEach((rp: any, idx: number) => {
-      if (pool.some((p) => p.name.trim().toLowerCase() === rp.name.trim().toLowerCase())) return
+      const cleanName = rp.name.trim().toLowerCase()
+      if (userActiveNames.has(cleanName) || tradedNames.has(cleanName)) return
+      if (pool.some((p) => p.name.trim().toLowerCase() === cleanName)) return
 
       pool.push({
         id: `ai_${teamKey}_${idx + 1}`,

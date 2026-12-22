@@ -100,7 +100,6 @@ export async function setupNotificationChannels(): Promise<void> {
         lights: true,
         lightColor: '#f59e0b',
       });
-      console.log('IPL notification channel created successfully.');
     } catch (err) {
       console.warn('Channel creation error (may already exist):', err);
     }
@@ -206,8 +205,12 @@ export async function scheduleRandomDailyNotifications(): Promise<boolean> {
         Math.floor(Math.random() * 480) + 4200,  // 70 - 78 hours
       ];
 
-      // Shuffle pool so notifications are varied
-      const shuffledPool = [...IPL_NOTIFICATION_POOL].sort(() => 0.5 - Math.random());
+      // Fisher–Yates shuffle so notifications are uniformly varied
+      const shuffledPool = [...IPL_NOTIFICATION_POOL];
+      for (let i = shuffledPool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledPool[i], shuffledPool[j]] = [shuffledPool[j], shuffledPool[i]];
+      }
 
       const notificationsToSchedule = intervalsMinutes.map((mins, idx) => {
         const item = shuffledPool[idx % shuffledPool.length];
@@ -223,10 +226,8 @@ export async function scheduleRandomDailyNotifications(): Promise<boolean> {
       });
 
       await LocalNotifications.schedule({ notifications: notificationsToSchedule });
-      console.log(`[NotificationService] Scheduled ${notificationsToSchedule.length} random IPL notifications over the next 72 hours!`);
       return true;
     } else {
-      console.log('[NotificationService] Running on web. Local notifications active.');
       return true;
     }
   } catch (err) {

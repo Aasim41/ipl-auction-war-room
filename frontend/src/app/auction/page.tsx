@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { 
   Gavel, 
@@ -122,7 +122,12 @@ export default function MiniAuctionPage() {
     rulesSatisfied: boolean
   } | null>(null)
 
-  // Initialize Dynamic Auction Pool once per campaign
+  // Refs to keep latest handlers accessible inside effects without ordering/stale-closure bugs
+  const handleSoldRef = useRef<() => void>(() => {})
+  const handleNextPlayerRef = useRef<() => void>(() => {})
+  const handleFinishAuctionRef = useRef<() => void>(() => {})
+
+  // Initialize Dynamic Auction Pool once per campaign and sync rival AI releases out of active rival squads
   const poolInitializedRef = useRef<string | null>(null)
   useEffect(() => {
     if (!campaign) return
@@ -130,18 +135,79 @@ export default function MiniAuctionPage() {
     poolInitializedRef.current = campaign.id
 
     const pool = generateDynamicAuctionPool(
-      campaign.teamId, 
+      campaign.teamId,
       campaign.releasedStars || [],
       campaign.squad,
       campaign.rivalTeamsData,
       campaign.tradedHistory,
       campaign.mode === 'scratch_inception'
     )
-    setAuctionPool(pool)
-    if (pool.length > 0) {
-      setCurrentBid(pool[0].basePrice)
+
+    // For standard campaigns, mark AI-released rival players as is_released on their former squad once
+    // and refund their retained price so they cannot appear on both a squad and the auction block.
+    if (campaign.mode !== 'scratch_inception') {
+      const updatedRivals: Record<string, { remainingPurse: number; squad: CampaignPlayer[] }> = {}
+      let rivalsChanged = false
+
+      const releasedByTeam = new Map<string, Set<string>>()
+      pool.forEach((p) => {
+        const match = /^ai_([a-z]+)_\d+$/.exec(p.id)
+        if (match) {
+          const teamKey = match[1]
+          if (!releasedByTeam.has(teamKey)) releasedByTeam.set(teamKey, new Set())
+          releasedByTeam.get(teamKey)!.add(p.name.trim().toLowerCase())
+        }
+      })
+
+      BOT_TEAMS.forEach((tk) => {
+        if (tk === campaign.teamId) return
+        const existing = campaign.rivalTeamsData?.[tk]
+        const baseSquad: CampaignPlayer[] = existing?.squad?.length
+          ? existing.squad
+          : (getFranchise(tk)?.squad2026 || []).map((p, idx) => ({
+              ...p,
+              player_id: p.player_id || `${tk}_${idx + 1}`,
+              currentPrice: p.price,
+              is_retained: p.is_retained ?? true,
+              is_released: false
+            }))
+        let purse = existing?.remainingPurse ?? (getFranchise(tk)?.miniAuctionPurse2026 || 15.0)
+        const releaseNames = releasedByTeam.get(tk)
+
+        if (releaseNames && releaseNames.size > 0) {
+          let teamMutated = false
+          const nextSquad = baseSquad.map((p) => {
+            if (!p.is_released && releaseNames.has(p.name.trim().toLowerCase())) {
+              teamMutated = true
+              purse = Math.round((purse + (p.currentPrice ?? p.price ?? 0)) * 100) / 100
+              return { ...p, is_released: true }
+            }
+            return p
+          })
+          if (teamMutated) {
+            rivalsChanged = true
+            updatedRivals[tk] = { remainingPurse: purse, squad: nextSquad }
+          } else if (existing) {
+            updatedRivals[tk] = existing
+          }
+        } else if (existing) {
+          updatedRivals[tk] = existing
+        }
+      })
+
+      if (rivalsChanged) {
+        updateRivalTeamsData(updatedRivals)
+      }
     }
-    setSelectedFranchiseView(campaign.teamId)
+
+    const initTimer = setTimeout(() => {
+      setAuctionPool(pool)
+      if (pool.length > 0) {
+        setCurrentBid(pool[0].basePrice)
+      }
+      setSelectedFranchiseView(campaign.teamId)
+    }, 0)
+    return () => clearTimeout(initTimer)
   }, [campaign?.id])
 
   const currentPlayer = auctionPool[currentIndex]
@@ -164,24 +230,28 @@ export default function MiniAuctionPage() {
     return () => clearInterval(interval)
   }, [gavelPhase, currentPlayer?.id, isAutoSimulating])
 
-  // Gavel countdown phase transitions: runs purely in useEffect when timer reaches 0
+  // Gavel countdown phase transitions: runs asynchronously when timer reaches 0
   useEffect(() => {
     if (timer > 0 || !currentPlayer || gavelPhase === 'sold' || isAutoSimulating) return
 
-    if (gavelPhase === 'bidding') {
-      gameAudio.playAuctionGavel(false)
-      setGavelPhase('going_once')
-      setTimer(3)
-    } else if (gavelPhase === 'going_once') {
-      gameAudio.playAuctionGavel(false)
-      setGavelPhase('going_twice')
-      setTimer(3)
-    } else if (gavelPhase === 'going_twice') {
-      gameAudio.playAuctionGavel(true)
-      triggerGameHaptic('gavel')
-      setGavelPhase('sold')
-      handleSold()
-    }
+    const phaseTimeout = setTimeout(() => {
+      if (gavelPhase === 'bidding') {
+        gameAudio.playAuctionGavel(false)
+        setGavelPhase('going_once')
+        setTimer(3)
+      } else if (gavelPhase === 'going_once') {
+        gameAudio.playAuctionGavel(false)
+        setGavelPhase('going_twice')
+        setTimer(3)
+      } else if (gavelPhase === 'going_twice') {
+        gameAudio.playAuctionGavel(true)
+        triggerGameHaptic('gavel')
+        setGavelPhase('sold')
+        handleSoldRef.current()
+      }
+    }, 0)
+
+    return () => clearTimeout(phaseTimeout)
   }, [timer, gavelPhase, currentPlayer?.id, isAutoSimulating])
 
   // Dynamic live purse & squad inspection across all 10 franchises
@@ -194,7 +264,7 @@ export default function MiniAuctionPage() {
   const getTeamSquad = (teamId: string): CampaignPlayer[] => {
     if (!campaign) return []
     if (teamId === campaign.teamId) return campaign.squad.filter((p) => !p.is_released)
-    return (
+    const rawRivalSquad =
       campaign.rivalTeamsData?.[teamId]?.squad ??
       (getFranchise(teamId)?.squad2026 || []).map((p, idx) => ({
         ...p,
@@ -203,7 +273,7 @@ export default function MiniAuctionPage() {
         is_retained: p.is_retained ?? true,
         is_released: false
       }))
-    )
+    return rawRivalSquad.filter((p) => !p.is_released)
   }
 
   // Strict BCCI Budget & Roster Compliance Validator
@@ -357,13 +427,20 @@ export default function MiniAuctionPage() {
     setNextLotCountdown(3)
   }
 
+  // Keep handleSoldRef synced with latest closure
+  useEffect(() => {
+    handleSoldRef.current = handleSold
+  })
+
   // Automatic transition countdown to next lot
   useEffect(() => {
     if (nextLotCountdown === null) return
     if (nextLotCountdown <= 0) {
-      setNextLotCountdown(null)
-      handleNextPlayer()
-      return
+      const t = setTimeout(() => {
+        setNextLotCountdown(null)
+        handleNextPlayerRef.current()
+      }, 0)
+      return () => clearTimeout(t)
     }
     const t = setTimeout(() => {
       setNextLotCountdown((prev) => (prev !== null ? prev - 1 : null))
@@ -450,9 +527,13 @@ export default function MiniAuctionPage() {
       setTimer(10)
       setGavelPhase('bidding')
     } else {
-      handleFinishAuction()
+      handleFinishAuctionRef.current()
     }
   }
+
+  useEffect(() => {
+    handleNextPlayerRef.current = handleNextPlayer
+  })
 
   // User Skip Feature: Instantly simulate rivalry AI bidding for current player and advance
   const [skipNotification, setSkipNotification] = useState<{
@@ -611,6 +692,10 @@ export default function MiniAuctionPage() {
     router.push('/playing-xi')
   }
 
+  useEffect(() => {
+    handleFinishAuctionRef.current = handleFinishAuction
+  })
+
   // AI Auto-Draft / Auto-Auction Simulation Algorithm based on User's Squad Requirements
   const handleAIAutoCompleteAuction = () => {
     if (!campaign || auctionPool.length === 0) return
@@ -622,7 +707,7 @@ export default function MiniAuctionPage() {
 
     setTimeout(() => {
       let currentPurse = campaign.remainingPurse
-      let simSquad = [...campaign.squad.filter((p) => !p.is_released)]
+      const simSquad = [...campaign.squad.filter((p) => !p.is_released)]
       let simOverseas = simSquad.filter((p) => p.is_overseas).length
       let simWk = simSquad.filter((p) => p.role === 'WK').length
       let simBowl = simSquad.filter((p) => p.role === 'BOWL').length
@@ -738,6 +823,13 @@ export default function MiniAuctionPage() {
 
           if (eligibleBots.length > 0) {
             const winningBot = eligibleBots[Math.floor(Math.random() * eligibleBots.length)]
+            const pNameLower = p.name.trim().toLowerCase()
+            // Remove any prior copy of this player from all rival squads before adding to winner
+            Object.keys(simRivals).forEach((tk) => {
+              simRivals[tk].squad = simRivals[tk].squad.filter(
+                (sp) => sp.player_id !== p.id && sp.name.trim().toLowerCase() !== pNameLower
+              )
+            })
             const rData = simRivals[winningBot]
             rData.remainingPurse = Math.round((rData.remainingPurse - estimatedPrice) * 100) / 100
             const campaignPlayer: CampaignPlayer = {
@@ -816,11 +908,11 @@ export default function MiniAuctionPage() {
     return map
   }, [soldLog])
 
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  )
 
   if (!mounted) {
     return <div className="min-h-screen bg-slate-950" />

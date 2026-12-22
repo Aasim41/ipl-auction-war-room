@@ -112,6 +112,38 @@ export function generateTournamentSchedule(myTeamId: string): TournamentFixture[
     rotating = [rotating[rotating.length - 1], ...rotating.slice(0, rotating.length - 1)];
   }
 
+  // Orient the 4 non-rematch rounds (rounds[5..8], a 4-regular graph) via Eulerian traversal
+  // so every team plays exactly 2 Home and 2 Away in rounds[5..8].
+  // Combined with rounds[0..4] + reversed rounds[0..4] (5H/5A each), every team finishes with exactly 7H/7A!
+  const adj: Record<string, Array<{ neighbor: string; rIdx: number; pIdx: number; edgeId: number }>> = {};
+  ALL_TEAM_IDS.forEach((t) => { adj[t] = []; });
+  let edgeCounter = 0;
+  for (let r = 5; r < 9; r++) {
+    rounds[r].forEach(([u, v], pIdx) => {
+      const edgeId = edgeCounter++;
+      adj[u].push({ neighbor: v, rIdx: r, pIdx, edgeId });
+      adj[v].push({ neighbor: u, rIdx: r, pIdx, edgeId });
+    });
+  }
+  const usedEdge = new Set<number>();
+  const orientEdge = (u: string, v: string, rIdx: number, pIdx: number) => {
+    rounds[rIdx][pIdx] = [u, v];
+  };
+  for (const start of ALL_TEAM_IDS) {
+    const stack: string[] = [start];
+    while (stack.length > 0) {
+      const u = stack[stack.length - 1];
+      const next = adj[u].find((e) => !usedEdge.has(e.edgeId));
+      if (next) {
+        usedEdge.add(next.edgeId);
+        orientEdge(u, next.neighbor, next.rIdx, next.pIdx);
+        stack.push(next.neighbor);
+      } else {
+        stack.pop();
+      }
+    }
+  }
+
   // Rounds 10 to 14 (5 more rounds): rematch pairings with reversed home/away
   for (let r = 0; r < 5; r++) {
     const reversePairs: Array<[string, string]> = rounds[r].map(([a, b]) => [b, a]);

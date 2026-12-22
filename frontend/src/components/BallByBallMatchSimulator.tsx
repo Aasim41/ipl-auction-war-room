@@ -1695,7 +1695,7 @@ export default function BallByBallMatchSimulator({
       userWon = !aBatsFirst;
     } else {
       // Official IPL Umpire Rule: Tied match goes to Super Over!
-      let so1 = Math.floor(8 + Math.random() * 11);
+      const so1 = Math.floor(8 + Math.random() * 11);
       let so2 = Math.floor(8 + Math.random() * 11);
       if (so1 === so2) so2 += 1;
       const firstBatWonSuperOver = so1 > so2;
@@ -2334,10 +2334,10 @@ export default function BallByBallMatchSimulator({
     let curStrikerIdx = strikerIdx;
     let curNonStrikerIdx = nonStrikerIdx;
     let curNextBatterIdx = nextBatterIdx;
-    let curBalls = [...activeInn.balls];
+    const curBalls = [...activeInn.balls];
     let curBatters = activeInn.battingScorecard.map(b => ({ ...b }));
     let curBowlers = activeInn.bowlingFigures.map(bw => ({ ...bw }));
-    let curFOW = [...activeInn.fallOfWickets];
+    const curFOW = [...activeInn.fallOfWickets];
     let curFreeHit = isFreeHit;
     let overRunsGained = 0;
     let overWktsLost = 0;
@@ -3159,7 +3159,7 @@ export default function BallByBallMatchSimulator({
                   <div className="text-sm font-black text-amber-400 uppercase tracking-wider">
                     Coin is in the air over {venueName}...
                   </div>
-                  <div className="text-xs text-gray-400 mt-1">Captains awaiting the referee's call...</div>
+                  <div className="text-xs text-gray-400 mt-1">Captains waiting for the umpire&apos;s call...</div>
                 </div>
               )}
 

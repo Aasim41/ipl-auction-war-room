@@ -31,10 +31,11 @@ export function oversNotationToTrueOvers(
 ): number {
   if (isAllOut) return maxOvers
   const safe = Math.max(0, Number(oversValue) || 0)
+  if (safe === 0) return 0
   const wholeOvers = Math.floor(safe)
   const ballsPart = Math.min(5, Math.max(0, Math.round((safe - wholeOvers) * 10)))
   const trueOvers = wholeOvers + ballsPart / 6
-  return Math.min(maxOvers, Math.max(0.1667, trueOvers))
+  return Math.min(maxOvers, trueOvers)
 }
 
 /**

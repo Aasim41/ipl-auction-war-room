@@ -929,7 +929,7 @@ export const useCampaignStore = create<CampaignStoreState>()(
         if (active) {
           // Self-heal: ensure tournament schedule (all 74 matches), points table, and dual playing XIs
           let needsUpdate = false
-          let updatedActive = { ...active }
+          const updatedActive = { ...active }
 
           // Auto-upgrade user squad and rival squads to official 2026 squads
           if (updatedActive.mode !== 'scratch_inception' && updatedActive.rosterVersion !== '2026_official_v2' && (updatedActive.currentPhase === 'trade' || updatedActive.currentPhase === 'rules')) {
@@ -1358,41 +1358,75 @@ export const useCampaignStore = create<CampaignStoreState>()(
           if (overseasCount >= 8) return false
         }
 
-        get().updateActiveCampaign((prev) => ({
-          ...prev,
-          remainingPurse: Math.round((prev.remainingPurse - bidAmount) * 100) / 100,
-          squad: [
-            ...prev.squad,
-            {
-              ...player,
-              currentPrice: bidAmount,
-              is_retained: true,
-              is_released: false
-            }
-          ]
-        }))
+        get().updateActiveCampaign((prev) => {
+          const soldNameLower = player.name.trim().toLowerCase()
+          const cleanedRivals = prev.rivalTeamsData ? { ...prev.rivalTeamsData } : undefined
+          if (cleanedRivals) {
+            Object.keys(cleanedRivals).forEach((tk) => {
+              const r = cleanedRivals[tk]
+              if (r?.squad) {
+                cleanedRivals[tk] = {
+                  ...r,
+                  squad: r.squad.filter(
+                    (p) => p.player_id !== player.player_id && p.name.trim().toLowerCase() !== soldNameLower
+                  )
+                }
+              }
+            })
+          }
+          return {
+            ...prev,
+            remainingPurse: Math.round((prev.remainingPurse - bidAmount) * 100) / 100,
+            squad: [
+              ...prev.squad.filter(
+                (p) => !(p.is_released && p.name.trim().toLowerCase() === soldNameLower)
+              ),
+              {
+                ...player,
+                currentPrice: bidAmount,
+                is_retained: true,
+                is_released: false
+              }
+            ],
+            ...(cleanedRivals ? { rivalTeamsData: cleanedRivals } : {})
+          }
+        })
 
         return true
       },
 
       recordAuctionSale: (player, winnerTeamId, winningPrice) => {
         get().updateActiveCampaign((prev) => {
+          const soldNameLower = player.name.trim().toLowerCase()
+          const matchesSold = (p: CampaignPlayer) =>
+            p.player_id === player.player_id || p.name.trim().toLowerCase() === soldNameLower
+
+          // Strip any prior/released copy of this player from ALL rival teams first so duplicates can never exist
+          const currentRivals = prev.rivalTeamsData ? { ...prev.rivalTeamsData } : {}
+          Object.keys(currentRivals).forEach((tk) => {
+            if (tk === winnerTeamId) return
+            const r = currentRivals[tk]
+            if (r?.squad?.some(matchesSold)) {
+              currentRivals[tk] = {
+                ...r,
+                squad: r.squad.filter((p) => !matchesSold(p))
+              }
+            }
+          })
+
           if (winnerTeamId === prev.teamId) {
-            // Check if player is already in user squad
-            const alreadyExists = prev.squad.some(
-              (p) => p.player_id === player.player_id || p.name.toLowerCase() === player.name.toLowerCase()
-            )
-            if (alreadyExists) return prev
+            // Check if player is already ACTIVE in user squad
+            const activeSquad = prev.squad.filter((p) => !p.is_released)
+            if (activeSquad.some(matchesSold)) return prev
 
             // Enforce BCCI squad size, overseas cap (8), and purse solvency
-            const activeSquad = prev.squad.filter((p) => !p.is_released)
             if (activeSquad.length >= 25) return prev
             if (player.is_overseas && activeSquad.filter((p) => p.is_overseas).length >= 8) return prev
             if (prev.remainingPurse < winningPrice) return prev
 
             const newPurse = Math.max(0, Math.round((prev.remainingPurse - winningPrice) * 100) / 100)
             const newSquad = [
-              ...prev.squad,
+              ...prev.squad.filter((p) => !matchesSold(p)),
               {
                 ...player,
                 currentPrice: winningPrice,
@@ -1406,10 +1440,10 @@ export const useCampaignStore = create<CampaignStoreState>()(
               ...prev,
               remainingPurse: newPurse,
               squad: newSquad,
+              rivalTeamsData: currentRivals,
               lastSaved: new Date().toISOString()
             }
           } else {
-            const currentRivals = prev.rivalTeamsData ? { ...prev.rivalTeamsData } : {}
             const botData = currentRivals[winnerTeamId] || {
               remainingPurse: getFranchise(winnerTeamId)?.miniAuctionPurse2026 || 15.0,
               squad: (getFranchise(winnerTeamId)?.squad2026 || []).map((p, idx) => ({
@@ -1421,15 +1455,16 @@ export const useCampaignStore = create<CampaignStoreState>()(
               }))
             }
 
-            // Check if player is already in bot squad
-            const alreadyExists = botData.squad.some(
-              (p) => p.player_id === player.player_id || p.name.toLowerCase() === player.name.toLowerCase()
-            )
-            if (alreadyExists) return prev
+            // Check active roster only so a team can re-sign a released player without creating a duplicate
+            const botActiveSquad = botData.squad.filter((p) => !p.is_released)
+            if (botActiveSquad.some(matchesSold)) return prev
+            if (botActiveSquad.length >= 25) return prev
+            if (player.is_overseas && botActiveSquad.filter((p) => p.is_overseas).length >= 8) return prev
+            if (botData.remainingPurse < winningPrice) return prev
 
             const updatedPurse = Math.max(0, Math.round((botData.remainingPurse - winningPrice) * 100) / 100)
             const updatedSquad = [
-              ...botData.squad,
+              ...botData.squad.filter((p) => !matchesSold(p)),
               {
                 ...player,
                 currentPrice: winningPrice,
@@ -1583,11 +1618,11 @@ export const useCampaignStore = create<CampaignStoreState>()(
           const activeSquad = prev.squad.filter(p => !p.is_released)
           const activeSquadIds = new Set(activeSquad.map(p => p.player_id))
           
-          let rawXI = mode === 'bowl_first' && prev.bowlFirstXI && prev.bowlFirstXI.length >= 11
+          const rawXI = mode === 'bowl_first' && prev.bowlFirstXI && prev.bowlFirstXI.length >= 11
             ? prev.bowlFirstXI
             : (prev.batFirstXI && prev.batFirstXI.length >= 11 ? prev.batFirstXI : (prev.playingXI && prev.playingXI.length >= 11 ? prev.playingXI : []))
 
-          let currentXI = (rawXI || []).filter(id => activeSquadIds.has(id))
+          const currentXI = (rawXI || []).filter(id => activeSquadIds.has(id))
           
           if (currentXI.length < 11) {
             const autoXI = computeOptimalPlayingXI(activeSquad, { mode })
@@ -1724,7 +1759,7 @@ export const useCampaignStore = create<CampaignStoreState>()(
 
           // 5. Award Playoff Qualification & Championship / Runner-Up Trophies
           const leagueDone = normalizedSchedule.filter(f => f.stage === 'League' && f.status === 'COMPLETED').length >= 70;
-          let updatedUserTrophies = [...(prev.userTrophies || [])];
+          const updatedUserTrophies = [...(prev.userTrophies || [])];
 
           if (leagueDone) {
             const top4 = updatedPoints.slice(0, 4);
