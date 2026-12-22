@@ -44,7 +44,7 @@ import TeamLogo from './TeamLogo';
 import { lockOrientation } from '../lib/orientationManager';
 import { formatPlayerInitial } from '../lib/nameFormatter';
 import { useCampaignStore } from '../store/useCampaignStore';
-import { getDetailedPlayerRole, isPlayerSpinner, isLeftHandedBatter, getEffectiveBattingSkill, getEffectiveBowlingSkill, calibrateT20Lineup, selectBalancedT20PlayingXI } from '../lib/bowlerClassification';
+import { getDetailedPlayerRole, isPlayerSpinner, isLeftHandedBatter, getEffectiveBattingSkill, getEffectiveBowlingSkill, calibrateT20Lineup, selectBalancedT20PlayingXI, selectTopBowlersForMatch } from '../lib/bowlerClassification';
 import { getTeamTheme } from '../data/teamThemes';
 import { ImpactPlayerSubModal } from './ImpactPlayerSubModal';
 import {
@@ -2698,8 +2698,7 @@ export default function BallByBallMatchSimulator({
         fallOfWickets: [...startInn.fallOfWickets]
       };
       let legal = getInningsLegalBalls(wInn);
-      const frontlineBowlers = bowlSquad.filter(p => p.role === 'BOWL' || p.role === 'AR');
-      const fallbackBowlers = frontlineBowlers.length >= 5 ? frontlineBowlers : bowlSquad.slice(0, 6);
+      const fallbackBowlers = selectTopBowlersForMatch(bowlSquad, 5);
 
       while (legal < 120 && wInn.totalWickets < 10 && (targetRuns === null || wInn.totalRuns < targetRuns)) {
         const overIdx = Math.floor(legal / 6);

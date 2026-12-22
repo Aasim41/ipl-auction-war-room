@@ -1,6 +1,6 @@
 import { IPL_FRANCHISES, FranchiseData, getFranchise } from './franchises';
 import { formatPlayerInitial } from '../lib/nameFormatter';
-import { selectBalancedT20PlayingXI, getEffectiveBattingSkill } from '../lib/bowlerClassification';
+import { selectBalancedT20PlayingXI, selectTopBowlersForMatch, getEffectiveBattingSkill, getEffectiveBowlingSkill } from '../lib/bowlerClassification';
 import type { InningsAnalyticsData } from '../components/MatchAnalyticsCharts';
 
 export interface MatchInningsScorecard {
@@ -495,26 +495,76 @@ export function simulateAIMatch(fixture: TournamentFixture): {
   const distributeTeamBowling = (bowlersList: any[], targetRuns: number, wkts: number, totalLegalBalls: number) => {
     const safeBowlers = bowlersList.slice(0, 5);
     const numBowlers = Math.max(1, safeBowlers.length);
-    let remBalls = totalLegalBalls;
-    let remRuns = targetRuns;
-    let remWkts = wkts;
+
+    // Allocate legal balls strictly <= 24 per bowler and summing EXACTLY to totalLegalBalls
+    const safeBallsTotal = Math.min(numBowlers * 24, Math.max(numBowlers, totalLegalBalls));
+    const ballAlloc = Array.from({ length: numBowlers }, (_, i) => {
+      const base = Math.floor(safeBallsTotal / 6) >= numBowlers ? 18 : 6;
+      return Math.min(24, base + (i < 3 ? 6 : 0));
+    });
+    let ballSum = ballAlloc.reduce((a, b) => a + b, 0);
+    while (ballSum > safeBallsTotal) {
+      let maxIdx = 0;
+      for (let i = 1; i < ballAlloc.length; i++) {
+        if (ballAlloc[i] > ballAlloc[maxIdx]) maxIdx = i;
+      }
+      if (ballAlloc[maxIdx] <= 1) break;
+      ballAlloc[maxIdx] -= 1;
+      ballSum -= 1;
+    }
+    while (ballSum < safeBallsTotal) {
+      let minIdx = -1;
+      let minVal = 99;
+      for (let i = 0; i < ballAlloc.length; i++) {
+        if (ballAlloc[i] < 24 && ballAlloc[i] < minVal) {
+          minVal = ballAlloc[i];
+          minIdx = i;
+        }
+      }
+      if (minIdx === -1) break;
+      ballAlloc[minIdx] += 1;
+      ballSum += 1;
+    }
+
+    // Weight conceded runs slightly inversely by bowling skill, summing EXACTLY to targetRuns
+    const rawRunWeights = safeBowlers.map((b, i) => {
+      const skill = getEffectiveBowlingSkill(b);
+      const econAdj = Math.max(0.75, 1.35 - (skill - 70) * 0.012);
+      return Math.max(1, ballAlloc[i] * econAdj * (0.85 + Math.random() * 0.3));
+    });
+    const runWtSum = rawRunWeights.reduce((a, b) => a + b, 0) || 1;
+    const runAlloc = rawRunWeights.map((wt) => Math.max(1, Math.round((wt / runWtSum) * targetRuns)));
+    let runDiff = targetRuns - runAlloc.reduce((a, b) => a + b, 0);
+    let rPtr = 0;
+    while (runDiff !== 0 && rPtr < 300) {
+      const idx = rPtr % numBowlers;
+      if (runDiff > 0) {
+        runAlloc[idx] += 1;
+        runDiff -= 1;
+      } else if (runAlloc[idx] > 1) {
+        runAlloc[idx] -= 1;
+        runDiff += 1;
+      }
+      rPtr++;
+    }
+
+    // Distribute wickets weighted toward higher bowling skill, summing EXACTLY to wkts
+    const wktAlloc = Array(numBowlers).fill(0);
+    let remW = Math.max(0, wkts);
+    while (remW > 0) {
+      const scores = safeBowlers.map((b, i) => Math.max(1, getEffectiveBowlingSkill(b) - 60) * (0.5 + Math.random()) / (1 + wktAlloc[i] * 0.6));
+      let bestI = 0;
+      for (let i = 1; i < scores.length; i++) {
+        if (scores[i] > scores[bestI]) bestI = i;
+      }
+      wktAlloc[bestI] += 1;
+      remW -= 1;
+    }
 
     return safeBowlers.map((b, idx) => {
-      const bowlersLeft = numBowlers - idx - 1;
-      const isLast = bowlersLeft === 0;
-      const minReserve = bowlersLeft * 12; // min ~2 overs for other frontline bowlers
-      const balls = isLast
-        ? Math.min(24, Math.max(1, remBalls))
-        : Math.min(24, Math.max(6, Math.min(remBalls - minReserve, 24)));
-      remBalls = Math.max(0, remBalls - balls);
-
-      const share = balls / Math.max(1, totalLegalBalls);
-      const r = isLast ? remRuns : Math.min(remRuns, Math.max(4, Math.round(targetRuns * share + (Math.random() * 8 - 4))));
-      remRuns = Math.max(0, remRuns - r);
-
-      const w = isLast ? remWkts : Math.min(remWkts, Math.floor(Math.random() * 3));
-      remWkts = Math.max(0, remWkts - w);
-
+      const balls = ballAlloc[idx];
+      const r = runAlloc[idx];
+      const w = wktAlloc[idx];
       const oversStr = `${Math.floor(balls / 6)}.${balls % 6}`;
       const econ = balls > 0 ? ((r / balls) * 6).toFixed(2) : '0.00';
 
@@ -544,9 +594,7 @@ export function simulateAIMatch(fixture: TournamentFixture): {
     { name: `${fA.short} Tailender 11`, role: 'BOWL' },
   ];
 
-  const inn2Bowlers = (squadB.filter(p => p.role === 'BOWL' || p.role === 'AR').length >= 5
-    ? squadB.filter(p => p.role === 'BOWL' || p.role === 'AR').slice(0, 5)
-    : squadB.slice(6, 11));
+  const inn2Bowlers = selectTopBowlersForMatch(squadB, 5);
 
   const batting1 = distributeTeamBatting(inn1Batters, runsA, wktsA, 120, squadB, inn2Bowlers);
   const bowling1 = distributeTeamBowling(inn2Bowlers, runsA, wktsA, 120);
@@ -566,9 +614,7 @@ export function simulateAIMatch(fixture: TournamentFixture): {
     { name: `${fB.short} Tailender 11`, role: 'BOWL' },
   ];
 
-  const inn1Bowlers = (squadA.filter(p => p.role === 'BOWL' || p.role === 'AR').length >= 5
-    ? squadA.filter(p => p.role === 'BOWL' || p.role === 'AR').slice(0, 5)
-    : squadA.slice(6, 11));
+  const inn1Bowlers = selectTopBowlersForMatch(squadA, 5);
 
   const batting2 = distributeTeamBatting(inn2Batters, runsB, wktsB, chaseBalls, squadA, inn1Bowlers);
   const bowling2 = distributeTeamBowling(inn1Bowlers, runsB, wktsB, chaseBalls);

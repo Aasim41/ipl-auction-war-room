@@ -254,103 +254,145 @@ export function getEffectiveBowlingSkill(player: { name?: string; role?: string;
   return Math.round(Math.min(58, Math.max(42, 46 + (pi - 72) * 0.35)))
 }
 
-const KNOWN_T20_OPENERS = [
-  'Head', 'Kohli', 'Rohit', 'Jaiswal', 'Gill', 'Gaikwad', 'Salt', 'Buttler',
-  'Abhishek', 'Rahul', 'de Kock', 'Faf', 'Conway', 'Ishan', 'Prabhsimran',
-  'Warner', 'Dhawan', 'Narine', 'Marsh', 'Rickelton', 'Priyansh Arya',
-  'Vaibhav', 'Sai Sudharsan', 'Sudharsan', 'Samson'
+const EXACT_OPENER_KEYS = [
+  'travis head', 'abhishek sharma', 'rohit sharma', 'virat kohli',
+  'yashasvi jaiswal', 'shubman gill', 'ruturaj gaikwad', 'phil salt',
+  'jos buttler', 'kl rahul', 'k.l. rahul', 'k l rahul', 'quinton de kock',
+  'sunil narine', 'mitchell marsh', 'prabhsimran singh', 'sai sudharsan',
+  'sanju samson', 'finn allen', 'pathum nissanka', 'ryan rickelton',
+  'priyansh arya', 'vaibhav sooryavanshi', 'vaibhav suryavanshi',
+  'ayush mhatre', 'aiden markram', 'rachin ravindra', 'matthew short'
 ]
 
-const BOWLING_ALL_ROUNDER_NAMES = [
-  'cummins', 'rashid', 'jadeja', 'axar', 'curran', 'krunal', 'sundar',
-  'jansen', 'shardul', 'santner', 'hasaranga', 'harshit', 'ashwin', 'chahar',
-  'coetzee', 'bhuvneshwar', 'overton', 'bravo', 'ferguson'
+const FLEX_OPENER_OR_THREE_KEYS = [
+  'ishan kishan', 'devon conway', 'faf du plessis', 'david warner'
 ]
 
-function isBowlingFirstAllRounder(player: { name?: string; role?: string; statsSummary?: string; Power_Index?: number }): boolean {
-  const role = (player.role || 'BAT').toUpperCase()
-  if (role === 'BOWL' || role === 'BOWLER') return true
-  if (role !== 'AR' && role !== 'ALL-ROUNDER') return false
+const TOP_MIDDLE_KEYS = [
+  'suryakumar', 'shreyas iyer', 'rajat patidar', 'tilak varma', 'nitish rana',
+  'ajinkya rahane', 'devdutt padikkal', 'nicholas pooran', 'riyan parag',
+  'venkatesh iyer', 'will jacks', 'glenn phillips', 'sarfaraz khan',
+  'dewald brevis', 'nehal wadhera', 'ayush badoni', 'nitish kumar reddy',
+  'nitish reddy', 'abishek porel', 'urvil patel', 'karun nair', 'angkrish raghuvanshi'
+]
 
-  const name = (player.name || '').toLowerCase()
-  if (KNOWN_T20_OPENERS.some((k) => name.includes(k.toLowerCase()))) return false
-  const summary = (player.statsSummary || '').toLowerCase()
-  if (summary.includes('tailender') || summary.includes('lower-order')) return true
-  if (BOWLING_ALL_ROUNDER_NAMES.some((kw) => name.includes(kw))) return true
+const FINISHER_AND_POWER_AR_KEYS = [
+  'heinrich klaasen', 'rishabh pant', 'dhruv jurel', 'glenn maxwell',
+  'cameron green', 'marcus stoinis', 'liam livingstone', 'david miller',
+  'tristan stubbs', 'shivam dube', 'shashank singh', 'hardik pandya',
+  'andre russell', 'rinku singh', 'tim david', 'shimron hetmyer',
+  'ms dhoni', 'jitesh sharma', 'abdul samad', 'ashutosh sharma',
+  'rahul tewatia', 'ramandeep singh', 'shahrukh khan', 'aniket verma',
+  'r. smaran', 'donovan ferreira', 'rovman powell', 'jason holder'
+]
 
+const BOWLING_AR_KEYS = [
+  'ravindra jadeja', 'axar patel', 'krunal pandya', 'washington sundar',
+  'sam curran', 'romario shepherd', 'azmatullah omarzai', 'wanindu hasaranga',
+  'harpreet brar', 'harsh dubey', 'pat cummins', 'rashid khan', 'marco jansen',
+  'shardul thakur', 'mitchell santner', 'jamie overton', 'gerald coetzee',
+  'moeen ali', 'vipraj nigam', 'nishant sindhu'
+]
+
+const BOWL_TAIL_BATTING_FIRST = [
+  'harshit rana', 'ashwin', 'deepak chahar', 'mitchell starc', 'jofra archer',
+  'bhuvneshwar', 'harshal patel', 'kagiso rabada', 'kuldeep yadav', 'matt henry',
+  'nathan ellis', 'trent boult', 'arshdeep', 'mohammed siraj', 'mohammad shami',
+  'mohammed shami', 'noor ahmad'
+]
+
+/**
+ * Returns authentic T20 batting position score (1.0 opener -> 11.0 #11 tailender)
+ * consistently used across Playing XI auto-picker, live simulator, and AI matches.
+ */
+export function getNaturalT20PositionScore(player: {
+  name?: string
+  role?: string
+  Power_Index?: number
+  power_index?: number
+  statsSummary?: string
+}): number {
+  const n = (player?.name || '').toLowerCase()
+  const s = (player?.statsSummary || '').toLowerCase()
+  const role = (player?.role || 'BAT').toUpperCase()
   const batSkill = getEffectiveBattingSkill(player)
   const bowlSkill = getEffectiveBowlingSkill(player)
-  return bowlSkill > batSkill + 5
+
+  // 1. Openers (#1 - #2.5) — handles opener ARs like Abhishek Sharma & Sunil Narine too
+  if (FLEX_OPENER_OR_THREE_KEYS.some((kw) => n.includes(kw))) {
+    return 1.6 + Math.max(0, 99 - batSkill) * 0.02
+  }
+  const openerIdx = EXACT_OPENER_KEYS.findIndex((kw) => n.includes(kw))
+  if (openerIdx !== -1 || ((role === 'BAT' || role === 'WK') && (s.includes('opener') || s.includes('opening')))) {
+    return 1.0 + Math.max(0, 99 - batSkill) * 0.02
+  }
+
+  // 2. Specialist Bowlers (#9 - #11)
+  if (role === 'BOWL' || role === 'BOWLER') {
+    const canSwingIdx = BOWL_TAIL_BATTING_FIRST.findIndex((kw) => n.includes(kw))
+    const base = canSwingIdx !== -1 ? 9.0 : 10.0
+    return base + Math.max(0, 62 - batSkill) * 0.04
+  }
+
+  // 3. Bowling-First All-Rounders (#7 - #8, e.g. Sundar, Jadeja, Axar, Pat Cummins, Rashid Khan)
+  const isBowlAR =
+    BOWLING_AR_KEYS.some((kw) => n.includes(kw)) ||
+    s.includes('tailender') ||
+    s.includes('lower-order') ||
+    s.includes('spin all-rounder') ||
+    s.includes('pace all-rounder') ||
+    (role === 'AR' && bowlSkill > batSkill + 5)
+  if (role === 'AR' && isBowlAR) {
+    // Pure pacers/tailenders like Cummins bat #7-#8 behind batting-capable spin ARs like Jadeja/Axar/Sundar
+    const isPacerTail = n.includes('cummins') || n.includes('rashid') || n.includes('jansen') || n.includes('shardul') || n.includes('overton') || s.includes('tailender')
+    return (isPacerTail ? 7.7 : 7.0) + Math.max(0, 90 - batSkill) * 0.02
+  }
+
+  // 4. Top / Middle Order (#3 - #4)
+  if (TOP_MIDDLE_KEYS.some((kw) => n.includes(kw))) {
+    return 3.0 + Math.max(0, 99 - batSkill) * 0.03
+  }
+
+  // 5. Middle Order Heavy Hitters & Finishers (#5 - #6)
+  if (FINISHER_AND_POWER_AR_KEYS.some((kw) => n.includes(kw)) || s.includes('finisher') || s.includes('death overs')) {
+    const isLateFinisher =
+      n.includes('dhoni') || n.includes('rinku') || n.includes('tim david') ||
+      n.includes('hetmyer') || n.includes('tewatia') || n.includes('abdul samad') ||
+      n.includes('jitesh') || n.includes('ramandeep') || n.includes('aniket') || n.includes('smaran')
+    return (isLateFinisher ? 5.6 : 4.8) + Math.max(0, 99 - batSkill) * 0.02
+  }
+
+  // 6. Clean fallbacks by role
+  if (role === 'BAT') return 4.3 + Math.max(0, 99 - batSkill) * 0.02
+  if (role === 'WK') return 5.2 + Math.max(0, 99 - batSkill) * 0.02
+  if (role === 'AR') return 6.2 + Math.max(0, 90 - batSkill) * 0.02
+  return 8.5
 }
 
 /**
- * Sorts any 11-player XI into authentic T20 batting order:
- * Openers (#1-2, including opener ARs like Abhishek Sharma & Sunil Narine)
- * -> Top/Middle BAT, WK & Batting ARs (#3-6, sorted by true batting skill)
- * -> Bowling All-Rounders (#7-8, e.g. Jadeja, Axar, Pat Cummins)
- * -> Specialist Bowlers (#9-11).
- * Never puts a specialist BOWL captain or Pat Cummins ahead of specialist batters/openers.
+ * Sorts any 11-player XI into authentic T20 batting order (#1 Opener -> #11 Bowler).
  */
 export function calibrateT20Lineup<T extends { name?: string; role?: string; Power_Index?: number; statsSummary?: string }>(squad: T[]): T[] {
   if (!squad || squad.length === 0) return []
+  return [...squad].sort((a, b) => getNaturalT20PositionScore(a) - getNaturalT20PositionScore(b))
+}
 
-  const bowlers: T[] = []
-  const bowlingARs: T[] = []
-  const battingARs: T[] = []
-  const openers: T[] = []
-  const topMiddle: T[] = []
-
-  // Sort batters/WKs/batting ARs first so opener selection favors proven top-order stars over uncapped players
-  const pool = [...squad]
-
-  pool.forEach((player) => {
-    const role = (player.role || 'BAT').toUpperCase()
-    const name = player.name || ''
-
-    if (role === 'BOWL' || role === 'BOWLER') {
-      bowlers.push(player)
-      return
-    }
-
-    const isKnownOpener = KNOWN_T20_OPENERS.some((k) => name.toLowerCase().includes(k.toLowerCase()))
-    if (isKnownOpener && openers.length < 2) {
-      openers.push(player)
-      return
-    }
-
-    if (role === 'AR' || role === 'ALL-ROUNDER') {
-      if (isBowlingFirstAllRounder(player)) {
-        bowlingARs.push(player)
-      } else {
-        battingARs.push(player)
-      }
-      return
-    }
-
-    topMiddle.push(player)
+/**
+ * Selects top N frontline bowlers from any XI sorted by BOWL role priority + true bowling skill.
+ */
+export function selectTopBowlersForMatch<T extends { name?: string; role?: string; Power_Index?: number }>(squad: T[], count: number = 5): T[] {
+  const candidates = squad.filter((p) => {
+    const r = (p.role || '').toUpperCase()
+    return r === 'BOWL' || r === 'BOWLER' || r === 'AR' || r === 'ALL-ROUNDER'
   })
-
-  // Sort non-opener top/middle order & batting ARs cleanly by batting skill so stars precede uncapped backups
-  topMiddle.sort((a, b) => getEffectiveBattingSkill(b) - getEffectiveBattingSkill(a))
-  battingARs.sort((a, b) => getEffectiveBattingSkill(b) - getEffectiveBattingSkill(a))
-
-  while (openers.length < 2 && topMiddle.length > 0) {
-    openers.push(topMiddle.shift()!)
-  }
-  while (openers.length < 2 && battingARs.length > 0) {
-    openers.push(battingARs.shift()!)
-  }
-
-  // Bowling All-Rounders (#7-#8): sort by batting skill descending, with explicit tailender/bowler-ARs like Cummins at #8
-  bowlingARs.sort((a, b) => getEffectiveBattingSkill(b) - getEffectiveBattingSkill(a))
-  // Specialist Bowlers (#9-#11): sort by batting skill descending so better hitters bat #9 ahead of bunnies
-  bowlers.sort((a, b) => getEffectiveBattingSkill(b) - getEffectiveBattingSkill(a))
-
-  const ordered = [...openers, ...topMiddle, ...battingARs, ...bowlingARs, ...bowlers]
-  squad.forEach((p) => {
-    if (!ordered.includes(p)) ordered.push(p)
-  })
-  return ordered
+  const pool = candidates.length >= count ? candidates : squad
+  return [...pool]
+    .sort((a, b) => {
+      const aBowlPriority = (a.role || '').toUpperCase() === 'BOWL' ? 15 : 0
+      const bBowlPriority = (b.role || '').toUpperCase() === 'BOWL' ? 15 : 0
+      return (bBowlPriority + getEffectiveBowlingSkill(b)) - (aBowlPriority + getEffectiveBowlingSkill(a))
+    })
+    .slice(0, count)
 }
 
 /**

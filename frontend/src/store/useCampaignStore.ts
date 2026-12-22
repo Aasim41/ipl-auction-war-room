@@ -13,6 +13,10 @@ import {
   computeOfficialPointsTable,
   enforceSingleCurrentAndSeedPlayoffs
 } from '../lib/cricketMath'
+import {
+  getNaturalT20PositionScore,
+  getStatAdjustedBasePrice,
+} from '../lib/bowlerClassification'
 import { FranchiseHistoricTrophy } from '../lib/tournamentAwards'
 
 export interface CampaignPlayer extends IPLPlayer {
@@ -24,108 +28,7 @@ export interface CampaignPlayer extends IPLPlayer {
 // Intelligent Cricket Lineup Builder & Tactical Optimizer
 // Natural authentic cricket batting position score hierarchy (1: Opener ... 11: Tailender)
 export function getCricketBattingOrderScore(p: CampaignPlayer): number {
-  const n = p.name.toLowerCase()
-  const s = (p.statsSummary || '').toLowerCase()
-  const role = p.role
-
-  // 1. Definite Openers (preferred pos: 1.0 - 2.0)
-  if (
-    n.includes('kohli') || n.includes('rohit') || n.includes('gaikwad') ||
-    n.includes('gill') || n.includes('head') || n.includes('jaiswal') ||
-    n.includes('salt') || n.includes('conway') || n.includes('buttler') ||
-    n.includes('abhishek') || n.includes('rahul') || n.includes('faf') ||
-    n.includes('warner') || n.includes('shaw') || n.includes('prabhsimran') ||
-    n.includes('kock') || n.includes('narine') ||
-    s.includes('opener') || s.includes('opening')
-  ) {
-    if (n.includes('kohli') || n.includes('rohit') || n.includes('gaikwad') || n.includes('head') || n.includes('salt') || n.includes('buttler')) {
-      return 1.1
-    }
-    return 1.8
-  }
-
-  // 2. Top-Order Anchors / One Down (preferred pos: 3.0)
-  if (
-    n.includes('patidar') || n.includes('samson') || n.includes('tilak') ||
-    n.includes('tripathi') || n.includes('williamson') || n.includes('sudharsan') ||
-    n.includes('marsh') || (role === 'BAT' && s.includes('anchor'))
-  ) {
-    return 3.0
-  }
-
-  // 3. Middle-Order Nucleus / Two Down (preferred pos: 4.0)
-  if (
-    n.includes('suryakumar') || n.includes('surya') || n.includes('shreyas') || n.includes('s. iyer') ||
-    n.includes('pooran') || n.includes('maxwell') || n.includes('parag') ||
-    n.includes('badoni') || n.includes('wadhera') || n.includes('nitish rana')
-  ) {
-    return 4.0
-  }
-
-  // 4. Middle-Order / Primary WK / Heavy Hitter (preferred pos: 5.0)
-  if (
-    n.includes('pant') || n.includes('klaasen') || n.includes('miller') ||
-    n.includes('hetmyer') || n.includes('rinku') || n.includes('stubbs') ||
-    n.includes('jurel') || n.includes('karthik') || n.includes('jitesh') ||
-    (role === 'WK')
-  ) {
-    return 5.0
-  }
-
-  // 5. Batting All-Rounders & Finishers (preferred pos: 6.0)
-  if (
-    n.includes('hardik') || n.includes('h. pandya') || n.includes('russell') ||
-    n.includes('stoinis') || n.includes('tim david') || n.includes('dube') ||
-    n.includes('green') || n.includes('venkatesh') || n.includes('v. iyer') ||
-    n.includes('dhoni') || n.includes('tewatia') || n.includes('shashank') ||
-    n.includes('livingstone') || n.includes('nitish kumar reddy') || n.includes('nitish reddy') ||
-    (role === 'AR' && (s.includes('bat') || s.includes('power') || s.includes('finish')))
-  ) {
-    return 6.0
-  }
-
-  // 6. Bowlers Who Can Bat / Lower Order Weapons (preferred pos: 8.0) — checked BEFORE generic AR!
-  if (
-    n.includes('cummins') || n.includes('harshit') || n.includes('ashwin') ||
-    n.includes('chahar') || n.includes('starc') || n.includes('coetzee') ||
-    n.includes('bhuvneshwar') || s.includes('tailender') || s.includes('lower-order')
-  ) {
-    return 8.0
-  }
-
-  // 7. Bowling All-Rounders (preferred pos: 7.0 - 7.5)
-  if (role === 'AR') {
-    if (
-      n.includes('jadeja') || n.includes('axar') || n.includes('rashid') ||
-      n.includes('curran') || n.includes('krunal') || n.includes('k. pandya') ||
-      n.includes('sundar') || n.includes('jansen') || n.includes('shardul')
-    ) {
-      return 7.0
-    }
-    return 7.4
-  }
-
-  // 8. Specialist Bowlers (preferred pos: 9.0 - 10.0)
-  if (
-    n.includes('kuldeep') || n.includes('chahal') || n.includes('varun') ||
-    n.includes('bishnoi') || n.includes('siraj') || n.includes('shami') ||
-    n.includes('arshdeep') || n.includes('boult') || n.includes('pathirana') ||
-    n.includes('rabada') || n.includes('nortje')
-  ) {
-    return 9.5
-  }
-
-  // 9. Tailenders (preferred pos: 10.5 - 11.0)
-  if (role === 'BOWL') {
-    if (n.includes('bumrah') || n.includes('dayal') || n.includes('mohit') || n.includes('sandeep') || n.includes('mayank')) {
-      return 10.8
-    }
-    return 10.2
-  }
-
-  if (role === 'BAT') return 3.5
-  if (role === 'WK') return 4.5
-  return 8.5
+  return getNaturalT20PositionScore(p)
 }
 
 // Sort any list of players into an authentic cricket batting order (1 to 11)
