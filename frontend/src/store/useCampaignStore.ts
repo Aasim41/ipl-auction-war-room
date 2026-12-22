@@ -78,32 +78,31 @@ export function getCricketBattingOrderScore(p: CampaignPlayer): number {
     n.includes('stoinis') || n.includes('tim david') || n.includes('dube') ||
     n.includes('green') || n.includes('venkatesh') || n.includes('v. iyer') ||
     n.includes('dhoni') || n.includes('tewatia') || n.includes('shashank') ||
-    n.includes('livingstone') ||
+    n.includes('livingstone') || n.includes('nitish kumar reddy') || n.includes('nitish reddy') ||
     (role === 'AR' && (s.includes('bat') || s.includes('power') || s.includes('finish')))
   ) {
     return 6.0
   }
 
-  // 6. Bowling All-Rounders (preferred pos: 7.0 - 7.5)
+  // 6. Bowlers Who Can Bat / Lower Order Weapons (preferred pos: 8.0) — checked BEFORE generic AR!
+  if (
+    n.includes('cummins') || n.includes('harshit') || n.includes('ashwin') ||
+    n.includes('chahar') || n.includes('starc') || n.includes('coetzee') ||
+    n.includes('bhuvneshwar') || s.includes('tailender') || s.includes('lower-order')
+  ) {
+    return 8.0
+  }
+
+  // 7. Bowling All-Rounders (preferred pos: 7.0 - 7.5)
   if (role === 'AR') {
     if (
       n.includes('jadeja') || n.includes('axar') || n.includes('rashid') ||
       n.includes('curran') || n.includes('krunal') || n.includes('k. pandya') ||
-      n.includes('sundar') || n.includes('nitish reddy') || n.includes('jansen') ||
-      n.includes('shardul')
+      n.includes('sundar') || n.includes('jansen') || n.includes('shardul')
     ) {
       return 7.0
     }
     return 7.4
-  }
-
-  // 7. Bowlers Who Can Bat / Lower Order Weapons (preferred pos: 8.0)
-  if (
-    n.includes('cummins') || n.includes('harshit') || n.includes('ashwin') ||
-    n.includes('chahar') || n.includes('starc') || n.includes('coetzee') ||
-    n.includes('bhuvneshwar') || s.includes('all-rounder')
-  ) {
-    return 8.0
   }
 
   // 8. Specialist Bowlers (preferred pos: 9.0 - 10.0)

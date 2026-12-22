@@ -44,7 +44,7 @@ import TeamLogo from './TeamLogo';
 import { lockOrientation } from '../lib/orientationManager';
 import { formatPlayerInitial } from '../lib/nameFormatter';
 import { useCampaignStore } from '../store/useCampaignStore';
-import { getDetailedPlayerRole, isPlayerSpinner, isLeftHandedBatter, getEffectiveBattingSkill, getEffectiveBowlingSkill, calibrateT20Lineup } from '../lib/bowlerClassification';
+import { getDetailedPlayerRole, isPlayerSpinner, isLeftHandedBatter, getEffectiveBattingSkill, getEffectiveBowlingSkill, calibrateT20Lineup, selectBalancedT20PlayingXI } from '../lib/bowlerClassification';
 import { getTeamTheme } from '../data/teamThemes';
 import { ImpactPlayerSubModal } from './ImpactPlayerSubModal';
 import {
@@ -607,9 +607,8 @@ export default function BallByBallMatchSimulator({
       userXI = (mySquad.length >= 11 ? mySquad : calibrateT20BattingOrder(mySquad)).slice(0, 11);
     }
 
-    // Opponent team always follows authentic broadcast T20 order
-    const rawRivalXI = (rivalFranchise.squad2026 || []).slice(0, 11);
-    const rivalXI = calibrateT20BattingOrder(rawRivalXI).slice(0, 11);
+    // Opponent team always follows balanced <=4 OS authentic broadcast T20 order
+    const rivalXI = selectBalancedT20PlayingXI(rivalFranchise.squad2026 || []);
 
     const firstBatTeam = userBatsFirst ? myFranchise : rivalFranchise;
     const firstBowlTeam = userBatsFirst ? rivalFranchise : myFranchise;

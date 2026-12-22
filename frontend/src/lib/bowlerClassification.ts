@@ -256,23 +256,54 @@ export function getEffectiveBowlingSkill(player: { name?: string; role?: string;
 
 const KNOWN_T20_OPENERS = [
   'Head', 'Kohli', 'Rohit', 'Jaiswal', 'Gill', 'Gaikwad', 'Salt', 'Buttler',
-  'Abhishek', 'Rahul', 'de Kock', 'Faf', 'Conway', 'Ishan', 'Prabhsimran', 'Warner', 'Dhawan', 'Narine'
+  'Abhishek', 'Rahul', 'de Kock', 'Faf', 'Conway', 'Ishan', 'Prabhsimran',
+  'Warner', 'Dhawan', 'Narine', 'Marsh', 'Rickelton', 'Priyansh Arya',
+  'Vaibhav', 'Sai Sudharsan', 'Sudharsan', 'Samson'
 ]
+
+const BOWLING_ALL_ROUNDER_NAMES = [
+  'cummins', 'rashid', 'jadeja', 'axar', 'curran', 'krunal', 'sundar',
+  'jansen', 'shardul', 'santner', 'hasaranga', 'harshit', 'ashwin', 'chahar',
+  'coetzee', 'bhuvneshwar', 'overton', 'bravo', 'ferguson'
+]
+
+function isBowlingFirstAllRounder(player: { name?: string; role?: string; statsSummary?: string; Power_Index?: number }): boolean {
+  const role = (player.role || 'BAT').toUpperCase()
+  if (role === 'BOWL' || role === 'BOWLER') return true
+  if (role !== 'AR' && role !== 'ALL-ROUNDER') return false
+
+  const name = (player.name || '').toLowerCase()
+  if (KNOWN_T20_OPENERS.some((k) => name.includes(k.toLowerCase()))) return false
+  const summary = (player.statsSummary || '').toLowerCase()
+  if (summary.includes('tailender') || summary.includes('lower-order')) return true
+  if (BOWLING_ALL_ROUNDER_NAMES.some((kw) => name.includes(kw))) return true
+
+  const batSkill = getEffectiveBattingSkill(player)
+  const bowlSkill = getEffectiveBowlingSkill(player)
+  return bowlSkill > batSkill + 5
+}
 
 /**
  * Sorts any 11-player XI into authentic T20 batting order:
- * Openers & Top-Order BAT/WK (#1-5) -> All-Rounders (#6-7) -> Specialist Bowlers (#8-11).
- * Never lets a specialist BOWL captain open at #1.
+ * Openers (#1-2, including opener ARs like Abhishek Sharma & Sunil Narine)
+ * -> Top/Middle BAT, WK & Batting ARs (#3-6, sorted by true batting skill)
+ * -> Bowling All-Rounders (#7-8, e.g. Jadeja, Axar, Pat Cummins)
+ * -> Specialist Bowlers (#9-11).
+ * Never puts a specialist BOWL captain or Pat Cummins ahead of specialist batters/openers.
  */
-export function calibrateT20Lineup<T extends { name?: string; role?: string; Power_Index?: number }>(squad: T[]): T[] {
+export function calibrateT20Lineup<T extends { name?: string; role?: string; Power_Index?: number; statsSummary?: string }>(squad: T[]): T[] {
   if (!squad || squad.length === 0) return []
 
   const bowlers: T[] = []
-  const allRounders: T[] = []
+  const bowlingARs: T[] = []
+  const battingARs: T[] = []
   const openers: T[] = []
   const topMiddle: T[] = []
 
-  squad.forEach((player) => {
+  // Sort batters/WKs/batting ARs first so opener selection favors proven top-order stars over uncapped players
+  const pool = [...squad]
+
+  pool.forEach((player) => {
     const role = (player.role || 'BAT').toUpperCase()
     const name = player.name || ''
 
@@ -280,27 +311,94 @@ export function calibrateT20Lineup<T extends { name?: string; role?: string; Pow
       bowlers.push(player)
       return
     }
-    if (role === 'AR' || role === 'ALL-ROUNDER') {
-      allRounders.push(player)
+
+    const isKnownOpener = KNOWN_T20_OPENERS.some((k) => name.toLowerCase().includes(k.toLowerCase()))
+    if (isKnownOpener && openers.length < 2) {
+      openers.push(player)
       return
     }
 
-    const isKnownOpener = KNOWN_T20_OPENERS.some((k) => name.includes(k))
-    if ((isKnownOpener || openers.length < 2) && openers.length < 2) {
-      openers.push(player)
-    } else {
-      topMiddle.push(player)
+    if (role === 'AR' || role === 'ALL-ROUNDER') {
+      if (isBowlingFirstAllRounder(player)) {
+        bowlingARs.push(player)
+      } else {
+        battingARs.push(player)
+      }
+      return
     }
+
+    topMiddle.push(player)
   })
 
-  // Sort bowlers so better lower-order hitters bat #8/#9 and bunnies bat #10/#11
-  bowlers.sort((a, b) => (Number(b.Power_Index) || 75) - (Number(a.Power_Index) || 75))
+  // Sort non-opener top/middle order & batting ARs cleanly by batting skill so stars precede uncapped backups
+  topMiddle.sort((a, b) => getEffectiveBattingSkill(b) - getEffectiveBattingSkill(a))
+  battingARs.sort((a, b) => getEffectiveBattingSkill(b) - getEffectiveBattingSkill(a))
 
-  const ordered = [...openers, ...topMiddle, ...allRounders, ...bowlers]
+  while (openers.length < 2 && topMiddle.length > 0) {
+    openers.push(topMiddle.shift()!)
+  }
+  while (openers.length < 2 && battingARs.length > 0) {
+    openers.push(battingARs.shift()!)
+  }
+
+  // Bowling All-Rounders (#7-#8): sort by batting skill descending, with explicit tailender/bowler-ARs like Cummins at #8
+  bowlingARs.sort((a, b) => getEffectiveBattingSkill(b) - getEffectiveBattingSkill(a))
+  // Specialist Bowlers (#9-#11): sort by batting skill descending so better hitters bat #9 ahead of bunnies
+  bowlers.sort((a, b) => getEffectiveBattingSkill(b) - getEffectiveBattingSkill(a))
+
+  const ordered = [...openers, ...topMiddle, ...battingARs, ...bowlingARs, ...bowlers]
   squad.forEach((p) => {
     if (!ordered.includes(p)) ordered.push(p)
   })
   return ordered
+}
+
+/**
+ * Selects a BCCI-compliant 11-player XI (<= 4 Overseas, >= 1 WK, >= 5 BOWL/AR) from any full franchise squad,
+ * then calibrates it into an authentic #1-#11 T20 batting order.
+ */
+export function selectBalancedT20PlayingXI<T extends { name?: string; role?: string; Power_Index?: number; is_overseas?: boolean; statsSummary?: string }>(
+  squad: T[]
+): T[] {
+  if (!squad || squad.length === 0) return []
+  const rankPool = [...squad].sort((a, b) => (Number(b.Power_Index) || 75) - (Number(a.Power_Index) || 75))
+  const picked: T[] = []
+  let osCount = 0
+
+  const canAdd = (p: T) => {
+    if (picked.includes(p) || picked.length >= 11) return false
+    if (p.is_overseas && osCount >= 4) return false
+    return true
+  }
+  const addPlayer = (p: T) => {
+    picked.push(p)
+    if (p.is_overseas) osCount++
+  }
+
+  // 1. Guarantee at least 1 Wicketkeeper
+  const bestWK = rankPool.find((p) => (p.role || '').toUpperCase() === 'WK' && canAdd(p))
+  if (bestWK) addPlayer(bestWK)
+
+  // 2. Guarantee at least 5 Bowling options (BOWL or AR)
+  for (const p of rankPool) {
+    const bowlCount = picked.filter((x) => x.role === 'BOWL' || x.role === 'AR').length
+    if (bowlCount >= 5) break
+    if ((p.role === 'BOWL' || p.role === 'AR') && canAdd(p)) addPlayer(p)
+  }
+
+  // 3. Fill remaining XI spots by highest Power_Index respecting 4-OS limit
+  for (const p of rankPool) {
+    if (picked.length >= 11) break
+    if (canAdd(p)) addPlayer(p)
+  }
+
+  // 4. Fallback if squad somehow lacked enough domestic players
+  for (const p of rankPool) {
+    if (picked.length >= 11) break
+    if (!picked.includes(p)) picked.push(p)
+  }
+
+  return calibrateT20Lineup(picked)
 }
 
 export interface AuctionStatPlayerInput {
